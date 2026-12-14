@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Check, Minus } from "lucide-react";
 import {
 	Checkbox,
 	Tree,
@@ -12,8 +13,12 @@ import {
 import { Dialog } from "~/design-system/components/Dialog";
 import { LegacyButton as Button } from "~/design-system/components/LegacyButton";
 import {
+	applyDivisionSelectionDelta,
 	collectParentIds,
+	deriveDivisionSelection,
 	filterDivisionTree,
+	removeDivisionSelection,
+	type DivisionCheckState,
 	type DivisionTreeNode,
 } from "./divisionTree";
 import { useDivisionTree, divisionLabel } from "./useDivisionTree";
@@ -22,7 +27,7 @@ export interface HazardousEventDivisionListDialogProps {
 	isOpen: boolean;
 	/** Pre-checked when the dialog opens (e.g. the row being edited). */
 	initialSelectedIds: readonly string[];
-	/** Commits this session's checked divisions. Never called on Discard/close. */
+	/** Commits this session's canonical checked divisions. Never called on Discard/close. */
 	onApply: (ids: readonly string[]) => void;
 	onDiscard: () => void;
 }
@@ -30,8 +35,127 @@ export interface HazardousEventDivisionListDialogProps {
 // Legacy's tree toggle is font-size x-small; text-xs is Tailwind's nearest.
 const TOGGLE_CLASS = "mg-button--small !inline-flex !text-xs !leading-3.5";
 
-/** Legacy's "Select geographic level" tree: Expand/Collapse All, search, expandable levels,
- * Apply/Discard -- with checkboxes for multi-select and a fixed width so picks never widen it. */
+function DivisionTreeNodeRow({
+	node,
+	checkStates,
+	direction,
+}: {
+	node: DivisionTreeNode;
+	checkStates: ReadonlyMap<string, DivisionCheckState>;
+	direction: "ltr" | "rtl";
+}) {
+	const checkState = checkStates.get(node.id) ?? "unchecked";
+	return (
+		<TreeItem
+			key={node.id}
+			id={node.id}
+			textValue={node.name}
+			className="dts-division-tree-item outline-none data-focus-visible:ring-2 data-focus-visible:ring-blue-200"
+		>
+			<TreeItemContent>
+				{({ hasChildItems, isExpanded }) => (
+					<div className="flex items-center gap-2 py-1">
+						{hasChildItems ? (
+							<Button variant="system" slot="chevron" className={TOGGLE_CLASS}>
+								<span aria-hidden="true">
+									{isExpanded ? "▼" : direction === "rtl" ? "◄" : "►"}
+								</span>
+							</Button>
+						) : (
+							// Same classes as the toggle, so leaf names line up with their siblings'.
+							<span
+								aria-hidden="true"
+								className={`mg-button mg-button-system invisible ${TOGGLE_CLASS}`}
+							>
+								►
+							</span>
+						)}
+						<Checkbox
+							slot="selection"
+							isIndeterminate={checkState === "indeterminate"}
+							className="group flex cursor-pointer items-center"
+						>
+							{({ isSelected, isIndeterminate }) => (
+								<span
+									aria-hidden="true"
+									className={[
+										"flex size-4 items-center justify-center rounded-sm border transition-colors",
+										"group-data-focus-visible:ring-2 group-data-focus-visible:ring-blue-200",
+										isSelected || isIndeterminate
+											? "border-accent bg-accent text-fg-inverse"
+											: "border-gray-400 bg-white text-transparent",
+									].join(" ")}
+								>
+									{isIndeterminate ? (
+										<Minus className="size-3 stroke-[3]" aria-hidden="true" />
+									) : isSelected ? (
+										<Check className="size-3 stroke-[3]" aria-hidden="true" />
+									) : null}
+								</span>
+							)}
+						</Checkbox>
+						<span className="text-gray-800">{node.name}</span>
+					</div>
+				)}
+			</TreeItemContent>
+			{node.children.map((child) => (
+				<DivisionTreeNodeRow
+					key={child.id}
+					node={child}
+					checkStates={checkStates}
+					direction={direction}
+				/>
+			))}
+		</TreeItem>
+	);
+}
+
+function SelectedDivisionChips({
+	selectedIds,
+	fullTree,
+	onRemove,
+}: {
+	selectedIds: readonly string[];
+	fullTree: readonly DivisionTreeNode[];
+	onRemove: (id: string) => void;
+}) {
+	const { t } = useTranslation("hazardous-events");
+	return (
+		<div className="shrink-0 pt-4">
+			<p className="mb-2 font-bold text-gray-800">
+				{t("form.spatial_footprint.division_dialog.selected_caption")}
+			</p>
+			<div className="flex max-h-24 min-h-10 flex-wrap content-start gap-1 overflow-y-auto">
+				{selectedIds.map((id) => {
+					const label = divisionLabel(fullTree, id, t);
+					return (
+						<span
+							key={id}
+							className="inline-flex items-center gap-2 rounded-sm border border-gray-300 bg-gray-100 px-2 py-1 text-gray-800"
+						>
+							{label}
+							<button
+								type="button"
+								className="cursor-pointer"
+								aria-label={t("form.spatial_footprint.division_dialog.remove", {
+									name: label,
+									// React escapes already; i18next would turn "/" into &#x2F;.
+									interpolation: { escapeValue: false },
+								})}
+								onClick={() => onRemove(id)}
+							>
+								<i className="pi pi-times text-xs" aria-hidden="true" />
+							</button>
+						</span>
+					);
+				})}
+			</div>
+		</div>
+	);
+}
+
+/** Legacy's "Select geographic level" tree: Expand/Collapse All, search, cascading tri-state
+ * checkboxes, Apply/Discard -- with a fixed width so picks never widen it. */
 export function HazardousEventDivisionListDialog({
 	isOpen,
 	initialSelectedIds,
@@ -62,6 +186,19 @@ export function HazardousEventDivisionListDialog({
 		() => filterDivisionTree(fullTree, query),
 		[fullTree, query],
 	);
+	const { checkStates, canonicalSelected } = useMemo(
+		() => deriveDivisionSelection(fullTree, staged),
+		[fullTree, staged],
+	);
+	const checkedKeys = useMemo(() => {
+		const keys = new Set<string>();
+		for (const [id, checkState] of checkStates) {
+			if (checkState === "checked") {
+				keys.add(id);
+			}
+		}
+		return keys;
+	}, [checkStates]);
 	const parentIds = useMemo(() => collectParentIds(visibleTree), [visibleTree]);
 	const allExpanded = parentIds.every((id) => expanded.has(id));
 	const noneExpanded = parentIds.every((id) => !expanded.has(id));
@@ -76,65 +213,25 @@ export function HazardousEventDivisionListDialog({
 		);
 	}
 
-	// Keeps pick order (chip order) stable; hidden-by-search picks survive filtering.
-	function handleSelectionChange(keys: Selection) {
-		if (keys === "all") {
-			return;
-		}
-		const next = [...keys].map(String);
-		setStaged((prev) => [
-			...prev.filter((id) => next.includes(id)),
-			...next.filter((id) => !prev.includes(id)),
-		]);
+	function collectVisibleIds(nodes: readonly DivisionTreeNode[]): string[] {
+		return nodes.flatMap((n) => [n.id, ...collectVisibleIds(n.children)]);
 	}
 
-	function renderNode(node: DivisionTreeNode) {
-		return (
-			<TreeItem
-				key={node.id}
-				id={node.id}
-				textValue={node.name}
-				className="dts-division-tree-item outline-none data-focus-visible:ring-2 data-focus-visible:ring-blue-200"
-			>
-				<TreeItemContent>
-					{({ hasChildItems, isExpanded }) => (
-						<div className="flex items-center gap-2 py-1">
-							{hasChildItems ? (
-								<Button
-									variant="system"
-									slot="chevron"
-									className={TOGGLE_CLASS}
-								>
-									<span aria-hidden="true">
-										{isExpanded ? "▼" : direction === "rtl" ? "◄" : "►"}
-									</span>
-								</Button>
-							) : (
-								// Same classes as the toggle, so leaf names line up with their siblings'.
-								<span
-									aria-hidden="true"
-									className={`mg-button mg-button-system invisible ${TOGGLE_CLASS}`}
-								>
-									►
-								</span>
-							)}
-							<Checkbox
-								slot="selection"
-								className="group flex cursor-pointer items-center"
-							>
-								<span
-									aria-hidden="true"
-									className="flex size-4 items-center justify-center rounded-sm border border-gray-400 bg-white text-white group-data-selected:border-blue-500 group-data-selected:bg-blue-500"
-								>
-									<i className="pi pi-check text-xs invisible group-data-selected:visible" />
-								</span>
-							</Checkbox>
-							<span className="text-gray-800">{node.name}</span>
-						</div>
-					)}
-				</TreeItemContent>
-				{node.children.map(renderNode)}
-			</TreeItem>
+	function handleSelectionChange(keys: Selection) {
+		if (keys === "all") {
+			const allVisibleIds = collectVisibleIds(visibleTree).filter(
+				(id) => !checkedKeys.has(id),
+			);
+			setStaged((prev) =>
+				applyDivisionSelectionDelta(fullTree, prev, allVisibleIds, []),
+			);
+			return;
+		}
+		const nextSet = new Set([...keys].map(String));
+		const addedIds = [...nextSet].filter((id) => !checkedKeys.has(id));
+		const removedIds = [...checkedKeys].filter((id) => !nextSet.has(id));
+		setStaged((prev) =>
+			applyDivisionSelectionDelta(fullTree, prev, addedIds, removedIds),
 		);
 	}
 
@@ -150,7 +247,7 @@ export function HazardousEventDivisionListDialog({
 			closeLabel={t("form.close")}
 			footer={
 				<>
-					<Button variant="accent" onPress={() => onApply(staged)}>
+					<Button variant="accent" onPress={() => onApply(canonicalSelected)}>
 						<i className="pi pi-check" aria-hidden="true" />
 						{t("form.spatial_footprint.division_dialog.apply")}
 					</Button>
@@ -226,52 +323,31 @@ export function HazardousEventDivisionListDialog({
 						aria-label={t("form.spatial_footprint.division_dialog.title")}
 						selectionMode="multiple"
 						selectionBehavior="toggle"
-						selectedKeys={new Set(staged)}
+						escapeKeyBehavior="none"
+						selectedKeys={checkedKeys}
 						onSelectionChange={handleSelectionChange}
 						expandedKeys={expanded}
 						onExpandedChange={setExpanded}
 					>
-						{visibleTree.map(renderNode)}
+						{visibleTree.map((node) => (
+							<DivisionTreeNodeRow
+								key={node.id}
+								node={node}
+								checkStates={checkStates}
+								direction={direction}
+							/>
+						))}
 					</Tree>
 				)}
 			</div>
 
-			{/* Wraps inside the fixed width and scrolls past a few lines -- never widens the dialog. */}
-			<div className="shrink-0 pt-4">
-				<p className="mb-2 font-bold text-gray-800">
-					{t("form.spatial_footprint.division_dialog.selected_caption")}
-				</p>
-				<div className="flex max-h-24 min-h-10 flex-wrap content-start gap-1 overflow-y-auto">
-					{staged.map((id) => {
-						const label = divisionLabel(fullTree, id, t);
-						return (
-							<span
-								key={id}
-								className="inline-flex items-center gap-2 rounded-sm border border-gray-300 bg-gray-100 px-2 py-1 text-gray-800"
-							>
-								{label}
-								<button
-									type="button"
-									className="cursor-pointer"
-									aria-label={t(
-										"form.spatial_footprint.division_dialog.remove",
-										{
-											name: label,
-											// React escapes already; i18next would turn "/" into &#x2F;.
-											interpolation: { escapeValue: false },
-										},
-									)}
-									onClick={() =>
-										setStaged((prev) => prev.filter((other) => other !== id))
-									}
-								>
-									<i className="pi pi-times text-xs" aria-hidden="true" />
-								</button>
-							</span>
-						);
-					})}
-				</div>
-			</div>
+			<SelectedDivisionChips
+				selectedIds={canonicalSelected}
+				fullTree={fullTree}
+				onRemove={(id) =>
+					setStaged((prev) => removeDivisionSelection(fullTree, prev, id))
+				}
+			/>
 		</Dialog>
 	);
 }

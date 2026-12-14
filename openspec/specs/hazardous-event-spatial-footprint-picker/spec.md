@@ -192,13 +192,14 @@ leave the row unchanged. Nothing is committed by closing any dialog.
 The division tree MUST open in a fixed-width dialog (legacy's `min(92vw, 64rem)`, narrowing on
 small screens) titled "Select geographic level", with "Expand All", "Collapse All", and a search
 box above a "Geographic levels" tree. Levels MUST start collapsed and expand/collapse per node.
-Each division MUST be selectable by checkbox, several at once; selections MUST be listed below the
-tree as removable path chips that wrap within the fixed width (the dialog never widens). The tree
-area MUST have a fixed height and be the only part that scrolls when levels are expanded — the
-toolbar, selections, and footer stay visible, and the dialog never exceeds the screen height.
-"Apply" MUST commit the checked divisions back to the Add/Edit dialog; "Discard", Escape,
-outside-click, and the close icon MUST discard this session's changes — except Escape inside a
-non-empty search box, which MUST only clear the search.
+Each division MUST be selectable by a cascading tri-state checkbox computed against the full
+division tree; canonical selected divisions MUST be listed below the tree as removable path chips
+that wrap within the fixed width (the dialog never widens). The tree area MUST have a fixed height
+and be the only part that scrolls when levels are expanded — the toolbar, selections, and footer
+stay visible, and the dialog never exceeds the screen height. "Apply" MUST commit the canonical
+checked divisions back to the Add/Edit dialog; "Discard", Escape, outside-click, and the close icon
+MUST discard this session's changes — except Escape inside a non-empty search box, which MUST only
+clear the search.
 
 #### Scenario: Search narrows the tree to matches and their ancestors
 
@@ -705,3 +706,55 @@ cover the picker's additional `leaflet-draw` load the same way.
   each resource
 - **AND** both callers' promises resolve to the same loaded namespace once the single load
   completes
+
+### Requirement: Cascading tri-state selection and canonical highest-fully-checked output in the division tree
+
+`HazardousEventDivisionListDialog` SHALL derive every division node's check state (`checked`,
+`indeterminate`, or `unchecked`) in post-order against the full division tree (`fullTree`), never
+against the search-filtered subset. A parent node MUST be `checked` if and only if all of its
+children are `checked`, `unchecked` if all of its children are `unchecked`, and `indeterminate`
+otherwise. Only the highest fully checked nodes (plus any stale division IDs absent from `fullTree`)
+MUST be displayed as selected chips and emitted to `onApply`.
+
+#### Scenario: Checking a subset of children marks ancestors indeterminate and emits only the checked child
+
+- **WHEN** a branch has multiple children and the user checks only a subset of them
+- **THEN** the checked child's checkbox is `checked`
+- **AND** its parent and ancestor checkboxes are `indeterminate` (not `checked`)
+- **AND** the selected chips and `onApply` output contain only the checked child ID
+
+#### Scenario: Checking all remaining children promotes the parent and collapses chips to the parent ID
+
+- **WHEN** the user checks the remaining unchecked child of a partially checked branch
+- **THEN** the parent checkbox transitions from `indeterminate` to `checked`
+- **AND** the selected chips and `onApply` output replace the individual child IDs with the parent ID
+
+#### Scenario: Unchecking one child of a fully checked branch demotes the parent to indeterminate
+
+- **WHEN** a parent branch is `checked` and the user unchecks one of its children
+- **THEN** the parent checkbox transitions to `indeterminate`
+- **AND** the selected chips and `onApply` output expand to the remaining checked sibling IDs
+
+#### Scenario: Clicking an indeterminate or checked parent cascades to all descendants
+
+- **WHEN** the user clicks an `indeterminate` parent checkbox
+- **THEN** that parent and all of its descendants become `checked`
+- **WHEN** the user clicks a `checked` parent checkbox
+- **THEN** that parent and all of its descendants become `unchecked`
+
+#### Scenario: Search-filtered selection evaluates tri-state against the full tree and keeps hidden picks
+
+- **WHEN** one branch is already selected and the user searches so that only one child of another multi-child branch is visible and checks that child
+- **THEN** the filtered branch's parent checkbox displays `indeterminate` (reflecting its hidden unchecked siblings in `fullTree`)
+- **AND** hidden selections in other branches remain present in the chips and `onApply` output
+
+#### Scenario: Pre-filled parent IDs cascade on open and stale IDs remain visible and removable
+
+- **WHEN** the dialog opens with `initialSelectedIds` containing a parent division ID and an unknown stale ID not in `fullTree`
+- **THEN** the parent and all its descendants appear `checked`, ancestors appear `indeterminate`, and both the parent and `"Unknown division (id)"` chips are shown
+- **AND** toggling valid tree nodes preserves the stale ID until its chip is removed
+
+#### Scenario: Removing a branch chip unchecks the branch and all its descendants
+
+- **WHEN** the user clicks the remove button on a selected division chip
+- **THEN** that division and all of its descendants become `unchecked` and are removed from the `onApply` output

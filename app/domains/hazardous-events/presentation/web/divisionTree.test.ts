@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+	applyDivisionSelectionDelta,
+	canonicalizeDivisionSelection,
 	collectParentIds,
+	computeDivisionCheckStates,
 	filterDivisionTree,
+	removeDivisionSelection,
+	toggleDivisionNode,
 	type DivisionTreeNode,
 } from "./divisionTree";
 
@@ -255,5 +260,212 @@ describe("collectParentIds / filterDivisionTree", () => {
 	it("filterDivisionTree returns the whole tree for a blank query and nothing for no match", () => {
 		expect(filterDivisionTree(tree, " ")).toHaveLength(2);
 		expect(filterDivisionTree(tree, "zzz")).toEqual([]);
+	});
+});
+
+describe("tri-state cascading selection helpers", () => {
+	const makeNode = (
+		id: string,
+		name: string,
+		parentId: string | null,
+		children: DivisionTreeNode[] = [],
+	): DivisionTreeNode => ({
+		id,
+		parentId,
+		name,
+		children,
+		has_children: children.length > 0,
+		hiddenData: {},
+		path: name,
+		ids: id,
+	});
+
+	// Three-level hierarchy with multi-child branches, a single-child branch, and a root leaf.
+	const taxonomyTree: DivisionTreeNode[] = [
+		makeNode("social", "Social", null, [
+			makeNode("housing", "Housing", "social", [
+				makeNode("housing-urban", "Urban", "housing"),
+				makeNode("housing-rural", "Rural", "housing"),
+			]),
+			makeNode("education", "Education", "social", [
+				makeNode("edu-pre", "Pre-primary and primary", "education"),
+				makeNode("edu-sec", "Secondary", "education"),
+				makeNode("edu-tert", "Tertiary and vocational", "education"),
+			]),
+		]),
+		makeNode("health", "Health", null, [
+			makeNode("health-clinics", "Clinics", "health"),
+		]),
+		makeNode("culture", "Culture", null),
+	];
+
+	it("checking 1 of 3 children makes parent and grandparent indeterminate (not checked)", () => {
+		const selected = toggleDivisionNode(taxonomyTree, [], "edu-pre");
+		expect(selected).toEqual(["edu-pre"]);
+
+		const states = computeDivisionCheckStates(taxonomyTree, selected);
+		expect(states.get("edu-pre")).toBe("checked");
+		expect(states.get("edu-sec")).toBe("unchecked");
+		expect(states.get("education")).toBe("indeterminate");
+		expect(states.get("social")).toBe("indeterminate");
+		expect(states.get("housing")).toBe("unchecked");
+	});
+
+	it("checking a sibling branch preserves pick order and keeps grandparent indeterminate", () => {
+		let selected = toggleDivisionNode(taxonomyTree, [], "edu-pre");
+		selected = toggleDivisionNode(taxonomyTree, selected, "housing");
+
+		expect(selected).toEqual(["edu-pre", "housing"]);
+
+		const states = computeDivisionCheckStates(taxonomyTree, selected);
+		expect(states.get("housing")).toBe("checked");
+		expect(states.get("housing-urban")).toBe("checked");
+		expect(states.get("housing-rural")).toBe("checked");
+		expect(states.get("education")).toBe("indeterminate");
+		expect(states.get("social")).toBe("indeterminate");
+	});
+
+	it("checking remaining children of Education (when Housing is unchecked) promotes Education to checked and keeps Social indeterminate", () => {
+		let selected = toggleDivisionNode(taxonomyTree, [], "edu-pre");
+		selected = toggleDivisionNode(taxonomyTree, selected, "edu-sec");
+		expect(selected).toEqual(["edu-pre", "edu-sec"]);
+
+		selected = toggleDivisionNode(taxonomyTree, selected, "edu-tert");
+		expect(selected).toEqual(["education"]);
+
+		const states = computeDivisionCheckStates(taxonomyTree, selected);
+		expect(states.get("education")).toBe("checked");
+		expect(states.get("social")).toBe("indeterminate");
+		expect(states.get("housing")).toBe("unchecked");
+	});
+
+	it("promotes grandparent when all child branches become checked", () => {
+		let selected = toggleDivisionNode(taxonomyTree, [], "edu-pre");
+		selected = toggleDivisionNode(taxonomyTree, selected, "edu-sec");
+		selected = toggleDivisionNode(taxonomyTree, selected, "edu-tert");
+		expect(selected).toEqual(["education"]);
+
+		selected = toggleDivisionNode(taxonomyTree, selected, "housing-urban");
+		expect(selected).toEqual(["education", "housing-urban"]);
+
+		selected = toggleDivisionNode(taxonomyTree, selected, "housing-rural");
+		expect(selected).toEqual(["social"]);
+
+		const states = computeDivisionCheckStates(taxonomyTree, selected);
+		expect(states.get("social")).toBe("checked");
+		expect(states.get("education")).toBe("checked");
+		expect(states.get("housing")).toBe("checked");
+	});
+
+	it("unchecking 1 child of a fully checked parent demotes parent and grandparent to indeterminate and expands remaining children", () => {
+		const selected = toggleDivisionNode(taxonomyTree, ["social"], "edu-sec");
+		expect(selected).toEqual(["housing", "edu-pre", "edu-tert"]);
+
+		const states = computeDivisionCheckStates(taxonomyTree, selected);
+		expect(states.get("social")).toBe("indeterminate");
+		expect(states.get("housing")).toBe("checked");
+		expect(states.get("education")).toBe("indeterminate");
+		expect(states.get("edu-pre")).toBe("checked");
+		expect(states.get("edu-sec")).toBe("unchecked");
+		expect(states.get("edu-tert")).toBe("checked");
+	});
+
+	it("toggling an indeterminate parent checks it and all its descendants", () => {
+		let selected = toggleDivisionNode(taxonomyTree, [], "edu-pre");
+		selected = toggleDivisionNode(taxonomyTree, selected, "education");
+		expect(selected).toEqual(["education"]);
+
+		const states = computeDivisionCheckStates(taxonomyTree, selected);
+		expect(states.get("education")).toBe("checked");
+		expect(states.get("edu-sec")).toBe("checked");
+		expect(states.get("edu-tert")).toBe("checked");
+		expect(states.get("social")).toBe("indeterminate");
+	});
+
+	it("toggling a checked parent unchecks it and all its descendants", () => {
+		const selected = toggleDivisionNode(
+			taxonomyTree,
+			["education", "culture"],
+			"education",
+		);
+		expect(selected).toEqual(["culture"]);
+
+		const states = computeDivisionCheckStates(taxonomyTree, selected);
+		expect(states.get("education")).toBe("unchecked");
+		expect(states.get("edu-pre")).toBe("unchecked");
+		expect(states.get("social")).toBe("unchecked");
+		expect(states.get("culture")).toBe("checked");
+	});
+
+	it("removeDivisionSelection unchecks a branch and removes unknown IDs while preserving valid ones", () => {
+		const initial = ["social", "stale-id", "culture"];
+		const afterRemoveBranch = removeDivisionSelection(
+			taxonomyTree,
+			initial,
+			"education",
+		);
+		expect(afterRemoveBranch).toEqual(["stale-id", "culture", "housing"]);
+
+		const afterRemoveStale = removeDivisionSelection(
+			taxonomyTree,
+			afterRemoveBranch,
+			"stale-id",
+		);
+		expect(afterRemoveStale).toEqual(["culture", "housing"]);
+	});
+
+	it("preserves unknown/stale IDs across toggles of valid nodes and deduplicates canonical inputs", () => {
+		const canonical = canonicalizeDivisionSelection(taxonomyTree, [
+			"edu-pre",
+			"edu-sec",
+			"edu-tert",
+			"edu-pre",
+			"stale-1",
+			"stale-1",
+		]);
+		expect(canonical).toEqual(["stale-1", "education"]);
+
+		const toggled = toggleDivisionNode(taxonomyTree, canonical, "culture");
+		expect(toggled).toEqual(["stale-1", "education", "culture"]);
+	});
+
+	it("returns unchanged copy when toggleDivisionNode targets a missing nodeId", () => {
+		expect(
+			toggleDivisionNode(taxonomyTree, ["culture", "edu-pre"], "nonexistent"),
+		).toEqual(["culture", "edu-pre"]);
+	});
+
+	it("handles an empty tree safely by deduplicating canonical selection and returning an empty state map", () => {
+		expect(canonicalizeDivisionSelection([], ["a", "b", "a"])).toEqual([
+			"a",
+			"b",
+		]);
+		expect(computeDivisionCheckStates([], ["a"]).size).toBe(0);
+		expect(removeDivisionSelection([], ["a", "b", "a"], "b")).toEqual(["a"]);
+	});
+
+	it("applyDivisionSelectionDelta handles multi-key additions and removals without parent/child self-cancellation", () => {
+		// Adding parent + child together (e.g. Shift+Click range or Select All) checks the whole subtree.
+		const afterAdd = applyDivisionSelectionDelta(
+			taxonomyTree,
+			["stale-1"],
+			["education", "edu-pre", "health"],
+			[],
+		);
+		expect(afterAdd).toEqual(["stale-1", "education", "health"]);
+
+		// Removing multiple keys clears both without undoing each other.
+		const afterRemove = applyDivisionSelectionDelta(
+			taxonomyTree,
+			afterAdd,
+			[],
+			["education", "health"],
+		);
+		expect(afterRemove).toEqual(["stale-1"]);
+
+		// Empty delta leaves selection unchanged.
+		expect(
+			applyDivisionSelectionDelta(taxonomyTree, ["culture"], [], []),
+		).toEqual(["culture"]);
 	});
 });

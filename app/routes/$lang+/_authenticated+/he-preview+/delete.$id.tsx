@@ -7,13 +7,9 @@ import { getUserRoleFromSession, redirectWithMessage } from "~/utils/session";
 import { getLanguageAllowDefault } from "~/utils/lang.backend";
 import { getInstance } from "~/middleware/i18next.server";
 import { DomainError } from "~/shared/errors/DomainError";
-import { GetHazardousEventByIdUseCase } from "~/domains/hazardous-events/application/use-cases/GetHazardousEventById";
 import { DeleteHazardousEventUseCase } from "~/domains/hazardous-events/application/use-cases/DeleteHazardousEvent";
 import { resolveTenantId } from "~/domains/hazardous-events/presentation/web/resolveTenantId.server";
-import {
-	requireDeleteRole,
-	requireStatusAwareDeletePermission,
-} from "~/domains/hazardous-events/presentation/web/requestAuthorizationGuards.server";
+import { requireDeleteRole } from "~/domains/hazardous-events/presentation/web/requestAuthorizationGuards.server";
 import { throwHazardousEventLoaderError } from "~/domains/hazardous-events/presentation/web/throwHazardousEventLoaderError.server";
 import {
 	mapDeleteErrorToMessageKeys,
@@ -47,13 +43,14 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
 
 	try {
 		requireDeleteRole(role);
-		const { workflowStatus } = await getAppContext()
-			.get(GetHazardousEventByIdUseCase)
-			.execute({ id, tenantId });
-		requireStatusAwareDeletePermission({ role, workflowStatus });
 		await getAppContext()
 			.get(DeleteHazardousEventUseCase)
-			.execute({ id, tenantId, actingUserId: session.user.id });
+			.execute({
+				id,
+				tenantId,
+				actingUserId: session.user.id,
+				actingUserRole: role ?? null,
+			});
 	} catch (err) {
 		return deleteFailure(err, request.url);
 	}

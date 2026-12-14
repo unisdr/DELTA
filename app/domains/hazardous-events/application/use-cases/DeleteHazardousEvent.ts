@@ -29,10 +29,10 @@ export interface DeleteHazardousEventCommand {
 	id: string;
 	tenantId: string;
 	actingUserId: string;
+	/** Enforces status-aware delete policy unconditionally before mutating (Decision #887). */
+	actingUserRole: string | null;
 	/** Optional override for the audit_logs.action label (defaults to "delete"). */
 	auditAction?: string;
-	/** When provided, enforces status-aware delete policy before mutating. */
-	actingUserRole?: string | null;
 }
 
 export type DeleteHazardousEventDependent =
@@ -87,7 +87,7 @@ export class DeleteHazardousEventUseCase {
 			"delete"
 		>,
 		private readonly auditLogPort: Pick<IAuditLogPort, "record">,
-		private readonly getWorkflowInstanceByEntityUseCase?: Pick<
+		private readonly getWorkflowInstanceByEntityUseCase: Pick<
 			GetWorkflowInstanceByEntityUseCase,
 			"execute"
 		>,
@@ -102,40 +102,34 @@ export class DeleteHazardousEventUseCase {
 		// missing or foreign-tenant id (design.md Decision 8).
 		await this.hazardousEventRepository.findById(command.id, command.tenantId);
 
+		let existingWorkflow: WorkflowInstance | null;
+		try {
+			existingWorkflow = await this.getWorkflowInstanceByEntityUseCase.execute({
+				entityId: command.id,
+				entityType: "HE",
+			});
+		} catch (err) {
+			if (!(err instanceof WorkflowInstanceCorruptedError)) {
+				throw err;
+			}
+			// Swallowed, so logged here: the role rule below decides on an unknown status (6n D22).
+			this.logger.warn({
+				msg: "hazardous_event.workflow_corrupted",
+				hazardousEventId: command.id,
+				tenantId: command.tenantId,
+				err,
+			});
+			existingWorkflow = null;
+		}
 		if (
-			command.actingUserRole !== undefined &&
-			this.getWorkflowInstanceByEntityUseCase
+			isStatusAwareDeleteBlocked(
+				command.actingUserRole,
+				existingWorkflow?.status ?? null,
+			)
 		) {
-			let existingWorkflow: WorkflowInstance | null;
-			try {
-				existingWorkflow =
-					await this.getWorkflowInstanceByEntityUseCase.execute({
-						entityId: command.id,
-						entityType: "HE",
-					});
-			} catch (err) {
-				if (!(err instanceof WorkflowInstanceCorruptedError)) {
-					throw err;
-				}
-				// Swallowed, so logged here: the role rule below decides on an unknown status (6n D22).
-				this.logger.warn({
-					msg: "hazardous_event.workflow_corrupted",
-					hazardousEventId: command.id,
-					tenantId: command.tenantId,
-					err,
-				});
-				existingWorkflow = null;
-			}
-			if (
-				isStatusAwareDeleteBlocked(
-					command.actingUserRole,
-					existingWorkflow?.status ?? null,
-				)
-			) {
-				throw new AuthorizationError(
-					"Record cannot be deleted in its current workflow status",
-				);
-			}
+			throw new AuthorizationError(
+				"Record cannot be deleted in its current workflow status",
+			);
 		}
 
 		const deleted = await this.transactionRunner.run(async (tx) => {

@@ -366,6 +366,7 @@ describe("Hazardous event delete route action", () => {
 				id,
 				tenantId,
 				actingUserId: TEST_USER_ID,
+				actingUserRole: "admin",
 			});
 			executeSpy.mockRestore();
 		});

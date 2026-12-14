@@ -5,13 +5,19 @@ import {
 	SessionData,
 } from "react-router";
 import { dr } from "~/db.server";
+import { getRequestContext } from "~/utils/requestContext.server";
 
 import { InferSelectModel, eq, and } from "drizzle-orm";
 import { sessionActivityTimeoutMinutes } from "~/utils/session-activity-config";
 import { LangRouteParam } from "./lang.backend";
 import { redirectLangFromRoute } from "./url.backend";
 import { sessionTable } from "~/drizzle/schema/sessionTable";
-import { userTable, userCountryAccountsTable } from "~/drizzle/schema";
+import {
+	userTable,
+	userCountryAccountsTable,
+	countryAccountsTable,
+	countryAccountStatuses,
+} from "~/drizzle/schema";
 
 export let _sessionCookie: SessionStorage<SessionData, SessionData> | null =
 	null;
@@ -58,9 +64,9 @@ export function initCookieStorage() {
 
 export function sessionCookie(): SessionStorage<SessionData, SessionData> {
 	if (!_sessionCookie) {
-		throw "initCookieStorage was not called";
+		initCookieStorage();
 	}
-	return _sessionCookie;
+	return _sessionCookie!;
 }
 
 export function superAdminSessionCookie(): SessionStorage<
@@ -68,9 +74,9 @@ export function superAdminSessionCookie(): SessionStorage<
 	SessionData
 > {
 	if (!_superAdminSessionCookie) {
-		throw "initCookieStorage was not called";
+		initCookieStorage();
 	}
-	return _superAdminSessionCookie;
+	return _superAdminSessionCookie!;
 }
 
 export async function createSuperAdminSession(superAdminId: string) {
@@ -117,6 +123,43 @@ export async function createUserSession(userId: string) {
 	};
 }
 
+export async function rotateUserSession(
+	request: Request,
+	userId: string,
+	options?: { totpAuthed?: boolean; flash?: FlashMessage },
+): Promise<SetCookieResult> {
+	const existingSession = await sessionCookie().getSession(
+		request.headers.get("Cookie"),
+	);
+	const countryAccountsId = existingSession.get("countryAccountsId");
+	const countrySettings = existingSession.get("countrySettings");
+
+	const [inserted] = await dr
+		.insert(sessionTable)
+		.values({
+			userId,
+			lastActiveAt: new Date(),
+			totpAuthed: Boolean(options?.totpAuthed),
+		})
+		.returning({ id: sessionTable.id });
+
+	const newSession = await sessionCookie().getSession();
+	newSession.set("sessionId", inserted.id);
+	if (countryAccountsId) {
+		newSession.set("countryAccountsId", countryAccountsId);
+	}
+	if (countrySettings) {
+		newSession.set("countrySettings", countrySettings);
+	}
+	if (options?.flash) {
+		flashMessage(newSession, options.flash);
+	}
+
+	return {
+		"Set-Cookie": await sessionCookie().commitSession(newSession),
+	};
+}
+
 export type SetCookieResult = {
 	"Set-Cookie": string;
 };
@@ -159,17 +202,18 @@ export interface SuperAdminSession {
 	superAdminId: string;
 }
 
-export async function getUserFromSession(
-	request: Request,
-): Promise<UserSession | undefined> {
+// Performs the full cookie + DB lookup and returns UserSession or null.
+// null represents "no valid session" so the caller can distinguish
+// "not yet fetched" (undefined in the cache) from "fetched, unauthenticated" (null).
+async function resolveSession(request: Request): Promise<UserSession | null> {
 	const session = await sessionCookie().getSession(
 		request.headers.get("Cookie"),
 	);
 	const sessionId = session.get("sessionId");
 
-	if (!sessionId) return;
-
-	if (typeof sessionId != "string") return;
+	if (!sessionId || typeof sessionId !== "string") {
+		return null;
+	}
 
 	// TODO: currently sessions are not deleted when users are deleted, fix this
 
@@ -181,15 +225,15 @@ export async function getUserFromSession(
 	});
 
 	if (!sessionData) {
-		return;
+		return null;
 	}
 
 	const now = new Date();
 	const minutesSinceLastActivity =
-		(now.getTime() - sessionData?.lastActiveAt.getTime()) / (1000 * 60);
+		(now.getTime() - sessionData.lastActiveAt.getTime()) / (1000 * 60);
 
 	if (minutesSinceLastActivity > sessionActivityTimeoutMinutes) {
-		return;
+		return null;
 	}
 
 	await dr
@@ -202,6 +246,52 @@ export async function getUserFromSession(
 		sessionId: sessionId,
 		session: sessionData,
 	};
+}
+
+export async function getUserFromSession(
+	request: Request,
+): Promise<UserSession | undefined> {
+	// Check the per-request cache before hitting the DB. Within a single
+	// withRequestContext() scope this avoids redundant session queries — e.g.
+	// authLoaderWithPerm calls getUserFromSession twice per request (once via
+	// requireUser and again via getUserRoleFromSession). See ADR-004 for the
+	// broader request-context strategy.
+	const ctx = getRequestContext();
+
+	// Fast path: resolved cache (sequential second+ call within the same scope).
+	if (ctx !== undefined && ctx.sessionCache !== undefined) {
+		// ctx.sessionCache is UserSession | null here; convert null → undefined
+		// because this function's return type is Promise<UserSession | undefined>.
+		return ctx.sessionCache ?? undefined;
+	}
+
+	// Concurrent path: a parallel loader already started the DB lookup.
+	// Await the same promise instead of issuing a second query.
+	if (ctx !== undefined && ctx.sessionCachePromise !== undefined) {
+		return (await ctx.sessionCachePromise) ?? undefined;
+	}
+
+	// No resolved cache and no in-flight lookup. Store the promise before
+	// awaiting it so any concurrent caller that arrives now waits on this
+	// promise rather than starting another DB round-trip.
+	const lookupPromise = resolveSession(request);
+	if (ctx !== undefined) {
+		ctx.sessionCachePromise = lookupPromise;
+	}
+
+	try {
+		const result = await lookupPromise;
+		if (ctx !== undefined) {
+			ctx.sessionCache = result;
+		}
+		return result ?? undefined;
+	} finally {
+		// Always clear the in-flight marker so a rejection doesn't leave a
+		// permanently-stale rejected Promise in the store.
+		if (ctx !== undefined) {
+			ctx.sessionCachePromise = undefined;
+		}
+	}
 }
 
 export function flashMessage(session: Session, message: FlashMessage) {
@@ -265,14 +355,25 @@ export async function getUserRoleFromSession(request: Request) {
 	const countryAccountsId = await getCountryAccountsIdFromSession(request);
 	if (!countryAccountsId) return;
 
-	const userCountryAccount = await dr.query.userCountryAccountsTable.findFirst({
-		where: and(
-			eq(userCountryAccountsTable.userId, userSession.user.id),
-			eq(userCountryAccountsTable.countryAccountsId, countryAccountsId),
-		),
-	});
+	const [row] = await dr
+		.select({
+			role: userCountryAccountsTable.role,
+		})
+		.from(userCountryAccountsTable)
+		.innerJoin(
+			countryAccountsTable,
+			eq(userCountryAccountsTable.countryAccountsId, countryAccountsTable.id),
+		)
+		.where(
+			and(
+				eq(userCountryAccountsTable.userId, userSession.user.id),
+				eq(userCountryAccountsTable.countryAccountsId, countryAccountsId),
+				eq(countryAccountsTable.status, countryAccountStatuses.ACTIVE),
+			),
+		)
+		.limit(1);
 
-	return userCountryAccount?.role;
+	return row?.role;
 }
 
 export async function getCountryAccountsIdFromSession(request: Request) {

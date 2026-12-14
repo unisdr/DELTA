@@ -10,7 +10,7 @@ Proposed
 
 ## Context
 
-DELTA is a multi-tenant application supporting UN member states across multiple languages (currently en, ar, ru, with fr, es, zh partially available). The existing translation system uses a custom `ViewContext.t({code, msg})` pattern with flat per-language JSON files, a custom key extractor (`yarn i18n:extractor`), and Weblate for translator workflow. The system has several known gaps (see P1-34, P1-35, P1-36 in the Phase 1 structural report).
+DELTA is a multi-tenant application supporting UN member states across multiple languages. `app/utils/lang.backend.ts`'s `VALID_LANGUAGES` is the actual 9-language source of truth — `en`, `ar`, `ru`, `fr`, `es`, `zh`, `sr`, `sq`, `tg` — live and current, with real locale JSON files present under `locales/app/`/`locales/content/` for all 9. The existing translation system uses a custom `ViewContext.t({code, msg})` pattern with flat per-language JSON files, a custom key extractor (`yarn i18n:extractor`), and Weblate for translator workflow. The system has several known gaps (see P1-34, P1-35, P1-36 in the Phase 1 structural report).
 
 As part of the Clean Architecture migration, new domains need a proper, standards-based i18n foundation. Decisions here apply to new domains written during the strangler fig migration — the existing system is not replaced wholesale.
 
@@ -81,11 +81,19 @@ The external API (`/api/v2/...`) does **not** include lang in the URL path. Loca
 Two parallel extraction pipelines:
 
 - **Old system**: custom `scripts/extractor-i18n.ts` (scans `t({code, msg})` syntax). Fixed to exit non-zero on duplicate keys (P1-36).
-- **New domains**: `i18next-parser` (scans `t('key')` syntax). Runs in CI alongside the custom extractor, targeting `locales/` namespace files.
+- **New domains**: `i18next-cli` (scans `t('key')` syntax). Runs in CI alongside the custom extractor, targeting `locales/` namespace files.
 
 ### Formatting
 
 Native `Intl` API for all locale-aware formatting (numbers, currency display, dates). Formatter instances are cached to avoid expensive object reconstruction on each call. Pluralisation uses i18next's built-in `_one`/`_other` suffix convention — no if/else in components.
+
+### Third content-translation mechanism — `language`/`text_content`/`translation`
+
+A third, parallel content-translation mechanism, alongside — not replacing — the Weblate/JSONB content-hash pipeline above (`zeroStrMap` JSONB columns, `yarn export_tables_for_translation`, Weblate, `dts_jsonb_localized`), which remains the single-locale display-resolution mechanism for sectors/assets/the legacy `hip_hazard`/`hip_cluster`/`hip_type` tables and is untouched by this addition. This mechanism exists for free-text filter search across unknown-locale input, which the JSONB pipeline was never built to do: `text_content` stores one row per piece of original-language source text, and `translation` stores one row per rendering of that text into a given language, joinable by any caller regardless of the search locale. Scope matches ADR-008: this covers centrally-curated, slow-changing reference/taxonomy data (hazard types, clusters, specific hazards), not user-authored content, which ADR-008 excludes from translation entirely.
+
+**Standing invariant**: every `text_content` row MUST have a same-language `translation` row created alongside it. `translation` is the only table ever read for search/display, in any language, including the row's own original one. `text_content.original_text`/`original_language_id` are provenance metadata only (what language a piece of text was authored in) — never read directly by a search or display query. Enforcement for a future writer of `text_content` (a DB trigger vs. an application-layer contract the write use case must honor) is undecided here and left to whichever intent adds the next real write path to these tables.
+
+`language` is seeded with all 9 `VALID_LANGUAGES` codes, the live, current source of truth for which languages DELTA supports.
 
 ## Consequences
 
@@ -102,3 +110,24 @@ Native `Intl` API for all locale-aware formatting (numbers, currency display, da
 - [P1-36: Fail build on duplicate translation keys](../refactoring-plan/phases/phase-1-structural.md)
 - [remix-i18next](https://github.com/sergiodxa/remix-i18next)
 - [ADR-002: Timezone Handling](ADR-002-timezone-handling.md) — locale and timezone are resolved independently, same chain pattern
+
+## Addendum (2026-10-12): consolidated language source of truth, widened `language_cd`
+
+Four previously-unsynchronized "which languages exist" lists are consolidated
+(`ca-shared-language-registry`):
+
+- `VALID_LANGUAGES` (`app/utils/lang.backend.ts`) is now the sole application-layer source of
+  truth. `getAvailableLanguages()` (`app/backend.server/translations.ts`) filters disk-discovered
+  locale files against it directly; the narrower, separately-maintained
+  `availableLanguagesWhiteList` is removed. **Behavior change**: `zh`/`fr`/`es`/`tg` are now
+  selectable as a tenant's default system language in Settings.
+- `language.language_cd` is widened from `varchar(2)` (exact-2-character CHECK) to `varchar(35)`
+  with a permissive BCP-47-shaped CHECK (`^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$`, the same pattern
+  `resolveLocale()` uses for `Accept-Language` parsing), capable of holding a script/region
+  variant tag (e.g. `sr-Latn`) — no variant row is added yet.
+- A PGlite integration test
+  (`tests/integration/db/queries/languageRegistryConsistency.test.ts`) replays the migrations
+  that create and seed `public.language` and asserts the resulting `language_cd` set equals
+  `VALID_LANGUAGES` exactly, catching future drift between the two in CI.
+
+See `openspec/changes/ca-shared-language-registry/design.md` for the full option analysis.

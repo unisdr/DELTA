@@ -93,18 +93,29 @@ describe("load.ts loader", () => {
 		).rejects.toMatchObject({ status: 401 });
 	});
 
-	it("should return data for disaster record from different tenant (no tenant check in load)", async () => {
+	// v0.3.3 (bfd39fad, 2c1e359a) closed the cross-tenant read this test used to
+	// document: a disaster record owned by another tenant is not loadable.
+	it("should return 404 and expose no data for a disaster record from a different tenant", async () => {
 		const otherTenantId = await createOtherTenant();
-		const otherResult = await createTestHumanEffects(otherTenantId);
+		try {
+			const otherResult = await createTestHumanEffects(otherTenantId);
 
-		const response = await callLoader({
-			disRecId: otherResult.disasterRecordId,
-		});
-		const data = await response.json();
+			let thrown: unknown;
+			try {
+				await callLoader({ disRecId: otherResult.disasterRecordId });
+			} catch (e) {
+				thrown = e;
+			}
 
-		expect(data.recordId).toBe(otherResult.disasterRecordId);
-
-		await cleanupOtherTenant();
+			expect(thrown).toBeInstanceOf(Response);
+			expect((thrown as Response).status).toBe(404);
+			const body = await (thrown as Response).text();
+			expect(body).not.toContain(otherResult.disasterRecordId);
+			expect(body).not.toContain(otherResult.deathsId);
+			expect(body).not.toContain(otherResult.dsgId);
+		} finally {
+			await cleanupOtherTenant();
+		}
 	});
 
 	it("should return ids and data arrays", async () => {

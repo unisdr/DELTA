@@ -178,8 +178,8 @@ export async function getSectorImpactTotal(
 		eq(disasterRecordsTable.countryAccountsId, args.countryAccountsId),
 		or(
 			eq(disasterRecordsTable.approvalStatus, "published"),
-			eq(disasterRecordsTable.approvalStatus, "validated")
-		)!
+			eq(disasterRecordsTable.approvalStatus, "validated"),
+		)!,
 	];
 
 	const distinctOnCols = [
@@ -295,10 +295,24 @@ export async function getSectorImpactTotal(
 
 	// Condition for division
 	if (args.divisionId) {
-		baseWhere.push(sql`(
-            disaster_records.spatial_footprint->'geojson'->'properties'->'division_ids' @> to_jsonb(ARRAY[${args.divisionId}])
-            OR jsonb_path_exists(disaster_records.spatial_footprint, ${`$[*].geojson.properties.division_ids  ? (@ == "${args.divisionId}")`})
-        )`);
+		baseWhere.push(sql`EXISTS (
+			WITH RECURSIVE division_tree AS (
+				SELECT id
+				FROM division
+				WHERE id = ${args.divisionId}::uuid
+				UNION ALL
+				SELECT d.id
+				FROM division d
+				INNER JOIN division_tree dt ON d.parent_id = dt.id
+			)
+			SELECT 1
+			FROM disaster_records_division drd
+			INNER JOIN disaster_records dr
+				ON dr.id = drd.disaster_record_id
+			WHERE drd.disaster_record_id = disaster_records.id
+				AND dr.country_accounts_id = ${args.countryAccountsId}::uuid
+				AND drd.division_id IN (SELECT id FROM division_tree)
+		)`);
 	}
 
 	// Condition for Type = sector (sectorId)

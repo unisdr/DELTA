@@ -23,7 +23,10 @@ import {
 	TransactionError,
 	AppError,
 } from "~/utils/errors";
-import { validateGeoJSON } from "~/utils/geoValidation";
+import {
+	validateGeoJSON,
+	normalizeGeoJSONToFeature,
+} from "~/utils/geoValidation";
 
 // Create logger
 const logger = createLogger("division");
@@ -205,6 +208,161 @@ export function divisionSelect(langs: string[], countryAccountsId: string) {
 	});
 }
 
+/**
+ * Returns every distinct administrative level currently stored for a tenant.
+ *
+ * Intent:
+ * - Use this to detect the hierarchy depth for a country/account.
+ * - The project rule is: when more than one level exists, the first
+ *   administrative division is the lowest numeric level (for example, level 1).
+ *
+ * Param:
+ * - countryAccountsId: tenant/account scope used to isolate division data.
+ *
+ * Output:
+ * - An ascending list of division levels, such as [1, 2, 3].
+ */
+export async function getAdministrativeLevels(
+	countryAccountsId: string,
+): Promise<number[]> {
+	try {
+		const rows = await dr
+			.selectDistinct({ level: divisionTable.level })
+			.from(divisionTable)
+			.where(eq(divisionTable.countryAccountsId, countryAccountsId))
+			.orderBy(divisionTable.level);
+
+		const levels = rows
+			.map((row) => Number(row.level ?? 1))
+			.filter((value) => Number.isFinite(value));
+
+		return [...new Set(levels)];
+	} catch (error) {
+		logger.error("Failed to get administrative levels", {
+			error,
+			countryAccountsId,
+		});
+		throw new DatabaseError("Failed to get administrative levels", {
+			error,
+			countryAccountsId,
+		});
+	}
+}
+
+/**
+ * Resolves the first subnational administrative division level from a sorted list.
+ *
+ * Intent:
+ * - In the division hierarchy, level 0 represents the country boundary itself.
+ * - The first administrative division shown on maps should therefore be the first
+ *   subnational level greater than 0, not the country polygon.
+ *
+ * Param:
+ * - levels: all distinct administrative levels in ascending order.
+ *
+ * Output:
+ * - The smallest level greater than 0, or the first available level when no
+ *   subnational level exists.
+ */
+export function getFirstAdministrativeLevel(levels: number[]): number {
+	const subnationalLevels = levels.filter((level) => level > 0);
+	if (subnationalLevels.length > 0) {
+		return subnationalLevels[0];
+	}
+	if (levels.length === 0) return 1;
+	return levels[0];
+}
+
+/**
+ * Lists every division row for a given administrative level, returning both ID and translated name.
+ *
+ * Intent:
+ * - This is the reusable query for any administrative depth.
+ * - The first subnational division rule can be computed by calling
+ *   getAdministrativeLevels() and getFirstAdministrativeLevel() before invoking this helper.
+ *
+ * Param:
+ * - level: the division depth to query, such as 1, 2, or 3.
+ * - countryAccountsId: tenant/account scope used to isolate the data.
+ * - langs: preferred languages to use when selecting translated names.
+ *
+ * Output:
+ * - An array of objects shaped as { id: string; name: string }, ordered by ID.
+ */
+export async function listDivisionsByLevel(
+	level: number,
+	countryAccountsId: string,
+	langs: string[] = ["en"],
+): Promise<Array<{ id: string; name: string }>> {
+	try {
+		const tr = selectTranslated(divisionTable.name, "name", langs);
+
+		const rows = await dr
+			.select({
+				id: divisionTable.id,
+				name: tr.name,
+			})
+			.from(divisionTable)
+			.where(
+				and(
+					eq(divisionTable.countryAccountsId, countryAccountsId),
+					eq(divisionTable.level, level),
+				),
+			)
+			.orderBy(divisionTable.id);
+
+		return rows.map((row) => ({
+			id: row.id,
+			name: String(row.name),
+		}));
+	} catch (error) {
+		logger.error("Failed to list divisions by level", {
+			error,
+			level,
+			countryAccountsId,
+		});
+		throw new DatabaseError("Failed to list divisions by level", {
+			error,
+			level,
+			countryAccountsId,
+		});
+	}
+}
+
+/**
+ * Convenience helper for the first subnational administrative division.
+ *
+ * Intent:
+ * - Use this when the business rule is: if multiple levels exist, skip the country
+ *   boundary (level 0) and choose the first subnational division level.
+ *
+ * Param:
+ * - countryAccountsId: tenant/account scope used to isolate the data.
+ * - langs: preferred languages to use when selecting translated names.
+ *
+ * Output:
+ * - A list of divisions belonging to the first subnational administrative level, each with ID and name.
+ */
+export async function listDivisionNamesUnderFirstAdministrativeLevel(
+	countryAccountsId: string,
+	langs: string[] = ["en"],
+): Promise<Array<{ id: string; name: string }>> {
+	try {
+		const levels = await getAdministrativeLevels(countryAccountsId);
+		const firstLevel = getFirstAdministrativeLevel(levels);
+		return listDivisionsByLevel(firstLevel, countryAccountsId, langs);
+	} catch (error) {
+		logger.error("Failed to list divisions under first administrative level", {
+			error,
+			countryAccountsId,
+		});
+		throw new DatabaseError(
+			"Failed to list divisions under first administrative level",
+			{ error, countryAccountsId },
+		);
+	}
+}
+
 async function parseCSV(data: string): Promise<string[][]> {
 	return new Promise((resolve, reject) => {
 		const parser = parse({
@@ -259,7 +417,7 @@ interface DivisionData {
 	importId: string;
 	nationalId: string;
 	parent: string;
-	geodataFile: string;
+	geodataFile: string | null;
 	name: Record<string, string>;
 }
 
@@ -412,11 +570,14 @@ function parseDivisionRow(
 	if (!id) return null;
 
 	const parent = row[headers.indexOf("parent")]?.trim() || "";
-	const geodata = row[headers.indexOf("geodata")]?.trim();
+	const geodata = row[headers.indexOf("geodata")]?.trim() || null;
 	const nationalId = row[headers.indexOf("national_id")]?.trim();
 
-	if (!geodata || !nationalId) {
-		logger.warn("Skipping row with missing required fields", { id });
+	if (!nationalId) {
+		logger.warn("Skipping row with missing required fields", {
+			id,
+			missing: ["national_id"],
+		});
 		return null;
 	}
 
@@ -705,62 +866,68 @@ async function processSingleDivision(
 		logger.info("Processing division", {
 			importId: division.importId,
 			parent: division.parent || "none",
-			geodataFile: division.geodataFile,
+			geodataFile: division.geodataFile || "none",
 			currentIdMapSize: idMap.size,
 			hasParentInMap: division.parent ? idMap.has(division.parent) : "N/A",
 		});
 
-		// Find GeoJSON file
-		const normalizedFilename = division.geodataFile.toLowerCase();
-		const geoJsonPath = geoJsonLookup.get(normalizedFilename);
+		let geoJsonContent: string | null = null;
+		if (division.geodataFile) {
+			// Find GeoJSON file
+			const normalizedFilename = division.geodataFile.toLowerCase();
+			const geoJsonPath = geoJsonLookup.get(normalizedFilename);
 
-		if (!geoJsonPath) {
-			throw new ImportError(`GeoJSON file not found: ${division.geodataFile}`);
-		}
+			if (!geoJsonPath) {
+				throw new ImportError(`GeoJSON file not found: ${division.geodataFile}`);
+			}
 
-		let geoJsonContent: string;
-		try {
-			geoJsonContent = await zip.files[geoJsonPath].async("text");
-		} catch (error) {
-			throw new ImportError(
-				`Failed to read GeoJSON file ${division.geodataFile}: ${error instanceof Error ? error.message : "Unknown error"}`,
-			);
-		}
+			try {
+				geoJsonContent = await zip.files[geoJsonPath].async("text");
+			} catch (error) {
+				throw new ImportError(
+					`Failed to read GeoJSON file ${division.geodataFile}: ${error instanceof Error ? error.message : "Unknown error"}`,
+				);
+			}
 
-		// Validate GeoJSON before processing
-		let parsedGeoJson: any;
-		try {
-			parsedGeoJson = JSON.parse(geoJsonContent);
-		} catch (error) {
-			throw new ImportError(
-				`Invalid JSON in file ${division.geodataFile}: ${error instanceof Error ? error.message : "Unknown error"}`,
-			);
-		}
+			// Validate GeoJSON before processing
+			let parsedGeoJson: any;
+			try {
+				parsedGeoJson = JSON.parse(geoJsonContent);
+			} catch (error) {
+				throw new ImportError(
+					`Invalid JSON in file ${division.geodataFile}: ${error instanceof Error ? error.message : "Unknown error"}`,
+				);
+			}
 
-		// Basic GeoJSON validation
-		if (!parsedGeoJson.type) {
-			throw new ImportError(
-				`Invalid GeoJSON in ${division.geodataFile}: missing 'type' property`,
-			);
-		}
+			// Basic GeoJSON validation
+			if (!parsedGeoJson.type) {
+				throw new ImportError(
+					`Invalid GeoJSON in ${division.geodataFile}: missing 'type' property`,
+				);
+			}
 
-		// Validate based on GeoJSON type
-		const validTypes = [
-			"Feature",
-			"FeatureCollection",
-			"Point",
-			"LineString",
-			"Polygon",
-			"MultiPoint",
-			"MultiLineString",
-			"MultiPolygon",
-			"GeometryCollection",
-		];
+			// Validate based on GeoJSON type
+			const validTypes = [
+				"Feature",
+				"FeatureCollection",
+				"Point",
+				"LineString",
+				"Polygon",
+				"MultiPoint",
+				"MultiLineString",
+				"MultiPolygon",
+				"GeometryCollection",
+			];
 
-		if (!validTypes.includes(parsedGeoJson.type)) {
-			throw new ImportError(
-				`Invalid GeoJSON in ${division.geodataFile}: unknown type '${parsedGeoJson.type}'`,
-			);
+			if (!validTypes.includes(parsedGeoJson.type)) {
+				throw new ImportError(
+					`Invalid GeoJSON in ${division.geodataFile}: unknown type '${parsedGeoJson.type}'`,
+				);
+			}
+		} else {
+			logger.info("Importing division without geodata", {
+				importId: division.importId,
+			});
 		}
 
 		// Import within transaction and get the database ID and operation type
@@ -830,31 +997,23 @@ async function importDivision(
 	division: DivisionData,
 	idMap: Map<string, string>,
 	countryAccountsId: string,
-	geoJsonContent: string,
+	geoJsonContent: string | null,
 ): Promise<{ dbId: string; wasUpdate: boolean }> {
-	// Parse GeoJSON
-	const geojson = JSON.parse(geoJsonContent);
+	let geojson: any = null;
+	let geometryJson: any = null;
 
-	// Extract geometry based on GeoJSON type
-	let geometryJson: any;
-	if (geojson.type === "FeatureCollection") {
-		// If it's a FeatureCollection, use the first feature's geometry
-		if (!geojson.features || geojson.features.length === 0) {
+	if (geoJsonContent) {
+		// Parse GeoJSON
+		geojson = JSON.parse(geoJsonContent);
+
+		try {
+			const normalizedGeoJSON = normalizeGeoJSONToFeature(geojson);
+			geometryJson = normalizedGeoJSON.geometry;
+		} catch (error) {
 			throw new ImportError(
-				`FeatureCollection in division ${division.importId} has no features`,
+				`Invalid geodata in division ${division.importId}: ${error instanceof Error ? error.message : "Unknown error"}`,
 			);
 		}
-		geometryJson = geojson.features[0].geometry;
-	} else if (geojson.type === "Feature") {
-		// If it's a Feature, extract the geometry
-		geometryJson = geojson.geometry;
-	} else {
-		// It's already a geometry object
-		geometryJson = geojson;
-	}
-
-	if (!geometryJson) {
-		throw new ImportError(`No geometry found in division ${division.importId}`);
 	}
 
 	// Determine parent ID from idMap if parent exists
@@ -904,16 +1063,22 @@ async function importDivision(
 		divisionDbId = existing[0].id;
 		wasUpdate = true;
 
+		const geometrySql = geometryJson
+			? {
+					geojson,
+					geom: sql`ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)}))`,
+					bbox: sql`ST_Envelope(ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)})))`,
+				}
+			: {};
+
 		await tx
 			.update(divisionTable)
 			.set({
 				nationalId: division.nationalId,
 				parentId,
 				name: division.name,
-				geojson: geojson,
 				level: BigInt(level),
-				geom: sql`ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)}))`,
-				bbox: sql`ST_Envelope(ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)})))`,
+				...geometrySql,
 			})
 			.where(eq(divisionTable.id, divisionDbId));
 
@@ -925,6 +1090,18 @@ async function importDivision(
 		});
 	} else {
 		// Insert new division
+		const geometrySql = geometryJson
+			? {
+					geojson,
+					geom: sql`ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)}))`,
+					bbox: sql`ST_Envelope(ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)})))`,
+				}
+			: {
+					geojson: null,
+					geom: null,
+					bbox: null,
+				};
+
 		const [inserted] = await tx
 			.insert(divisionTable)
 			.values({
@@ -933,10 +1110,8 @@ async function importDivision(
 				parentId,
 				countryAccountsId,
 				name: division.name,
-				geojson: geojson,
 				level: BigInt(level),
-				geom: sql`ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)}))`,
-				bbox: sql`ST_Envelope(ST_MakeValid(ST_GeomFromGeoJSON(${JSON.stringify(geometryJson)})))`,
+				...geometrySql,
 			})
 			.returning({ id: divisionTable.id });
 
@@ -1035,10 +1210,15 @@ async function validateDivisionData(
 		errors.push("Division name is required");
 	}
 
+	const normalizedNationalId = data.nationalId?.trim() || "";
+	if (!normalizedNationalId) {
+		errors.push("Division national ID is required");
+	}
+
 	// Check for duplicate nationalId if provided
-	if (data.nationalId) {
+	if (normalizedNationalId) {
 		const query = and(
-			eq(divisionTable.nationalId, data.nationalId),
+			eq(divisionTable.nationalId, normalizedNationalId),
 			eq(divisionTable.countryAccountsId, countryAccountsId),
 		);
 
@@ -1053,7 +1233,7 @@ async function validateDivisionData(
 
 		if (existingWithSameNationalId) {
 			errors.push(
-				`A division with the national ID "${data.nationalId}" already exists`,
+				`A division with the national ID "${normalizedNationalId}" already exists`,
 			);
 		}
 	}

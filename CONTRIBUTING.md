@@ -59,7 +59,10 @@ This updates `locales/app/en.json` (and the other locale files). English is the 
 
 ## Pull requests
 
-- Target `dev`, not `main`
+- Target `dev`, not `main`, except Dependabot dependency-update PRs and hotfixes
+  intended for `main`
+- Changes merged directly into `main` must also be back-ported or otherwise
+  synced to `dev`
 - Title should describe the change and reference the issue (e.g. `Bug: attachment upload error message #422`)
 - `main` is updated from `dev` by maintainers at release time
 

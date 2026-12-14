@@ -25,6 +25,7 @@ dts_shared_binary/
 .env
 .env.*
 .env.local
+.env.playwright
 
 # AI Tool files
 .claude
@@ -69,6 +70,8 @@ temp/
 app/tests/
 coverage/
 .nyc_output/
+.stryker-tmp/
+reports/mutation/
 jest-report/
 test-results/
 test-report.xml
@@ -134,8 +137,5 @@ _docs/High Availability (HA)/07-Deployment-Configuration.md
 
 
 
-# Specific Country Logo (ignored for local/dev testing only)
-public/assets/Coat_of_Arms_of_Burundi.png
-public/assets/Coat_of_arms_of_Rwanda.png
-public/assets/Coat_of_arms_of_the_Democratic_Republic_of_the_Congo_(grey_spear).png
-public/assets/Coat_of_arms_of_the_Republic_of_the_Congo.png
+# Local migration validation database dumps
+migration_validation_db/

@@ -6,7 +6,15 @@ import React, {
 	useImperativeHandle,
 	useCallback,
 } from "react";
-import { initTokenField, renderTokenField } from "./controls/tokenfield";
+import { FileUpload } from "primereact/fileupload";
+import { Dropdown } from "primereact/dropdown";
+import { Dialog } from "primereact/dialog";
+import { Button } from "primereact/button";
+import { MultiSelect } from "primereact/multiselect";
+import { RadioButton } from "primereact/radiobutton";
+import { InputText } from "primereact/inputtext";
+import { InputTextarea } from "primereact/inputtextarea";
+import { Message } from "primereact/message";
 import {
 	renderMapperDialog,
 	previewMap,
@@ -62,8 +70,8 @@ interface TableColumn {
 	type: "dialog_field" | "action" | "custom";
 	dialog_field_id?: string;
 	caption: string;
-	render?: (item: any) => React.ReactNode; // Custom render function for "custom" type
-	width?: string | number; // Add optional width property
+	render?: (item: any) => React.ReactNode;
+	width?: string | number;
 }
 
 interface DialogField {
@@ -101,13 +109,13 @@ interface DialogField {
 		value: any,
 		handleFieldChange: any | null,
 		formData: any | null,
-	) => React.ReactNode; // Custom render function for "custom" type
+	) => React.ReactNode;
 }
 
 interface ContentRepeaterProps {
 	ctx: ViewContext;
 	id: string;
-	dnd_order?: boolean; // Enable/disable drag-and-drop
+	dnd_order?: boolean;
 	base_path?: string;
 	table_columns?: TableColumn[];
 	dialog_fields?: DialogField[];
@@ -129,25 +137,21 @@ const loadLeaflet = (() => {
 
 	return () => {
 		if (!isLoaded) {
-			// Load Leaflet CSS
 			const leafletCSS = document.createElement("link");
 			leafletCSS.rel = "stylesheet";
 			leafletCSS.href = glbMapperCSS;
 			document.head.appendChild(leafletCSS);
 
-			// Load Leaflet JavaScript
 			const leafletJS = document.createElement("script");
 			leafletJS.src = glbMapperJS;
 			leafletJS.async = true;
 			leafletJS.onload = () => {
-				// Load Leaflet.draw CSS
 				const leafletDrawCSS = document.createElement("link");
 				leafletDrawCSS.rel = "stylesheet";
 				leafletDrawCSS.href =
 					"https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css";
 				document.head.appendChild(leafletDrawCSS);
 
-				// Load Leaflet.draw JavaScript
 				const leafletDrawJS = document.createElement("script");
 				leafletDrawJS.src =
 					"https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js";
@@ -157,40 +161,68 @@ const loadLeaflet = (() => {
 				};
 				document.head.appendChild(leafletDrawJS);
 
-				// Add inline CSS override for Leaflet SVG
 				const style = document.createElement("style");
 				style.type = "text/css";
 				style.innerHTML = `
-          .leaflet-container svg {
-            width: auto !important;
-            height: auto !important;
-          }
+			.leaflet-container svg {
+				width: auto !important;
+				height: auto !important;
+			}
 
-          .leaflet-marker-icon {
-            width: 10px !important;
-            height: 10px !important;
-            margin-left: -5px !important; /* Half of the new width */
-            margin-top: -5px !important; /* Half of the new height */
-          }
+			.leaflet-marker-icon {
+				width: 10px !important;
+				height: 10px !important;
+				margin-left: -5px !important;
+				margin-top: -5px !important;
+			}
 
-          .custom-leaflet-marker {
-            width: 20px !important;
-            height: 20px !important;
-            margin-left: -5px !important; /* Half of width */
-            margin-top: -20px !important; /* Height for bottom alignment */
-          }
+			.custom-leaflet-marker {
+				width: 20px !important;
+				height: 20px !important;
+				margin-left: -5px !important;
+				margin-top: -20px !important;
+			}
 
-          .content-repeater-mapper {
-            position: fixed;
-            width: 100vw !important;
-            height: 100vh !important;
-            margin: 0;
-            border: none;
-            background-color: white;
-            z-index: 9999;
-            max-width: none !important;
-            max-height: none !important;
-          }
+			.content-repeater-mapper {
+				position: fixed;
+				width: 100vw !important;
+				height: 100vh !important;
+				margin: 0;
+				border: none;
+				background-color: white;
+				z-index: 9999;
+				max-width: none !important;
+				max-height: none !important;
+			}
+
+			@media (max-width: 767px) {
+				.content-repeater-mapper .mapper-menu {
+					gap: 8px !important;
+					padding: 8px !important;
+				}
+
+				.content-repeater-mapper .mapper-menu input,
+				.content-repeater-mapper .mapper-menu select {
+					flex: 1 1 100% !important;
+					min-width: 0 !important;
+					width: 100% !important;
+					margin-right: 0 !important;
+				}
+
+				.content-repeater-mapper .mapper-menu > div {
+					display: flex !important;
+					flex-wrap: wrap !important;
+					gap: 8px !important;
+					margin-left: 0 !important;
+					width: 100% !important;
+				}
+
+				.content-repeater-mapper .mapper-menu > div > button {
+					flex: 1 1 calc(33.33% - 6px) !important;
+					min-width: 96px;
+					font-size: 0.95rem !important;
+				}
+			}
         `;
 				document.head.appendChild(style);
 			};
@@ -235,25 +267,19 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 		const [isDialogOpen, setIsDialogOpen] = useState(false);
 		// let isDialogMapOpen=false;
 		const [editingItem, setEditingItem] = useState<any>(null);
-		const dialogRef = useRef<HTMLDialogElement>(null);
+		const dialogRef = useRef<any>(null);
 		const [formData, setFormData] = useState<any>({});
+		const [dialogError, setDialogError] = useState<string | null>(null);
 		const [currentDialogFields, setDialogFields] =
 			useState<DialogField[]>(dialog_fields);
-		const fileInputRefs = React.useRef<
-			Record<string, React.RefObject<HTMLInputElement | null>>
-		>({});
-		const tokenfieldRefs = React.useRef<
-			Record<string, React.RefObject<HTMLInputElement | null>>
+		const [tokenfieldOptions, setTokenfieldOptions] = useState<
+			Record<string, { id: number; name: string }[]>
 		>({});
 		const dragIndex = useRef<number | null>(null);
 
 		useEffect(() => {
 			const handleKeyDown = (event: KeyboardEvent) => {
-				const activeDialog = document.querySelector(
-					"dialog[open]",
-				) as HTMLDialogElement | null;
-
-				if (activeDialog && event.key === "Enter") {
+				if (isDialogOpen && event.key === "Enter") {
 					const isTextInput = ["TEXTAREA", "INPUT"].includes(
 						(event.target as HTMLElement).tagName,
 					);
@@ -266,42 +292,55 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 
 			document.addEventListener("keydown", handleKeyDown);
 			return () => document.removeEventListener("keydown", handleKeyDown);
-		}, []);
+		}, [isDialogOpen]);
 
 		useEffect(() => {
 			setDialogFields(dialog_fields);
 		}, [dialog_fields]);
 
-		// useEffect(() => {
-		//   const refs: { [key: string]: React.RefObject<HTMLInputElement> } = {};
-		//   dialog_fields.forEach((field) => {
-		//     if (field.type === "file") {
-		//       refs[field.id] = React.createRef<HTMLInputElement>();
-		//     }
-		//   });
-		//   fileInputRefs.current = refs;
-		// }, [dialog_fields]);
-
 		useEffect(() => {
-			const fileRefs: Record<
-				string,
-				React.RefObject<HTMLInputElement | null>
-			> = {};
-			const tokenfieldRefsLocal: Record<
-				string,
-				React.RefObject<HTMLInputElement | null>
-			> = {};
+			let ignore = false;
 
-			dialog_fields.forEach((field) => {
-				if (field.type === "file") {
-					fileRefs[field.id] = React.createRef<HTMLInputElement>();
-				} else if (field.type === "tokenfield") {
-					tokenfieldRefsLocal[field.id] = React.createRef<HTMLInputElement>();
+			const loadTokenfieldOptions = async () => {
+				const nextOptions: Record<string, { id: number; name: string }[]> = {};
+
+				await Promise.all(
+					dialog_fields.map(async (field) => {
+						if (field.type !== "tokenfield") return;
+
+						if (typeof field.dataSource === "string") {
+							try {
+								const response = await fetch(field.dataSource);
+								if (response.ok) {
+									nextOptions[field.id] = await response.json();
+								} else {
+									nextOptions[field.id] = [];
+									console.error(
+										`Failed to fetch tokenfield options: ${response.statusText}`,
+									);
+								}
+							} catch (error) {
+								nextOptions[field.id] = [];
+								console.error("Error fetching tokenfield options:", error);
+							}
+						} else {
+							nextOptions[field.id] = Array.isArray(field.dataSource)
+								? field.dataSource
+								: [];
+						}
+					}),
+				);
+
+				if (!ignore) {
+					setTokenfieldOptions(nextOptions);
 				}
-			});
+			};
 
-			fileInputRefs.current = fileRefs;
-			tokenfieldRefs.current = tokenfieldRefsLocal;
+			loadTokenfieldOptions();
+
+			return () => {
+				ignore = true;
+			};
 		}, [dialog_fields]);
 
 		useEffect(() => {
@@ -319,7 +358,7 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 			}
 		}, [dialog_fields]);
 
-		const openDialog = (item: any = null, dialogRef: any = null) => {
+		const openDialog = (item: any = null) => {
 			const initialFormData = item
 				? { ...item }
 				: dialog_fields.reduce<Record<string, any>>((acc, field) => {
@@ -327,96 +366,73 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 							acc[field.id] = field.options[0].value;
 						} else if (field.type === "option" && field.options?.length) {
 							acc[field.id] = field.options[0].value;
+						} else if (field.type === "tokenfield") {
+							acc[field.id] = [];
 						} else if (field.type === "input" || field.type === "textarea") {
 							acc[field.id] = "";
 						}
 						return acc;
 					}, {});
 
-			Object.values(fileInputRefs.current).forEach((ref) => {
-				if (ref.current) {
-					ref.current.value = "";
-				}
-			});
+			if (item) {
+				dialog_fields.forEach((field) => {
+					if (
+						field.type === "mapper" &&
+						field.mapperGeoJSONField &&
+						!initialFormData[field.id] &&
+						initialFormData[field.mapperGeoJSONField]
+					) {
+						initialFormData[field.id] =
+							initialFormData[field.mapperGeoJSONField];
+					}
+				});
+			}
 
 			const dialogFieldsWithDOM = dialog_fields.map((field) => ({
 				...field,
 				domElement: document.getElementById(`${id}_${field.id}`), // Attach DOM element
 			}));
 
-			dialog_fields.forEach((field: DialogField) => {
-				const element = document.getElementById(`${id}_${field.id}`);
-				if (field.type === "tokenfield" && element) {
-					// Initialize tokenfield on the element
-					initTokenField(
-						initialFormData[field.id] || [], // Pass current value or an empty array
-						element as HTMLInputElement,
-						typeof field.dataSource === "string"
-							? field.dataSource
-							: Array.isArray(field?.dataSource)
-								? field.dataSource
-								: [],
-						field,
-						handleFieldChange,
-					);
-				}
-			});
-
-			dialog_fields.forEach((field: DialogField) => {
-				if (
-					(field.type === "tokenfield" ||
-						field.type === "select" ||
-						field.type === "option") &&
-					field.onChange
-				) {
-					const initialValue = initialFormData[field.id];
-					field.onChange(
-						{ target: { value: initialValue } },
-						dialogFieldsWithDOM, // Pass updated dialog fields with DOM references
-						null,
-						null,
-						null,
-					);
-				}
-			});
-
-			const errorDiv = dialogRef.current?.querySelector(
-				".dts-alert.dts-alert--error",
-			) as HTMLElement;
-			if (errorDiv) {
-				errorDiv.style.display = "none";
-			}
+			setDialogError(null);
 
 			setEditingItem(item);
 			setFormData(initialFormData);
 			setDialogFields(dialogFieldsWithDOM); // Update dialog fields with DOM references
 			setIsDialogOpen(true);
-			dialogRef.current?.showModal();
+
+			requestAnimationFrame(() => {
+				const renderedDialogFields = dialog_fields.map((field) => ({
+					...field,
+					domElement: document.getElementById(`${id}_${field.id}`),
+				}));
+
+				setDialogFields(renderedDialogFields);
+
+				dialog_fields.forEach((field: DialogField) => {
+					if (
+						(field.type === "tokenfield" ||
+							field.type === "select" ||
+							field.type === "option") &&
+						field.onChange
+					) {
+						const initialValue = initialFormData[field.id];
+						field.onChange(
+							{ target: { value: initialValue } },
+							initialFormData,
+							setFormData,
+							renderedDialogFields,
+							setDialogFields,
+						);
+					}
+				});
+			});
 		};
 
 		const closeDialog = () => {
 			// Reset form data, including tokenfield values
 			setFormData({}); // Clears all field values
 			setEditingItem(null); // Clear editing state
-
-			// Clear tokenfields
-			Object.values(tokenfieldRefs.current).forEach((ref) => {
-				if (ref.current) {
-					// Clear the hidden textarea value
-					ref.current.value = "";
-
-					// Clear the UI tokens (assumes tokens are wrapped in a container)
-					const tokenContainer = ref.current.parentElement?.querySelector(
-						".custom-tokenfield-tokens",
-					);
-					if (tokenContainer) {
-						tokenContainer.innerHTML = ""; // Remove all tokens
-					}
-				}
-			});
-
 			setIsDialogOpen(false);
-			dialogRef.current?.close();
 		};
 
 		const dialogMapRef = useRef<HTMLDialogElement>(null);
@@ -466,7 +482,14 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 			const defaultCoords: [number, number] = [43.833, 87.616];
 
 			try {
-				if (!iso3) throw new Error("Country ISO3 code is missing");
+				if (!iso3) {
+					if (debug) {
+						console.log(
+							"Country ISO3 code is missing. Falling back to default map location.",
+						);
+					}
+					return { coords: defaultCoords };
+				}
 
 				// Step 1: Fetch Country Data (API)
 				const responseCountry = await fetch(apiUrl);
@@ -562,7 +585,7 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 				const { coords, bounds } = await defaultMapLocation();
 				mapRef.current = L.map(`${id}_mapper_container`, { dragging: true });
 				L.tileLayer(
-					"https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+					"https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
 					{
 						attribution:
 							'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
@@ -573,6 +596,8 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 				} else {
 					mapRef.current.setView(coords, 2); // Default zoom if no bounds found
 				}
+
+				const divisionBounds = L.latLngBounds([]);
 
 				divisions.forEach(function (division: {
 					geojson: any;
@@ -593,6 +618,10 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 						// }
 					});
 					layer.addTo(mapRef.current);
+					const layerBounds = layer.getBounds?.();
+					if (layerBounds?.isValid()) {
+						divisionBounds.extend(layerBounds);
+					}
 				});
 
 				// Handle map click events
@@ -644,6 +673,25 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 					`${id}_mapper_modeSelect`,
 				) as HTMLSelectElement;
 				if (modeSelect) modeSelect.selectedIndex = 0;
+
+				requestAnimationFrame(() => {
+					if (!mapRef.current) {
+						return;
+					}
+
+					mapRef.current.invalidateSize();
+
+					// For new items, fit after size invalidation so zoom uses actual modal dimensions.
+					if (!initialData) {
+						if (divisionBounds.isValid()) {
+							mapRef.current.fitBounds(divisionBounds, { padding: [30, 30] });
+						} else if (bounds) {
+							mapRef.current.fitBounds(bounds, { padding: [50, 50] });
+						} else {
+							mapRef.current.setView(coords, 2);
+						}
+					}
+				});
 
 				if (debug) console.log("Map initialized");
 			}
@@ -985,6 +1033,42 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 		const processInitialData = (data: any) => {
 			const L = (window as any).L || null;
 
+			const normalizeGeoJsonInput = (value: any) => {
+				if (!value) {
+					return null;
+				}
+
+				let parsed = value;
+				if (typeof parsed === "string") {
+					try {
+						parsed = JSON.parse(parsed);
+					} catch {
+						return null;
+					}
+				}
+
+				if (
+					parsed?.type === "Feature" ||
+					parsed?.type === "FeatureCollection"
+				) {
+					return parsed;
+				}
+
+				if (parsed?.type && parsed?.coordinates) {
+					return {
+						type: "Feature",
+						geometry: parsed,
+						properties: {},
+					};
+				}
+
+				if (parsed?.geojson) {
+					return normalizeGeoJsonInput(parsed.geojson);
+				}
+
+				return null;
+			};
+
 			if (data.mode) {
 				console.log("data:", data);
 				const { mode, coordinates, center, radius, popups } = data;
@@ -1205,18 +1289,34 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 					}
 
 					if (debug) console.log("Markers initialized:", state.current.points);
+				}
+			} else {
+				const geojson = normalizeGeoJsonInput(data);
+				if (geojson && mapRef.current && L) {
+					const layer = L.geoJSON(geojson, {
+						style: {
+							color: "#4c6ef5",
+							weight: 2,
+							fillOpacity: 0.2,
+						},
+					}).addTo(mapRef.current);
+
+					if ((layer as any).getBounds) {
+						const bounds = (layer as any).getBounds();
+						if (bounds && bounds.isValid()) {
+							mapRef.current.fitBounds(bounds);
+						}
+					}
 
 					const selectElement = dialogMapRef.current?.querySelector("select");
 					if (selectElement) {
 						selectElement.setAttribute("last_mode", "placeMarker");
 					}
 				} else {
-					console.warn("Unsupported or invalid mode in initialData:", mode);
+					console.warn(
+						"Invalid initialData format. Expected mapper mode or GeoJSON data.",
+					);
 				}
-			} else {
-				console.warn(
-					"Invalid initialData format. Expected object with 'mode' and related data.",
-				);
 			}
 		};
 
@@ -1361,11 +1461,6 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 					return false;
 				});
 
-			// Access the error message container
-			const errorDiv = dialogRef.current?.querySelector(
-				".dts-alert.dts-alert--error",
-			) as HTMLElement;
-
 			if (missingFields.length > 0) {
 				console.log("missingFields = ", missingFields);
 				// Construct the error message
@@ -1378,28 +1473,28 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 					{ fields: missingFields.map((field) => field.caption).join(", ") },
 				);
 
-				// Display the error message in the error div
-				if (errorDiv) {
-					errorDiv.textContent = errorMessage;
-					errorDiv.style.display = "block";
-				}
+				setDialogError(errorMessage);
 				return; // Stop saving if validation fails
 			}
 
+			setDialogError(null);
+
 			if (editingItem) {
-				setItems((prevItems: Record<string, any>) => ({
-					...prevItems,
-					[editingItem.id]: { ...prevItems[editingItem.id], ...formData },
-				}));
+				const updatedItems = {
+					...items,
+					[editingItem.id]: { ...items[editingItem.id], ...formData },
+				};
+				setItems(updatedItems);
+				onChange(Object.values(updatedItems));
 			} else {
 				const newId = Date.now().toString();
-				setItems((prevItems: Record<string, any>) => ({
-					...prevItems,
+				const updatedItems = {
+					...items,
 					[newId]: { id: newId, ...formData },
-				}));
+				};
+				setItems(updatedItems);
+				onChange(Object.values(updatedItems));
 			}
-
-			onChange(Object.values(items));
 			closeDialog();
 		};
 
@@ -1435,12 +1530,10 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 		};
 
 		const handleDelete = (itemId: string) => {
-			setItems((prevItems: Record<string, any>) => {
-				const updatedItems = { ...prevItems };
-				delete updatedItems[itemId];
-				return updatedItems;
-			});
-			onChange(Object.values(items));
+			const updatedItems = { ...items };
+			delete updatedItems[itemId];
+			setItems(updatedItems);
+			onChange(Object.values(updatedItems));
 		};
 
 		const handleFieldChange = useCallback(
@@ -1502,6 +1595,8 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 			onChange(itemsArray);
 			dragIndex.current = null;
 		};
+
+		const isPreviewMapDisabled = Object.values(items).length === 0;
 
 		return (
 			<div id={id} className="content-repeater">
@@ -1575,31 +1670,50 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 													width: column.width ? column.width : "auto",
 												}}
 											>
-												<a
-													type="button"
-													onClick={(e) => {
-														e.preventDefault();
-														handleDelete(item.id);
+												<div
+													style={{
+														display: "inline-flex",
+														gap: "10px",
+														alignItems: "center",
 													}}
 												>
-													{ctx.t({
-														code: "common.delete",
-														msg: "Delete",
-													})}
-												</a>{" "}
-												|{" "}
-												<a
-													type="button"
-													onClick={(e) => {
-														e.preventDefault();
-														openDialog(item, dialogRef);
-													}}
-												>
-													{ctx.t({
-														code: "common.edit",
-														msg: "Edit",
-													})}
-												</a>
+													<a
+														type="button"
+														href="#"
+														aria-label={ctx.t({
+															code: "common.delete",
+															msg: "Delete",
+														})}
+														title={ctx.t({
+															code: "common.delete",
+															msg: "Delete",
+														})}
+														onClick={(e) => {
+															e.preventDefault();
+															handleDelete(item.id);
+														}}
+													>
+														<i className="pi pi-trash" aria-hidden="true" />
+													</a>
+													<a
+														type="button"
+														href="#"
+														aria-label={ctx.t({
+															code: "common.edit",
+															msg: "Edit",
+														})}
+														title={ctx.t({
+															code: "common.edit",
+															msg: "Edit",
+														})}
+														onClick={(e) => {
+															e.preventDefault();
+															openDialog(item);
+														}}
+													>
+														<i className="pi pi-pencil" aria-hidden="true" />
+													</a>
+												</div>
 											</td>
 										);
 									}
@@ -1627,7 +1741,7 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 							style={{ width: "fit-content" }}
 							onClick={(e) => {
 								e.preventDefault();
-								openDialog(null, dialogRef);
+								openDialog(null);
 							}}
 						>
 							{ctx.t({
@@ -1642,9 +1756,15 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 							<a
 								type="button"
 								className="mg-button mg-button-system"
-								style={{ width: "fit-content" }}
+								style={{
+									width: "fit-content",
+									opacity: isPreviewMapDisabled ? 0.5 : 1,
+									cursor: isPreviewMapDisabled ? "not-allowed" : "pointer",
+								}}
+								aria-disabled={isPreviewMapDisabled}
 								onClick={(e) => {
 									e.preventDefault();
+									if (isPreviewMapDisabled) return;
 									handlePreviewMap();
 								}}
 							>
@@ -1692,613 +1812,1097 @@ export const ContentRepeater = forwardRef<HTMLDivElement, ContentRepeaterProps>(
 					debug,
 				)}
 
-				<dialog
+				<Dialog
 					ref={dialogRef}
-					className="dts-dialog"
-					{...(isDialogOpen ? { open: true } : {})}
+					visible={isDialogOpen}
+					onHide={closeDialog}
+					header={
+						editingItem
+							? ctx.t({
+									code: "common.edit_item",
+									msg: "Edit item",
+								})
+							: ctx.t({
+									code: "common.add_new_item",
+									msg: "Add new item",
+								})
+					}
+					modal
+					style={{ width: "min(92vw, 72rem)" }}
+					breakpoints={{
+						"1199px": "90vw",
+						"767px": "95vw",
+					}}
 				>
-					<div className="dts-dialog__content">
-						<div
-							className="dts-dialog__header"
-							style={{ justifyContent: "space-between" }}
-						>
-							<h2 className="dts-heading-2">
-								{editingItem
-									? ctx.t({
-											code: "common.edit_item",
-											msg: "Edit item",
-										})
-									: ctx.t({
-											code: "common.add_new_item",
-											msg: "Add new item",
-										})}
-							</h2>
-							<a
-								type="button"
-								aria-label={ctx.t({
-									code: "common.close_dialog",
-									msg: "Close dialog",
-								})}
-								onClick={closeDialog}
-								style={{ color: "#000" }}
-								className="dts-dialog-close-button"
-							>
-								<svg
-									aria-hidden="true"
-									focusable="false"
-									role="img"
-									className="dts-svg-24"
-								>
-									<use href={`${base_path}/assets/icons/close.svg#close`}></use>
-								</svg>
-							</a>
-						</div>
-						<div>
-							<div className="dts-form__body">
+					<div className="space-y-4">
+						{dialogError ? (
+							<Message severity="error" text={dialogError} className="mb-1" />
+						) : null}
+						{currentDialogFields.map((field, index) => {
+							const fieldId = `${id}_${field.id}`;
+							const value = formData[field.id] || "";
+							const selectedAttachmentType = formData.file_option;
+							const isAttachmentFileField = field.id === "file";
+							const isAttachmentLinkField = field.id === "url";
+							const isVisibleByAttachmentType =
+								isAttachmentFileField || isAttachmentLinkField
+									? selectedAttachmentType === "Link"
+										? isAttachmentLinkField
+										: isAttachmentFileField
+									: true;
+
+							if (field.type === "hidden") {
+								field.show = false;
+							}
+
+							return (
 								<div
-									className="dts-alert dts-alert--error"
-									style={{ display: "none" }}
-								></div>
-								{currentDialogFields.map((field, index) => {
-									const fieldId = `${id}_${field.id}`;
-									const value = formData[field.id] || "";
-
-									if (field.type === "hidden") {
-										field.show = false;
-									}
-
-									return (
-										<div
-											className="dts-form-component"
-											key={index}
-											style={{
-												display: field.show === false ? "none" : "block",
-											}}
-										>
-											<label
-												{...(field.type !== "option"
-													? { htmlFor: fieldId }
-													: {})}
-											>
-												<div className="dts-form-component__label">
-													<span>{field.caption}</span>
-												</div>
-												{field.type === "custom" && (
-													<>
-														{field.render &&
-															field.render(value, handleFieldChange, formData)}
-													</>
-												)}
-												{field.type === "hidden" && (
-													<>
-														<textarea
-															id={fieldId}
-															onChange={(e) =>
-																handleFieldChange(field, e.target.value)
-															}
-															value={value}
-														></textarea>
-													</>
-												)}
-												{field.type == "tokenfield" &&
-													renderTokenField(
-														field,
-														fieldId,
-														value,
-														tokenfieldRefs,
-														handleFieldChange,
-													)}
-												{field.type === "input" && (
-													<>
-														<input
-															id={fieldId}
-															type="text"
-															placeholder={field.placeholder || ""}
-															value={value}
-															onChange={(e) =>
-																handleFieldChange(field, e.target.value)
-															}
-														/>
-														{field.note && (
-															<div
-																style={{
-																	fontSize: "0.8em",
-																	marginTop: "0.1rem",
-																	color: "#777",
-																}}
-															>
-																{field.note}
-															</div>
-														)}
-													</>
-												)}
-												{field.type === "textarea" && (
-													<>
-														<textarea
-															id={fieldId}
-															placeholder={field.placeholder || ""}
-															onChange={(e) =>
-																handleFieldChange(field, e.target.value)
-															}
-															style={{ marginBottom: "2rem" }}
-															value={value}
-														></textarea>
-														{field.note && (
-															<div
-																style={{
-																	fontSize: "0.8em",
-																	marginTop: "0.1rem",
-																	color: "#777",
-																}}
-															>
-																{field.note}
-															</div>
-														)}
-													</>
-												)}
-												{field.type === "mapper" && (
-													<div>
-														<div className="input-group">
-															<div className="wrapper">
-																<a
-																	className="btn"
-																	onClick={() => {
-																		// isDialogMapOpen=true;
-																		if (dialogMapRef.current) {
-																			const dialogElement =
-																				dialogMapRef.current as HTMLDialogElement & {
-																					mapperField?: any;
-																				};
-																			dialogElement.showModal();
-																			dialogElement.mapperField = field;
-																		}
-																		initializeMap(value ? value : null);
-																	}}
-																>
-																	<img
-																		src={`${base_path}/assets/icons/globe.svg`}
-																		alt="Globe SVG File"
-																		title="Globe SVG File"
-																	/>
-																	{ctx.t({
-																		code: "spatial_footprint.open_map",
-																		desc: "Label for open map button",
-																		msg: "Open map",
-																	})}
-																</a>
-																{value &&
-																	(() => {
-																		const getGeoJSON = () => {
-																			let retValue = null;
-																			const mapperGeoField =
-																				field.mapperGeoJSONField
-																					? formData[
-																							field.mapperGeoJSONField
-																						] || ""
-																					: "";
-																			if (mapperGeoField != "") {
-																				retValue = mapperGeoField;
-																			}
-																			return retValue;
-																		};
-
-																		try {
-																			let parsedValue = value; // Parse JSON object
-																			if (parsedValue && parsedValue.mode) {
-																				const {
-																					mode,
-																					coordinates,
-																					center,
-																					radius,
-																				} = parsedValue;
-
-																				const title = `Shape: ${mode.toUpperCase()}`;
-
-																				if (
-																					mode === "circle" &&
-																					center &&
-																					radius
-																				) {
-																					// Handle circle mode
-																					return (
-																						<div
-																							className="mapper-selected-shape"
-																							title={title}
-																							onClick={() => {
-																								parsedValue =
-																									getGeoJSON() || parsedValue;
-																								previewGeoJSON(
-																									JSON.stringify(
-																										parsedValue,
-																										null,
-																										2,
-																									),
-																								);
-																							}}
-																						>
-																							<h4>{title}</h4>
-																							<ul>
-																								<li>
-																									Center: Lat {center[0]}, Lng{" "}
-																									{center[1]}
-																								</li>
-																								<li>
-																									Radius: {radius.toFixed(2)}{" "}
-																									meters
-																								</li>
-																							</ul>
-																						</div>
-																					);
-																				} else if (Array.isArray(coordinates)) {
-																					// Handle polygons, rectangles, or lines
-																					return (
-																						<div
-																							className="mapper-selected-shape"
-																							title={title}
-																							onClick={() => {
-																								const newWindow = window.open();
-																								if (newWindow) {
-																									parsedValue =
-																										getGeoJSON() || parsedValue;
-																									newWindow.document.write(
-																										`<pre>${JSON.stringify(parsedValue, null, 2)}</pre>`,
-																									);
-																									newWindow.document.close();
-																								}
-																							}}
-																						>
-																							<h4>{title}</h4>
-																							<ul>
-																								{coordinates.map(
-																									(coordinate, index) => (
-																										<li key={index}>
-																											{ctx.t({
-																												code: "spatial_footprint.latitude",
-																												desc: "Label for latitude value (short)",
-																												msg: "Lat",
-																											})}
-																											: {coordinate[0]},{" "}
-																											{ctx.t({
-																												code: "spatial_footprint.longitude",
-																												desc: "Label for longitude value (short)",
-																												msg: "Lng",
-																											})}
-																											: {coordinate[1]}
-																										</li>
-																									),
-																								)}
-																							</ul>
-																						</div>
-																					);
-																				}
-																			}
-
-																			return <pre>{value}</pre>; // Fallback for invalid structures
-																		} catch (err) {
-																			console.error(
-																				"Failed to parse value:",
-																				err,
-																			);
-																			return <pre>Invalid data</pre>;
-																		}
-																	})()}
-															</div>
-															{field.note && (
-																<div
-																	style={{
-																		fontSize: "0.8em",
-																		marginTop: "0.1rem",
-																		color: "#777",
-																	}}
-																>
-																	{field.note}
-																</div>
-															)}
-															<textarea
-																id={fieldId}
-																name={fieldId}
-																className="dts-hidden-textarea"
-																style={{ display: "none" }}
-																value={value}
-																onChange={(e) =>
-																	handleFieldChange(field, e.target.value)
-																}
-															></textarea>
-														</div>
-													</div>
-												)}
-												{field.type === "select" && (
-													<>
-														<select
-															id={fieldId}
-															value={value}
-															onChange={(e) =>
-																handleFieldChange(field, e.target.value)
-															}
-														>
-															{field.options?.map((option) => (
-																<option key={option.value} value={option.value}>
-																	{option.label}
-																</option>
-															))}
-														</select>
-														{field.note && (
-															<div
-																style={{
-																	fontSize: "0.8em",
-																	marginTop: "0.1rem",
-																	color: "#777",
-																}}
-															>
-																{field.note}
-															</div>
-														)}
-													</>
-												)}
-												{field.type === "option" && (
-													<div>
-														<div
-															id={fieldId}
-															className="mg-grid mg-grid__col-auto"
-														>
-															{field.options?.map((option, i) => (
-																<label
-																	htmlFor={`${fieldId}_${i}`}
-																	key={i}
-																	style={{
-																		display: "block",
-																		marginBottom: "0.5rem",
-																	}}
-																>
-																	<div className="dts-form-component__field--horizontal">
-																		<input
-																			type="radio"
-																			id={`${fieldId}_${i}`}
-																			name={fieldId}
-																			value={option.value}
-																			checked={value === option.value}
-																			onChange={(e) =>
-																				handleFieldChange(field, e.target.value)
-																			}
-																		/>
-																		<span>{option.label}</span>
-																	</div>
-																</label>
-															))}
-														</div>
-														{field.note && (
-															<div
-																style={{
-																	fontSize: "0.8em",
-																	marginTop: "0.1rem",
-																	color: "#777",
-																}}
-															>
-																{field.note}
-															</div>
-														)}
-													</div>
-												)}
-												{field.type === "file" && (
-													<div className="input-file">
-														<div
-															id={`file-link-loading-${field.id}`}
-															className="uploading"
-														>
-															{ctx.t({
-																code: "common.uploading_please_wait",
-																desc: "Message shown while file is uploading",
-																msg: "Uploading, please wait...",
-															})}
-														</div>
-														{formData[field.id]?.name && (
-															<>
-																<a
-																	id={`file-link-${field.id}`}
-																	className="file-link"
-																	href={`${base_path}${
-																		formData[field.id]?.view ??
-																		(file_viewer_url
-																			? ctx.url(
-																					`${file_viewer_url}${file_viewer_url.includes("?") ? "&" : "?"}name=${encodeURIComponent(
-																						formData[field.id]?.name
-																							.split("/")
-																							.slice(-2)
-																							.join("/") || "",
-																					)}${field.download ? "&download=true" : ""}`,
-																				)
-																			: formData[field.id]?.name || "")
-																	}`}
-																	target={
-																		!field.download ? "_blank" : undefined
-																	}
-																	rel="noopener noreferrer"
-																>
-																	{formData[field.id]?.name.split("/").pop()}
-																</a>
-															</>
-														)}
-														<input
-															id={fieldId}
-															type="file"
-															ref={fileInputRefs.current[field.id]} // Attach the correct ref
-															accept={
-																field.accept
-																	? field.accept
-																			.split("|")
-																			.map((ext) => `.${ext}`)
-																			.join(",")
-																	: undefined
-															}
-															onChange={async (e) => {
-																const file = e.target.files?.[0];
-																if (file) {
-																	const extension = file.name
-																		.split(".")
-																		.pop()
-																		?.toLowerCase();
-																	const allowedExtensions =
-																		field.accept?.split("|");
-
-																	// Client-side validation for file types
-																	if (
-																		allowedExtensions &&
-																		!allowedExtensions.includes(extension || "")
-																	) {
-																		//alert(`Invalid file type. Allowed types: ${allowedExtensions.join(", ")}`);
-																		const errorDiv =
-																			dialogRef.current?.querySelector(
-																				".dts-alert.dts-alert--error",
-																			) as HTMLElement;
-																		if (errorDiv) {
-																			errorDiv.style.display = "block";
-																			errorDiv.textContent = `Invalid file type`;
-																		}
-																		return;
-																	}
-
-																	try {
-																		const fileLinkLoading =
-																			document.getElementById(
-																				`file-link-loading-${field.id}`,
-																			);
-																		if (fileLinkLoading)
-																			fileLinkLoading.style.display = "block";
-
-																		const fileLinkElement =
-																			document.getElementById(
-																				`file-link-${field.id}`,
-																			) as HTMLElement;
-																		if (fileLinkElement)
-																			fileLinkElement.style.display = "none";
-
-																		const previousHrefElement =
-																			document.getElementById(
-																				`file-link-${field.id}`,
-																			);
-																		const previousHref =
-																			previousHrefElement?.getAttribute(
-																				"href",
-																			) || null;
-
-																		const fileData = await handleFileUpload(
-																			file,
-																			previousHref,
-																		);
-																		handleFieldChange(field, fileData);
-
-																		// Reset the file input after upload
-																		if (
-																			fileInputRefs.current[field.id]?.current
-																		) {
-																			fileInputRefs.current[
-																				field.id
-																			].current!.value = "";
-																			const element = document.getElementById(
-																				`file-link-loading-${field.id}`,
-																			);
-																			if (element) {
-																				element.style.display = "none";
-																			}
-																			const fileLinkElement =
-																				document.getElementById(
-																					`file-link-${field.id}`,
-																				) as HTMLElement;
-																			if (fileLinkElement)
-																				fileLinkElement.style.display = "block";
-																		}
-																	} catch (error) {
-																		// Enhanced error handling and user notification
-																		console.error("File upload failed:", error);
-
-																		// Display an error message to the user
-																		const errorMessage =
-																			error instanceof Error
-																				? error.message
-																				: "An unknown error occurred during the file upload.";
-																		//alert(`Error: ${errorMessage}`);
-
-																		const errorDiv =
-																			dialogRef.current?.querySelector(
-																				".dts-alert.dts-alert--error",
-																			) as HTMLElement;
-																		if (errorDiv) {
-																			const errorDivStyle = errorDiv.style;
-																			if (errorDivStyle)
-																				errorDiv.style.display = "block";
-																			errorDiv.textContent = `${errorMessage}`;
-																		}
-
-																		const dtsAlert = document.querySelector(
-																			".dts-alert.dts-alert--error",
-																		) as HTMLElement;
-																		if (dtsAlert)
-																			dtsAlert.style.display = "block";
-
-																		// Optionally toggle UI elements back
-																		document.getElementById(
-																			`file-link-loading-${field.id}`,
-																		)!.style.display = "none";
-																		const fileLinkElement =
-																			document.getElementById(
-																				`file-link-${field.id}`,
-																			);
-																		if (fileLinkElement)
-																			fileLinkElement.style.display = "block";
-
-																		const fileInput = document.getElementById(
-																			`${id}_file`,
-																		) as HTMLInputElement;
-																		if (fileInput) {
-																			fileInput.value = "";
-																		}
-																	}
-																}
-															}}
-														/>
-														{field.note && (
-															<div
-																style={{
-																	fontSize: "0.8em",
-																	marginTop: "1rem",
-																	color: "#777",
-																}}
-															>
-																{field.note}
-															</div>
-														)}
-													</div>
-												)}
-											</label>
+									className="cr-form-field rounded-lg border border-slate-200 bg-slate-50/60 p-3"
+									key={index}
+									style={{
+										display:
+											field.show === false || !isVisibleByAttachmentType
+												? "none"
+												: "block",
+									}}
+								>
+									<label
+										{...(field.type !== "option" ? { htmlFor: fieldId } : {})}
+										className="block"
+									>
+										<div className="mb-2 text-sm font-medium text-slate-700">
+											<span>{field.caption}</span>
 										</div>
-									);
-								})}
-							</div>
-							<div className="dts-form__actions">
-								<a
-									type="submit"
-									className="mg-button mg-button-primary"
-									onClick={handleSave}
-								>
-									{ctx.t({
-										code: "common.apply",
-										msg: "Apply",
-									})}
-								</a>
-								<a
-									type="button"
-									className="mg-button mg-button-outline"
-									onClick={closeDialog}
-								>
-									{ctx.t({
-										code: "common.cancel",
-										msg: "Cancel",
-									})}
-								</a>
-							</div>
-						</div>
+										{field.type === "custom" && (
+											<>
+												{field.render &&
+													field.render(value, handleFieldChange, formData)}
+											</>
+										)}
+										{field.type === "hidden" && (
+											<>
+												<textarea
+													id={fieldId}
+													onChange={(e) =>
+														handleFieldChange(field, e.target.value)
+													}
+													value={value}
+												></textarea>
+											</>
+										)}
+										{field.type == "tokenfield" && (
+											<MultiSelect
+												inputId={fieldId}
+												value={Array.isArray(value) ? value : []}
+												onChange={(e) => handleFieldChange(field, e.value)}
+												options={tokenfieldOptions[field.id] || []}
+												optionLabel="name"
+												placeholder={field.placeholder || field.caption}
+												className="w-full"
+												display="chip"
+												filter
+												maxSelectedLabels={7}
+											/>
+										)}
+										{field.type === "input" && (
+											<>
+												<InputText
+													id={fieldId}
+													className="w-full"
+													placeholder={field.placeholder || ""}
+													value={value}
+													onChange={(e) =>
+														handleFieldChange(field, e.target.value)
+													}
+												/>
+												{field.note && (
+													<div
+														style={{
+															fontSize: "0.8em",
+															marginTop: "0.4rem",
+															color: "#777",
+														}}
+													>
+														{field.note}
+													</div>
+												)}
+											</>
+										)}
+										{field.type === "textarea" && (
+											<>
+												<InputTextarea
+													id={fieldId}
+													className="w-full"
+													placeholder={field.placeholder || ""}
+													onChange={(e) =>
+														handleFieldChange(field, e.target.value)
+													}
+													rows={4}
+													value={value}
+												/>
+												{field.note && (
+													<div
+														style={{
+															fontSize: "0.8em",
+															marginTop: "0.4rem",
+															color: "#777",
+														}}
+													>
+														{field.note}
+													</div>
+												)}
+											</>
+										)}
+										{field.type === "mapper" && (
+											<div className="space-y-3">
+												<div className="p-inputgroup">
+													<InputText
+														value={(() => {
+															if (!value) {
+																return "";
+															}
+
+															try {
+																if (value.mode) {
+																	return `Shape: ${String(value.mode).toUpperCase()}`;
+																}
+
+																const getSourceValue = () => {
+																	if (field.mapperGeoJSONField) {
+																		const geoFieldValue =
+																			formData[field.mapperGeoJSONField];
+																		if (geoFieldValue) {
+																			return geoFieldValue;
+																		}
+																	}
+																	return value;
+																};
+
+																const normalizeGeoJSON = (input: any) => {
+																	if (!input) {
+																		return null;
+																	}
+																	let parsed = input;
+																	if (typeof parsed === "string") {
+																		parsed = JSON.parse(parsed);
+																	}
+																	if (parsed?.geojson) {
+																		return normalizeGeoJSON(parsed.geojson);
+																	}
+																	if (
+																		parsed?.type === "Feature" ||
+																		parsed?.type === "FeatureCollection"
+																	) {
+																		return parsed;
+																	}
+																	if (parsed?.type && parsed?.coordinates) {
+																		return {
+																			type: "Feature",
+																			geometry: parsed,
+																			properties: {},
+																		};
+																	}
+																	return null;
+																};
+
+																const getPrimaryGeometry = (geojson: any) => {
+																	if (!geojson) {
+																		return null;
+																	}
+																	if (geojson.type === "Feature") {
+																		return geojson.geometry || null;
+																	}
+																	if (geojson.type === "FeatureCollection") {
+																		return (
+																			geojson.features?.find(
+																				(f: any) => f?.geometry,
+																			)?.geometry || null
+																		);
+																	}
+																	return geojson.type && geojson.coordinates
+																		? geojson
+																		: null;
+																};
+
+																const inferPolygonShape = (
+																	geojson: any,
+																): string | null => {
+																	const geometry = getPrimaryGeometry(geojson);
+																	if (
+																		!geometry ||
+																		geometry.type !== "Polygon"
+																	) {
+																		return null;
+																	}
+																	const ring = Array.isArray(
+																		geometry.coordinates?.[0],
+																	)
+																		? geometry.coordinates[0]
+																		: [];
+																	const points = ring
+																		.map((coord: any) => ({
+																			lat: coord?.[1],
+																			lng: coord?.[0],
+																		}))
+																		.filter(
+																			(p: any) =>
+																				Number.isFinite(p.lat) &&
+																				Number.isFinite(p.lng),
+																		);
+																	if (points.length < 5) {
+																		return null;
+																	}
+																	const first = points[0];
+																	const last = points[points.length - 1];
+																	const isClosed =
+																		Math.abs(first.lat - last.lat) < 1e-9 &&
+																		Math.abs(first.lng - last.lng) < 1e-9;
+																	const noClosePoints = isClosed
+																		? points.slice(0, -1)
+																		: points;
+
+																	if (noClosePoints.length === 4) {
+																		const lats = noClosePoints.map(
+																			(p: any) => p.lat,
+																		);
+																		const lngs = noClosePoints.map(
+																			(p: any) => p.lng,
+																		);
+																		const minLat = Math.min(...lats);
+																		const maxLat = Math.max(...lats);
+																		const minLng = Math.min(...lngs);
+																		const maxLng = Math.max(...lngs);
+																		const approxEqual = (
+																			a: number,
+																			b: number,
+																		) => Math.abs(a - b) < 1e-8;
+																		const rectangleLike = noClosePoints.every(
+																			(p: any) =>
+																				(approxEqual(p.lat, minLat) ||
+																					approxEqual(p.lat, maxLat)) &&
+																				(approxEqual(p.lng, minLng) ||
+																					approxEqual(p.lng, maxLng)),
+																		);
+																		if (rectangleLike) {
+																			return "RECTANGLE";
+																		}
+																	}
+
+																	if (noClosePoints.length >= 16) {
+																		const toRad = (deg: number) =>
+																			(deg * Math.PI) / 180;
+																		const haversine = (
+																			lat1: number,
+																			lng1: number,
+																			lat2: number,
+																			lng2: number,
+																		) => {
+																			const R = 6371000;
+																			const dLat = toRad(lat2 - lat1);
+																			const dLng = toRad(lng2 - lng1);
+																			const a =
+																				Math.sin(dLat / 2) *
+																					Math.sin(dLat / 2) +
+																				Math.cos(toRad(lat1)) *
+																					Math.cos(toRad(lat2)) *
+																					Math.sin(dLng / 2) *
+																					Math.sin(dLng / 2);
+																			const c =
+																				2 *
+																				Math.atan2(
+																					Math.sqrt(a),
+																					Math.sqrt(1 - a),
+																				);
+																			return R * c;
+																		};
+																		const centerLat =
+																			noClosePoints.reduce(
+																				(sum: number, p: any) => sum + p.lat,
+																				0,
+																			) / noClosePoints.length;
+																		const centerLng =
+																			noClosePoints.reduce(
+																				(sum: number, p: any) => sum + p.lng,
+																				0,
+																			) / noClosePoints.length;
+																		const distances = noClosePoints.map(
+																			(p: any) =>
+																				haversine(
+																					centerLat,
+																					centerLng,
+																					p.lat,
+																					p.lng,
+																				),
+																		);
+																		const mean =
+																			distances.reduce(
+																				(sum: number, d: number) => sum + d,
+																				0,
+																			) / distances.length;
+																		const variance =
+																			distances.reduce(
+																				(sum: number, d: number) =>
+																					sum + Math.pow(d - mean, 2),
+																				0,
+																			) / distances.length;
+																		const stdDev = Math.sqrt(variance);
+																		if (mean > 0 && stdDev / mean < 0.12) {
+																			return "CIRCLE";
+																		}
+																	}
+
+																	return null;
+																};
+
+																const sourceValue = getSourceValue();
+																const geojson = normalizeGeoJSON(sourceValue);
+																const inferredShape =
+																	inferPolygonShape(geojson);
+																if (inferredShape) {
+																	return `Shape: ${inferredShape}`;
+																}
+
+																if (typeof value === "string") {
+																	const parsed = JSON.parse(value);
+																	const geometryType =
+																		parsed?.type === "Feature"
+																			? parsed?.geometry?.type
+																			: parsed?.type;
+																	if (geometryType) {
+																		return `Shape: ${String(geometryType).toUpperCase()}`;
+																	}
+																}
+
+																if (typeof value === "object") {
+																	const geometryType =
+																		value?.type === "Feature"
+																			? value?.geometry?.type
+																			: value?.type;
+																	if (geometryType) {
+																		return `Shape: ${String(geometryType).toUpperCase()}`;
+																	}
+																	return "Shape: GEOJSON";
+																}
+															} catch {
+																return String(value);
+															}
+
+															return String(value);
+														})()}
+														readOnly
+														className="w-full"
+														placeholder={ctx.t({
+															code: "spatial_footprint.open_map",
+															msg: "Open map",
+														})}
+													/>
+													<Button
+														type="button"
+														label={ctx.t({
+															code: "spatial_footprint.open_map",
+															desc: "Label for open map button",
+															msg: "Open map",
+														})}
+														icon="pi pi-globe"
+														outlined
+														onClick={() => {
+															if (dialogMapRef.current) {
+																const dialogElement =
+																	dialogMapRef.current as HTMLDialogElement & {
+																		mapperField?: any;
+																	};
+																dialogElement.showModal();
+																dialogElement.mapperField = field;
+															}
+															requestAnimationFrame(() => {
+																initializeMap(value ? value : null);
+															});
+														}}
+													/>
+												</div>
+												{value &&
+													(() => {
+														const getGeoJSON = () => {
+															let retValue = null;
+															const mapperGeoField = field.mapperGeoJSONField
+																? formData[field.mapperGeoJSONField] || ""
+																: "";
+															if (mapperGeoField != "") {
+																retValue = mapperGeoField;
+															}
+															return retValue;
+														};
+
+														const normalizeGeoJSON = (input: any) => {
+															if (!input) {
+																return null;
+															}
+
+															let parsed = input;
+															if (typeof parsed === "string") {
+																try {
+																	parsed = JSON.parse(parsed);
+																} catch {
+																	return null;
+																}
+															}
+
+															if (parsed?.geojson) {
+																return normalizeGeoJSON(parsed.geojson);
+															}
+
+															if (
+																parsed?.type === "Feature" ||
+																parsed?.type === "FeatureCollection"
+															) {
+																return parsed;
+															}
+
+															if (parsed?.type && parsed?.coordinates) {
+																return {
+																	type: "Feature",
+																	geometry: parsed,
+																	properties: {},
+																};
+															}
+
+															return null;
+														};
+
+														const getPrimaryGeometry = (geojson: any) => {
+															if (!geojson) {
+																return null;
+															}
+															if (geojson.type === "Feature") {
+																return geojson.geometry || null;
+															}
+															if (geojson.type === "FeatureCollection") {
+																return (
+																	geojson.features?.find(
+																		(f: any) => f?.geometry,
+																	)?.geometry || null
+																);
+															}
+															return geojson.type && geojson.coordinates
+																? geojson
+																: null;
+														};
+
+														const haversineMeters = (
+															lat1: number,
+															lng1: number,
+															lat2: number,
+															lng2: number,
+														): number => {
+															const R = 6371000;
+															const toRad = (deg: number) =>
+																(deg * Math.PI) / 180;
+															const dLat = toRad(lat2 - lat1);
+															const dLng = toRad(lng2 - lng1);
+															const a =
+																Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+																Math.cos(toRad(lat1)) *
+																	Math.cos(toRad(lat2)) *
+																	Math.sin(dLng / 2) *
+																	Math.sin(dLng / 2);
+															const c =
+																2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+															return R * c;
+														};
+
+														const inferGeoSummary = (geojson: any) => {
+															const geometry = getPrimaryGeometry(geojson);
+															if (!geometry) {
+																return null;
+															}
+
+															if (geometry.type === "Polygon") {
+																const ring = Array.isArray(
+																	geometry.coordinates?.[0],
+																)
+																	? geometry.coordinates[0]
+																	: [];
+																const points = ring
+																	.map((coord: any) => ({
+																		lat: coord?.[1],
+																		lng: coord?.[0],
+																	}))
+																	.filter(
+																		(p: any) =>
+																			Number.isFinite(p.lat) &&
+																			Number.isFinite(p.lng),
+																	);
+
+																if (points.length >= 5) {
+																	const first = points[0];
+																	const last = points[points.length - 1];
+																	const isClosed =
+																		Math.abs(first.lat - last.lat) < 1e-9 &&
+																		Math.abs(first.lng - last.lng) < 1e-9;
+
+																	const noClosePoints = isClosed
+																		? points.slice(0, -1)
+																		: points;
+
+																	if (noClosePoints.length === 4) {
+																		const lats = noClosePoints.map(
+																			(p: any) => p.lat,
+																		);
+																		const lngs = noClosePoints.map(
+																			(p: any) => p.lng,
+																		);
+																		const minLat = Math.min(...lats);
+																		const maxLat = Math.max(...lats);
+																		const minLng = Math.min(...lngs);
+																		const maxLng = Math.max(...lngs);
+																		const approxEqual = (
+																			a: number,
+																			b: number,
+																		) => Math.abs(a - b) < 1e-8;
+																		const rectangleLike = noClosePoints.every(
+																			(p: any) =>
+																				(approxEqual(p.lat, minLat) ||
+																					approxEqual(p.lat, maxLat)) &&
+																				(approxEqual(p.lng, minLng) ||
+																					approxEqual(p.lng, maxLng)),
+																		);
+																		if (rectangleLike) {
+																			return {
+																				shape: "RECTANGLE",
+																				lines: [
+																					`Lat: ${maxLat}, Lng: ${minLng}`,
+																					`Lat: ${minLat}, Lng: ${maxLng}`,
+																				],
+																			};
+																		}
+																	}
+
+																	if (noClosePoints.length >= 16) {
+																		const centerLat =
+																			noClosePoints.reduce(
+																				(sum: number, p: any) => sum + p.lat,
+																				0,
+																			) / noClosePoints.length;
+																		const centerLng =
+																			noClosePoints.reduce(
+																				(sum: number, p: any) => sum + p.lng,
+																				0,
+																			) / noClosePoints.length;
+																		const distances = noClosePoints.map(
+																			(p: any) =>
+																				haversineMeters(
+																					centerLat,
+																					centerLng,
+																					p.lat,
+																					p.lng,
+																				),
+																		);
+																		const mean =
+																			distances.reduce(
+																				(sum: number, d: number) => sum + d,
+																				0,
+																			) / distances.length;
+																		const variance =
+																			distances.reduce(
+																				(sum: number, d: number) =>
+																					sum + Math.pow(d - mean, 2),
+																				0,
+																			) / distances.length;
+																		const stdDev = Math.sqrt(variance);
+																		const circleLike =
+																			mean > 0 && stdDev / mean < 0.12;
+
+																		if (circleLike) {
+																			return {
+																				shape: "CIRCLE",
+																				lines: [
+																					`Center: Lat ${centerLat}, Lng ${centerLng}`,
+																					`Radius: ${mean.toFixed(2)} meters`,
+																				],
+																			};
+																		}
+																	}
+																}
+															}
+
+															return null;
+														};
+
+														const getPreviewPoints = (
+															geometry: any,
+														): [number, number][] => {
+															if (!geometry) {
+																return [];
+															}
+
+															const toLatLngPair = (
+																coord: any,
+															): [number, number] | null => {
+																const lat = coord?.[1];
+																const lng = coord?.[0];
+																if (
+																	!Number.isFinite(lat) ||
+																	!Number.isFinite(lng)
+																) {
+																	return null;
+																}
+																return [lat, lng];
+															};
+
+															const mapCoords = (
+																coords: any[],
+															): [number, number][] =>
+																coords.reduce(
+																	(acc: [number, number][], coord: any) => {
+																		const pair = toLatLngPair(coord);
+																		if (pair) {
+																			acc.push(pair);
+																		}
+																		return acc;
+																	},
+																	[],
+																);
+
+															switch (geometry.type) {
+																case "Point": {
+																	const [lng, lat] = geometry.coordinates || [];
+																	return Number.isFinite(lat) &&
+																		Number.isFinite(lng)
+																		? [[lat, lng]]
+																		: [];
+																}
+																case "LineString":
+																case "MultiPoint":
+																	return Array.isArray(geometry.coordinates)
+																		? mapCoords(geometry.coordinates)
+																		: [];
+																case "Polygon":
+																	return Array.isArray(
+																		geometry.coordinates?.[0],
+																	)
+																		? mapCoords(geometry.coordinates[0])
+																		: [];
+																case "MultiLineString":
+																	return Array.isArray(
+																		geometry.coordinates?.[0],
+																	)
+																		? mapCoords(geometry.coordinates[0])
+																		: [];
+																case "MultiPolygon":
+																	return Array.isArray(
+																		geometry.coordinates?.[0]?.[0],
+																	)
+																		? mapCoords(geometry.coordinates[0][0])
+																		: [];
+																default:
+																	return [];
+															}
+														};
+
+														try {
+															let parsedValue = value;
+															if (parsedValue && parsedValue.mode) {
+																const { mode, coordinates, center, radius } =
+																	parsedValue;
+																const title = `Shape: ${mode.toUpperCase()}`;
+
+																if (mode === "circle" && center && radius) {
+																	return (
+																		<div
+																			className="mapper-selected-shape"
+																			title={title}
+																			onClick={() => {
+																				parsedValue =
+																					getGeoJSON() || parsedValue;
+																				previewGeoJSON(
+																					JSON.stringify(parsedValue, null, 2),
+																				);
+																			}}
+																		>
+																			<h4>{title}</h4>
+																			<ul>
+																				<li>
+																					Center: Lat {center[0]}, Lng{" "}
+																					{center[1]}
+																				</li>
+																				<li>
+																					Radius: {radius.toFixed(2)} meters
+																				</li>
+																			</ul>
+																		</div>
+																	);
+																}
+
+																if (Array.isArray(coordinates)) {
+																	return (
+																		<div
+																			className="mapper-selected-shape"
+																			title={title}
+																			onClick={() => {
+																				const newWindow = window.open();
+																				if (newWindow) {
+																					parsedValue =
+																						getGeoJSON() || parsedValue;
+																					newWindow.document.write(
+																						`<pre>${JSON.stringify(parsedValue, null, 2)}</pre>`,
+																					);
+																					newWindow.document.close();
+																				}
+																			}}
+																		>
+																			<h4>{title}</h4>
+																			<ul>
+																				{coordinates.map(
+																					(coordinate, index) => (
+																						<li key={index}>
+																							{ctx.t({
+																								code: "spatial_footprint.latitude",
+																								desc: "Label for latitude value (short)",
+																								msg: "Lat",
+																							})}
+																							: {coordinate[0]},{" "}
+																							{ctx.t({
+																								code: "spatial_footprint.longitude",
+																								desc: "Label for longitude value (short)",
+																								msg: "Lng",
+																							})}
+																							: {coordinate[1]}
+																						</li>
+																					),
+																				)}
+																			</ul>
+																		</div>
+																	);
+																}
+															}
+
+															const geojson = normalizeGeoJSON(
+																getGeoJSON() || value,
+															);
+															if (geojson) {
+																const geometry = getPrimaryGeometry(geojson);
+																const geometryType = geometry?.type;
+																const coordinates = getPreviewPoints(geometry);
+																const inferredSummary =
+																	inferGeoSummary(geojson);
+																const title = inferredSummary?.shape
+																	? `Shape: ${inferredSummary.shape}`
+																	: geometryType
+																		? `Shape: ${String(geometryType).toUpperCase()}`
+																		: "Shape";
+
+																return (
+																	<div
+																		className="mapper-selected-shape"
+																		title={title}
+																		onClick={() => {
+																			previewGeoJSON(
+																				JSON.stringify(geojson, null, 2),
+																			);
+																		}}
+																	>
+																		<h4>{title}</h4>
+																		{inferredSummary?.lines && (
+																			<ul>
+																				{inferredSummary.lines.map(
+																					(line: string, idx: number) => (
+																						<li key={idx}>{line}</li>
+																					),
+																				)}
+																			</ul>
+																		)}
+																		{!inferredSummary &&
+																			coordinates.length > 0 && (
+																				<ul>
+																					{coordinates
+																						.slice(0, 10)
+																						.map((coordinate, idx) => (
+																							<li key={idx}>
+																								{ctx.t({
+																									code: "spatial_footprint.latitude",
+																									desc: "Label for latitude value (short)",
+																									msg: "Lat",
+																								})}
+																								: {coordinate[0]},{" "}
+																								{ctx.t({
+																									code: "spatial_footprint.longitude",
+																									desc: "Label for longitude value (short)",
+																									msg: "Lng",
+																								})}
+																								: {coordinate[1]}
+																							</li>
+																						))}
+																					{coordinates.length > 10 && (
+																						<li>
+																							+{coordinates.length - 10} more
+																							points
+																						</li>
+																					)}
+																				</ul>
+																			)}
+																	</div>
+																);
+															}
+
+															return <div>Shape data available</div>;
+														} catch (err) {
+															console.error("Failed to parse value:", err);
+															return <pre>Invalid data</pre>;
+														}
+													})()}
+												{field.note && (
+													<div
+														style={{
+															fontSize: "0.8em",
+															marginTop: "0.1rem",
+															color: "#777",
+														}}
+													>
+														{field.note}
+													</div>
+												)}
+												<InputTextarea
+													id={fieldId}
+													name={fieldId}
+													className="hidden-textarea"
+													style={{ display: "none" }}
+													value={value}
+													onChange={(e) =>
+														handleFieldChange(field, e.target.value)
+													}
+												/>
+											</div>
+										)}
+										{field.type === "select" && (
+											<>
+												<Dropdown
+													id={fieldId}
+													className="w-full"
+													options={field.options || []}
+													optionLabel="label"
+													optionValue="value"
+													value={value}
+													onChange={(e) => handleFieldChange(field, e.value)}
+												/>
+												{field.note && (
+													<div
+														style={{
+															fontSize: "0.8em",
+															marginTop: "0.1rem",
+															color: "#777",
+														}}
+													>
+														{field.note}
+													</div>
+												)}
+											</>
+										)}
+										{field.type === "option" && (
+											<div className="space-y-2">
+												<div
+													id={fieldId}
+													className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+												>
+													{field.options?.map((option, i) => (
+														<label
+															key={i}
+															className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2"
+															htmlFor={`${fieldId}_${i}`}
+														>
+															<RadioButton
+																inputId={`${fieldId}_${i}`}
+																name={fieldId}
+																value={option.value}
+																checked={value === option.value}
+																onChange={(e) =>
+																	handleFieldChange(field, e.value)
+																}
+															/>
+															<span className="text-sm text-slate-700">
+																{option.label}
+															</span>
+														</label>
+													))}
+												</div>
+												{field.note && (
+													<div
+														style={{
+															fontSize: "0.8em",
+															marginTop: "0.1rem",
+															color: "#777",
+														}}
+													>
+														{field.note}
+													</div>
+												)}
+											</div>
+										)}
+										{field.type === "file" && (
+											<div className="input-file flex flex-col gap-3">
+												<div
+													id={`file-link-loading-${field.id}`}
+													className="uploading"
+													style={{ display: "none" }}
+												>
+													{ctx.t({
+														code: "common.uploading_please_wait",
+														desc: "Message shown while file is uploading",
+														msg: "Uploading, please wait...",
+													})}
+												</div>
+												{formData[field.id]?.name && (
+													<>
+														<a
+															id={`file-link-${field.id}`}
+															href={`${base_path}${
+																formData[field.id]?.view ??
+																(file_viewer_url
+																	? ctx.url(
+																			`${file_viewer_url}${file_viewer_url.includes("?") ? "&" : "?"}name=${encodeURIComponent(
+																				formData[field.id]?.name
+																					.split("/")
+																					.slice(-2)
+																					.join("/") || "",
+																			)}${field.download ? "&download=true" : ""}`,
+																		)
+																	: formData[field.id]?.name || "")
+															}`}
+															className="file-link inline-flex text-sm font-medium text-sky-700 hover:text-sky-800 hover:underline"
+															target={!field.download ? "_blank" : undefined}
+															rel="noopener noreferrer"
+														>
+															{formData[field.id]?.name.split("/").pop()}
+														</a>
+													</>
+												)}
+												<FileUpload
+													id={fieldId}
+													mode="basic"
+													customUpload
+													auto
+													name={field.id}
+													accept={
+														field.accept
+															? field.accept
+																	.split("|")
+																	.map((ext) => `.${ext}`)
+																	.join(",")
+															: undefined
+													}
+													chooseOptions={{
+														className: "p-button-outlined",
+													}}
+													chooseLabel={ctx.t({
+														code: "common.choose_file",
+														msg: "Choose file",
+													})}
+													uploadHandler={async (event) => {
+														const file = event.files?.[0];
+														if (!file) return;
+
+														const extension = file.name
+															.split(".")
+															.pop()
+															?.toLowerCase();
+														const allowedExtensions = field.accept?.split("|");
+
+														if (
+															allowedExtensions &&
+															!allowedExtensions.includes(extension || "")
+														) {
+															setDialogError("Invalid file type");
+															event.options.clear();
+															return;
+														}
+
+														try {
+															const fileLinkLoading = document.getElementById(
+																`file-link-loading-${field.id}`,
+															);
+															if (fileLinkLoading)
+																fileLinkLoading.style.display = "block";
+
+															const fileLinkElement = document.getElementById(
+																`file-link-${field.id}`,
+															) as HTMLElement;
+															if (fileLinkElement)
+																fileLinkElement.style.display = "none";
+
+															const previousHrefElement =
+																document.getElementById(
+																	`file-link-${field.id}`,
+																);
+															const previousHref =
+																previousHrefElement?.getAttribute("href") ||
+																null;
+
+															const fileData = await handleFileUpload(
+																file,
+																previousHref,
+															);
+															handleFieldChange(field, fileData);
+															setDialogError(null);
+														} catch (error) {
+															console.error("File upload failed:", error);
+															const errorMessage =
+																error instanceof Error
+																	? error.message
+																	: "An unknown error occurred during the file upload.";
+															setDialogError(`${errorMessage}`);
+														} finally {
+															event.options.clear();
+															const fileLinkLoading = document.getElementById(
+																`file-link-loading-${field.id}`,
+															);
+															if (fileLinkLoading)
+																fileLinkLoading.style.display = "none";
+															const fileLinkElement = document.getElementById(
+																`file-link-${field.id}`,
+															) as HTMLElement;
+															if (fileLinkElement)
+																fileLinkElement.style.display = "block";
+														}
+													}}
+												/>
+												{field.note && (
+													<div
+														style={{
+															fontSize: "0.8em",
+															marginTop: "1rem",
+															color: "#777",
+														}}
+													>
+														{field.note}
+													</div>
+												)}
+											</div>
+										)}
+									</label>
+								</div>
+							);
+						})}
 					</div>
-				</dialog>
+					<div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+						<Button
+							label={ctx.t({
+								code: "common.apply",
+								msg: "Apply",
+							})}
+							icon="pi pi-check"
+							onClick={handleSave}
+						/>
+						<Button
+							label={ctx.t({
+								code: "common.cancel",
+								msg: "Cancel",
+							})}
+							icon="pi pi-times"
+							severity="secondary"
+							outlined
+							onClick={closeDialog}
+						/>
+					</div>
+				</Dialog>
 			</div>
 		);
 	},

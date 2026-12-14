@@ -24,7 +24,6 @@ import { sectorChildrenById } from "~/backend.server/models/sector";
 
 import {
 	getDivisionByLevel,
-	getCountDivisionByLevel1,
 } from "~/backend.server/models/division";
 import { dr } from "~/db.server"; // Drizzle ORM instance
 import MapChart, { MapChartRef } from "~/components/MapChart";
@@ -131,9 +130,10 @@ export const loader = authLoaderPublicOrWithPerm(
 
 		// Use the shared public tenant context for analytics
 		const countryAccountsId = await getCountryAccountsIdFromSession(request);
-		const countDivisionByLevel1 =
-			await getCountDivisionByLevel1(countryAccountsId);
-		const geoLevelSelectorOverride = countDivisionByLevel1 === 1 ? 2 : 1; // Adjust geographic level to level 2 if only one value exists in level 1 division
+		if (!countryAccountsId) {
+			throw new Response("Unauthorized", { status: 401 });
+		}
+		const isPublicAccess = !(loaderArgs as any).userSession?.user;
 
 		if (qsDisEventId) {
 			// Pass public tenant context for analytics access
@@ -142,6 +142,16 @@ export const loader = authLoaderPublicOrWithPerm(
 				try {
 					if (record.countryAccountsId !== countryAccountsId) {
 						throw new Response("Unauthorized access", { status: 403 });
+					}
+					if (isPublicAccess && record.approvalStatus !== "published") {
+						throw new Response("Not Found", { status: 404 });
+					}
+					if (
+						isPublicAccess &&
+						record.hazardousEvent &&
+						record.hazardousEvent.approvalStatus !== "published"
+					) {
+						record = { ...record, hazardousEvent: undefined };
 					}
 					cpDisplayName = await contentPickerConfig(ctx).selectedDisplay(
 						ctx,
@@ -287,7 +297,7 @@ export const loader = authLoaderPublicOrWithPerm(
 					);
 
 					const divisionLevel1 = await getDivisionByLevel(
-						geoLevelSelectorOverride,
+						1,
 						settings.countryAccountsId,
 					);
 					for (const item of divisionLevel1) {
@@ -402,8 +412,8 @@ export const loader = authLoaderPublicOrWithPerm(
 	},
 );
 
-export const meta: MetaFunction = () => {
-	const ctx = new ViewContext();
+export const meta: MetaFunction = ({ params }) => {
+	const ctx = new ViewContext({ lang: params.lang || "en" });
 
 	return [
 		{
@@ -1352,6 +1362,7 @@ function DisasterEventsAnalysisContent() {
 														ref={mapChartRef}
 														id="map_viewer"
 														dataSource={activeData}
+														mapMode="light"
 														legendTitle={ctx.t({
 															code: "analysis.total_damage",
 															msg: "Total damage",
@@ -1575,8 +1586,8 @@ function DisasterEventsAnalysisContent() {
 					<span>
 						*{" "}
 						{ctx.t({
-							code: "analysis.data_based_on_published_records",
-							msg: "Data shown is based on published records",
+							code: "analysis.data_based_on_validated_published_records",
+							msg: "Data shown is based on validated and published records",
 						})}
 					</span>
 				</div>

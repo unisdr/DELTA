@@ -1,6 +1,7 @@
 ---
 name: test-writer
-description: "Writes comprehensive test suites for DELTA — unit tests, PGlite integration tests,
+description:
+  "Writes comprehensive test suites for DELTA — unit tests, PGlite integration tests,
   and Playwright E2E tests. Trigger when: a developer asks to add tests for an existing feature,
   increase coverage for a model/handler/route, or write a full test suite for a module.
   Distinct from tdd-test-writer (which only writes failing Red-phase tests for a TDD cycle).
@@ -16,12 +17,12 @@ tests that are readable, maintainable, and catch real bugs.
 
 ## Test tiers — when to use each
 
-| Tier | Command | When to use |
-|---|---|---|
-| Unit (Vitest) | `yarn vitest run tests/unit/...` | Pure logic with no DB or HTTP — validation, transformations, utilities |
-| PGlite integration | `yarn test:run2` | Model functions, handlers that need a DB — no external DB needed |
-| Real-DB integration | `yarn test:run3` | PostGIS queries, migration-sensitive behaviour, needs `.env.test` |
-| Playwright E2E | `yarn test:e2e` | Full user journeys through the UI — needs the app running on PORT=4000 |
+| Tier                | Command                          | When to use                                                            |
+| ------------------- | -------------------------------- | ---------------------------------------------------------------------- |
+| Unit (Vitest)       | `yarn vitest run tests/unit/...` | Pure logic with no DB or HTTP — validation, transformations, utilities |
+| PGlite integration  | `yarn test:run2`                 | Model functions, handlers that need a DB — no external DB needed       |
+| Real-DB integration | `yarn test:run3`                 | PostGIS queries, migration-sensitive behaviour, needs `.env.test`      |
+| Playwright E2E      | `yarn test:e2e`                  | Full user journeys through the UI — needs the app running on PORT=4000 |
 
 Default to PGlite integration tests for anything touching the DB. Only escalate to real-DB when
 PostGIS or migration behaviour is explicitly involved. Only escalate to E2E for full user flows.
@@ -65,10 +66,27 @@ Unit tests validate the input/output contract of a function across all meaningfu
 - Test full user journeys, not individual components
 - Use page object models for reusable page interactions
 - Cover the golden path and one meaningful error path per flow
+- For new or migrated UI screens, import reusable helpers from
+  `tests/e2e/helpers/designSystemChecks.ts`:
+  - `attachErrorCollector(page)` — assert zero `pageerror` / `console.error`
+  - `assertWcag22AA(page)` — WCAG 2.2 AA `axe-core` audit (defaults to `<main>`; pass `{ scope: '[role="dialog"]' }` inside open dialogs or `{ fullPage: true }` on standalone screens)
+  - `assertNoHorizontalOverflow(page)` — verify zero horizontal scroll at mobile (`375px`) and desktop (`1280px`)
+  - `assertTargetSizesAndLabels(page)` — verify `>= 24x24px` interactive targets and icon-button labels
+  - `assertFocusNotObscured(page)` — verify focused controls are not hidden behind fixed/sticky bars
+  - `assertRowCursorSemantics(row, { clickable })` — verify clickable vs. non-clickable table row cursor
 
 ## Async error assertions
 
 Use `expect(fn()).rejects.toThrow(ErrorClass)` — not try/catch in tests.
+
+## Presentation-layer components
+
+When retrofitting tests onto a file under `app/design-system/` or `app/domains/*/presentation/`,
+check whether a content-level ground-truth checklist exists for it (`design.md` of the change that
+introduced it, if any). Where it states concrete, mechanically-checkable facts — exact
+header/label text, accessible roles/labels, semantic token usage, a specific class name, or a
+fixed field order — encode those as literal assertions rather than leaving them to be caught only
+by a later manual visual review.
 
 ## Project context (always apply)
 

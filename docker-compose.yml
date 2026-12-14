@@ -14,12 +14,13 @@ services:
       - AUTHENTICATION_SUPPORTED=form
       - PUBLIC_URL=${PUBLIC_URL}
       - EMAIL_FROM=${EMAIL_FROM}
+      - TZ=${TZ:-UTC}
     volumes:
       - .:/delta
     depends_on:
       db:
         condition: service_healthy
-    restart: on-failure
+    restart: no
 
   db:
     container_name: delta-local-db
@@ -28,11 +29,12 @@ services:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=${POSTGRES_DB}
+      - TZ=${TZ:-UTC}
     volumes:
       - db-data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
-    restart: on-failure
+    restart: no
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
@@ -47,11 +49,13 @@ services:
     ports:
       - 8080:8080
     environment:
-      ADMINER_DEFAULT_DB_DRIVER: pgsql
-      ADMINER_DEFAULT_DB_HOST: db
-      ADMINER_DEFAULT_DB_PORT: 5432
-      ADMINER_DEFAULT_DB_NAME: ${POSTGRES_DB}
-    restart: on-failure
+      - ADMINER_DEFAULT_DB_DRIVER=pgsql
+      - ADMINER_DEFAULT_DB_HOST=db
+      - ADMINER_DEFAULT_DB_PORT=5432
+      - ADMINER_DEFAULT_DB_NAME=${POSTGRES_DB}
+      - TZ=${TZ:-UTC}
+    # volumes:     
+    restart: no
 
 volumes:
   db-data:

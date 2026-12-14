@@ -197,6 +197,314 @@
 			"when": 1779434291537,
 			"tag": "20260522071811_update_version_no_to_0_2_3",
 			"breakpoints": true
+		},
+		{
+			"idx": 28,
+			"version": "7",
+			"when": 1781705938000,
+			"tag": "20260617141858_add_notices_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 29,
+			"version": "7",
+			"when": 1781712000000,
+			"tag": "20260617160000_notices_title_json_not_null",
+			"breakpoints": true
+		},
+		{
+			"idx": 30,
+			"version": "7",
+			"when": 1782197916581,
+			"tag": "20260623065836_migrate_attachments_data_attachments_column_to_disaster_event_attachment_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 31,
+			"version": "7",
+			"when": 1782212145240,
+			"tag": "20260623105545_add_start_end_datetime_recording_org_id",
+			"breakpoints": true
+		},
+		{
+			"idx": 32,
+			"version": "7",
+			"when": 1782282891587,
+			"tag": "20260624063451_migrate_links_data_from+attachements_column_to_disaster_event_link_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 33,
+			"version": "7",
+			"when": 1782294479744,
+			"tag": "20260624094759_add_start_end_datetime_recording_org_id",
+			"breakpoints": true
+		},
+		{
+			"idx": 34,
+			"version": "7",
+			"when": 1782734400000,
+			"tag": "20260629120000_add_event_causality",
+			"breakpoints": true
+		},
+		{
+			"idx": 35,
+			"version": "7",
+			"when": 1784797200000,
+			"tag": "20260723090000_notices_single_locale_content",
+			"breakpoints": true
+		},
+		{
+			"idx": 36,
+			"version": "7",
+			"when": 1785385572400,
+			"tag": "20260730042600_clean_invalid_spatialdata",
+			"breakpoints": true
+		},
+		{
+			"idx": 37,
+			"version": "7",
+			"when": 1785385572454,
+			"tag": "20260730042612_migration_spatial_footprint_columns_to_new_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 38,
+			"version": "7",
+			"when": 1785395601635,
+			"tag": "20260730071321_remove_spatial_footprint_columns",
+			"breakpoints": true
+		},
+		{
+			"idx": 39,
+			"version": "7",
+			"when": 1786334181876,
+			"tag": "20260810035621_migrate_disaster_event_response_to_new_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 40,
+			"version": "7",
+			"when": 1786419746071,
+			"tag": "20260811034226_migrate_disaster_event_declaration_to_new_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 41,
+			"version": "7",
+			"when": 1786594106691,
+			"tag": "20260813040826_migrate_disaster_event_assessment_to_new_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 42,
+			"version": "7",
+			"when": 1786948175892,
+			"tag": "20260817062935_drop_attachments_column_from_disaster_event_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 43,
+			"version": "7",
+			"when": 1786968000000,
+			"tag": "20260817120000_migrate_recording_institution_to_organization",
+			"breakpoints": true
+		},
+		{
+			"idx": 44,
+			"version": "7",
+			"when": 1787139000000,
+			"tag": "20260819113000_drop_disaster_event_recording_institution",
+			"breakpoints": true
+		},
+		{
+			"idx": 45,
+			"version": "7",
+			"when": 1787803100442,
+			"tag": "20260827035820_update_version_no_to_0_3_0",
+			"breakpoints": true
+		},
+		{
+			"idx": 46,
+			"version": "7",
+			"when": 1788350400000,
+			"tag": "20260902120000_add_workflow_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 47,
+			"version": "7",
+			"when": 1788523200000,
+			"tag": "20260904120000_add_hip_hierarchy_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 48,
+			"version": "7",
+			"when": 1788782400000,
+			"tag": "20260907120000_add_source_catalog_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 49,
+			"version": "7",
+			"when": 1788786000000,
+			"tag": "20260907130000_add_hazard_driver_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 50,
+			"version": "7",
+			"when": 1788789600000,
+			"tag": "20260907140000_add_hazardous_event_causality_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 51,
+			"version": "7",
+			"when": 1788793200000,
+			"tag": "20260907150000_add_hazardous_event_spatial_observation_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 52,
+			"version": "7",
+			"when": 1788796800000,
+			"tag": "20260907160000_add_hazardous_event_attachment_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 53,
+			"version": "7",
+			"when": 1788800400000,
+			"tag": "20260907170000_add_hazard_type_field_tables",
+			"breakpoints": true
+		},
+		{
+			"idx": 54,
+			"version": "7",
+			"when": 1788944400000,
+			"tag": "20260909090000_add_specific_hazard_id_to_hazardous_event",
+			"breakpoints": true
+		},
+		{
+			"idx": 55,
+			"version": "7",
+			"when": 1788948000000,
+			"tag": "20260909100000_add_specific_hazard_names_to_hazardous_event",
+			"breakpoints": true
+		},
+		{
+			"idx": 56,
+			"version": "7",
+			"when": 1789455425961,
+			"tag": "20260915065705_update_version_no_to_0_3_1",
+			"breakpoints": true
+		},
+		{
+			"idx": 57,
+			"version": "7",
+			"when": 1791520114180,
+			"tag": "20261009042834_migrate_hips_with_multi_language_support_and_fixed_hipsUUID",
+			"breakpoints": true
+		},
+		{
+			"idx": 58,
+			"version": "7",
+			"when": 1791537033187,
+			"tag": "20261009091033_alter_language_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 59,
+			"version": "7",
+			"when": 1791676800000,
+			"tag": "20261011000000_fix_hips_multilang_corrections",
+			"breakpoints": true
+		},
+		{
+			"idx": 60,
+			"version": "7",
+			"when": 1791763200000,
+			"tag": "20261012000000_widen_language_cd_bcp47",
+			"breakpoints": true
+		},
+		{
+			"idx": 61,
+			"version": "7",
+			"when": 1791979200000,
+			"tag": "20261014120000_relax_hazardous_event_hip_type_id",
+			"breakpoints": true
+		},
+		{
+			"idx": 62,
+			"version": "7",
+			"when": 1792058371486,
+			"tag": "20261015095931_migrate_hazardous_event_hip_hazard_id_to_hazardous_event_specific_hazard_id",
+			"breakpoints": true
+		},
+		{
+			"idx": 63,
+			"version": "7",
+			"when": 1792058418935,
+			"tag": "20261015100018_migrate_hazardous_event_spatial",
+			"breakpoints": true
+		},
+		{
+			"idx": 64,
+			"version": "7",
+			"when": 1792058455430,
+			"tag": "20261015100055_migrate_hazardous_event_causality_from_event_relationship_to_hazardous_event_causality",
+			"breakpoints": true
+		},
+		{
+			"idx": 65,
+			"version": "7",
+			"when": 1792058482745,
+			"tag": "20261015100122_migrate_validation_workflow",
+			"breakpoints": true
+		},
+		{
+			"idx": 66,
+			"version": "7",
+			"when": 1793020858486,
+			"tag": "20261026185058_revert_workflow_instance_validated_rename",
+			"breakpoints": true
+		},
+		{
+			"idx": 67,
+			"version": "7",
+			"when": 1793888677705,
+			"tag": "20261105142400_reshape_hazardous_event_attachment_for_widget_shape",
+			"breakpoints": true
+		},
+		{
+			"idx": 68,
+			"version": "7",
+			"when": 1795801963367,
+			"tag": "20261127175243_update_version_no_to_0_3_3",
+			"breakpoints": true
+		},
+		{
+			"idx": 69,
+			"version": "7",
+			"when": 1796891700000,
+			"tag": "20261210153500_repair_workflow_instance_and_history",
+			"breakpoints": true
+		},
+		{
+			"idx": 70,
+			"version": "7",
+			"when": 1796895900000,
+			"tag": "20261210164500_backfill_spatial_observation_time",
+			"breakpoints": true
+		},
+		{
+			"idx": 71,
+			"version": "7",
+			"when": 1796980800000,
+			"tag": "20261211162000_migrate_hazardous_event_attachments",
+			"breakpoints": true
 		}
 	]
 }

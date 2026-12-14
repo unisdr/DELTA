@@ -51,7 +51,15 @@ export const loader = authLoaderWithPerm(
                     where: eq(userCountryAccountsTable.isPrimaryAdmin, true),
                     limit: 1,
                     with: {
-                        user: true,
+                        user: {
+                            columns: {
+                                id: true,
+                                email: true,
+                                firstName: true,
+                                lastName: true,
+                                emailVerified: true,
+                            },
+                        },
                     },
                 },
             },
@@ -367,6 +375,13 @@ export default function CountryAccountsEditPage() {
                                             msg: "Training",
                                         }),
                                         value: countryAccountTypesTable.TRAINING,
+                                    },
+                                    {
+                                        label: ctx.t({
+                                            code: "admin.instance_type_desinventar_archive",
+                                            msg: "DesInventar Archive",
+                                        }),
+                                        value: countryAccountTypesTable.DESINVENTAR_ARCHIVE,
                                     },
                                 ]}
                                 optionLabel="label"

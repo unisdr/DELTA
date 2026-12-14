@@ -1,7 +1,10 @@
 import { ActionFunctionArgs, MetaFunction } from "react-router";
 import { useEffect, useState } from "react";
 import { useActionData, useLoaderData } from "react-router";
-import { authLoaderPublicOrWithPerm } from "~/utils/auth";
+import {
+	authActionPublicOrWithPerm,
+	authLoaderPublicOrWithPerm,
+} from "~/utils/auth";
 import { fetchHazardTypes } from "~/backend.server/models/analytics/hazard-types";
 import { fetchAllSpecificHazards } from "~/backend.server/models/analytics/specific-hazards";
 import {
@@ -16,9 +19,11 @@ import {
 	getInternationalPovertyTotalByHazardFilters,
 	getNationalPovertyTotalByHazardFilters,
 	getTotalAffectedPeopleByDivision,
+	getTotalDamagesByHazardFilters,
 	getTotalDamagesByDivision,
 	getTotalDamagesByYear,
 	getTotalDeathsByDivision,
+	getTotalLossesByHazardFilters,
 	getTotalLossesByDivision,
 	getTotalLossesByYear,
 } from "~/backend.server/models/analytics/hazard-analysis";
@@ -40,9 +45,6 @@ import {
 	getCountrySettingsFromSession,
 } from "~/utils/session";
 import { formatNumberWithoutDecimals } from "~/utils/currency";
-import { getSectorImpactTotal } from "~/backend.server/handlers/analytics/ImpactonSectors";
-import { gte, lte, SQL } from "drizzle-orm";
-import { disasterRecordsTable } from "~/drizzle/schema/disasterRecordsTable";
 
 import { ViewContext } from "~/frontend/context";
 
@@ -95,9 +97,14 @@ function getStringValue(value: FormDataEntryValue | null): string | null {
 /**
  * Action handler for hazards analytics page
  */
-export const action = async (actionArgs: ActionFunctionArgs) => {
-	const { request } = actionArgs;
-	const countryAccountsId = await getCountryAccountsIdFromSession(request);
+export const action = authActionPublicOrWithPerm(
+	"ViewData",
+	async (actionArgs: ActionFunctionArgs) => {
+		const { request } = actionArgs;
+		const countryAccountsId = await getCountryAccountsIdFromSession(request);
+		if (!countryAccountsId) {
+			throw new Response("Unauthorized", { status: 401 });
+		}
 
 	const formData = await request.formData();
 	const hazardTypeId = getStringValue(formData.get("hazardTypeId"));
@@ -123,6 +130,8 @@ export const action = async (actionArgs: ActionFunctionArgs) => {
 		toDate,
 	};
 
+	
+	
 	const geographicLevel1 = await getDivisionByLevel(1, countryAccountsId);
 
 	const disasterCount = await getDisasterEventCount(filters);
@@ -144,51 +153,8 @@ export const action = async (actionArgs: ActionFunctionArgs) => {
 		await getInternationalPovertyTotalByHazardFilters(filters);
 	const totalNationalPoorPeople =
 		await getNationalPovertyTotalByHazardFilters(filters);
-	// const totalDamages = await getTotalDamagesByHazardFilters(filters);
-	const extraConditions: SQL[] = [];
-	if (filters.fromDate) {
-		extraConditions.push(lte(disasterRecordsTable.startDate, filters.fromDate));
-	}
-	if (filters.toDate) {
-		extraConditions.push(gte(disasterRecordsTable.endDate, filters.toDate));
-	}
-
-	const totalDamages = await getSectorImpactTotal(
-		{
-			impact: "damages",
-			countryAccountsId: countryAccountsId,
-			...(filters.geographicLevelId && {
-				divisionId: filters.geographicLevelId,
-			}),
-			type: {
-				...(filters.hazardTypeId && { hazardTypeId: filters.hazardTypeId }),
-				...(filters.hazardClusterId && {
-					hazardClusterId: filters.hazardClusterId,
-				}),
-				...(filters.specificHazardId && { hazardId: filters.specificHazardId }),
-			},
-		},
-		extraConditions,
-	);
-	const totalLosses = await getSectorImpactTotal(
-		{
-			impact: "losses",
-			countryAccountsId: countryAccountsId,
-			...(filters.geographicLevelId && {
-				divisionId: filters.geographicLevelId,
-			}),
-			type: {
-				...(filters.hazardTypeId && { hazardTypeId: filters.hazardTypeId }),
-				...(filters.hazardClusterId && {
-					hazardClusterId: filters.hazardClusterId,
-				}),
-				...(filters.specificHazardId && { hazardId: filters.specificHazardId }),
-			},
-		},
-		extraConditions,
-	);
-
-	// const totalLosses = await getTotalLossesByHazardFilters(filters);
+	const totalDamages = await getTotalDamagesByHazardFilters(filters);
+	const totalLosses = await getTotalLossesByHazardFilters(filters);
 	const totalDamagesByYear = await getTotalDamagesByYear(filters);
 	const totalLossesByYear = await getTotalLossesByYear(filters);
 	const damagesByDivision = await getTotalDamagesByDivision(filters);
@@ -330,7 +296,7 @@ export const action = async (actionArgs: ActionFunctionArgs) => {
 		fromDate,
 		toDate,
 	};
-};
+});
 
 export default function HazardAnalysis() {
 	const ld = useLoaderData<typeof loader>();
@@ -406,27 +372,27 @@ export default function HazardAnalysis() {
 	const hazardName =
 		appliedFilters.specificHazardId && specificHazards.length > 0
 			? specificHazards.find((h) => h.id === appliedFilters.specificHazardId)
-				?.name || unknownHazard
+					?.name || unknownHazard
 			: appliedFilters.hazardClusterId && hazardClusters.length > 0
 				? hazardClusters.find((c) => c.id === appliedFilters.hazardClusterId)
-					?.name || unknownCluster
+						?.name || unknownCluster
 				: appliedFilters.hazardTypeId
 					? hazardTypes.find((t) => t.id === appliedFilters.hazardTypeId)
-						?.name || unknownType
+							?.name || unknownType
 					: null;
 
 	const geographicName =
 		appliedFilters.geographicLevelId && allDivisions.length > 0
 			? allDivisions.find(
-				(g) => g.id.toString() === appliedFilters.geographicLevelId,
-			)?.name["en"] || unknownGeographicDivision
+					(g) => g.id.toString() === appliedFilters.geographicLevelId,
+				)?.name["en"] || unknownGeographicDivision
 			: null;
 
 	const totalPeopleAffected = actionData
 		? Number(actionData.totalAffectedDirect) +
-		Number(actionData.totalDisplaced) +
-		Number(actionData.totalInjured) +
-		Number(actionData.totalMissing)
+			Number(actionData.totalDisplaced) +
+			Number(actionData.totalInjured) +
+			Number(actionData.totalMissing)
 		: 0;
 
 	return (
@@ -446,9 +412,12 @@ export default function HazardAnalysis() {
 						specificHazards={specificHazards}
 						geographicLevels={allDivisions}
 						onClearFilters={handleClearFilters}
+						selectedHazardTypeId={appliedFilters.hazardTypeId}
 						selectedHazardClusterId={appliedFilters.hazardClusterId}
 						selectedSpecificHazardId={appliedFilters.specificHazardId}
 						selectedGeographicLevelId={appliedFilters.geographicLevelId}
+						selectedFromDate={appliedFilters.fromDate}
+						selectedToDate={appliedFilters.toDate}
 					/>
 					{!hazardName && (
 						<div
@@ -545,18 +514,8 @@ export default function HazardAnalysis() {
 								<DamagesAndLoses
 									ctx={ctx}
 									localCurrency={currency}
-									totalDamages={
-										actionData.totalDamages &&
-											"damagesTotal" in actionData.totalDamages
-											? (actionData.totalDamages.damagesTotal ?? 0)
-											: 0
-									}
-									totalLosses={
-										actionData.totalLosses &&
-											"lossesTotal" in actionData.totalLosses
-											? (actionData.totalLosses.lossesTotal ?? 0)
-											: 0
-									}
+									totalDamages={actionData.totalDamages ?? 0}
+									totalLosses={actionData.totalLosses ?? 0}
 									totalDamagesByYear={actionData.totalDamagesByYear}
 									totalLossesByYear={actionData.totalLossesByYear}
 								/>
@@ -572,13 +531,25 @@ export default function HazardAnalysis() {
 						</div>
 					)}
 				</div>
+
+				<p>&nbsp;</p>
+				<p>&nbsp;</p>
+				<div className="dts-caption mt-4">
+					<span>
+						*{" "}
+						{ctx.t({
+							code: "analysis.data_based_on_validated_published_records",
+							msg: "Data shown is based on validated and published records",
+						})}
+					</span>
+				</div>
 			</div>
 		</MainContainer>
 	);
 }
 
-export const meta: MetaFunction = () => {
-	const ctx = new ViewContext();
+export const meta: MetaFunction = ({ params }) => {
+	const ctx = new ViewContext({ lang: params.lang || "en" });
 
 	return [
 		{

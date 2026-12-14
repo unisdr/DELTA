@@ -212,7 +212,7 @@ export default function RegularMenuBar({
                 <Button
                     label={ctx.t({
                         code: "common.signin",
-												msg: "Sign-in"
+                        msg: "Sign-in"
                     })}
                 />
             </Link>
@@ -228,23 +228,29 @@ export default function RegularMenuBar({
                     items: [
                         {
                             label: ctx.t({
-                                code: "nav.disaster_events",
-                                msg: "Disaster events",
-                            }),
-                            icon: "pi pi-database",
-                            description: "View all disaster events",
-                            template: itemRenderer,
-                            command: () => navigate(ctx.url("/disaster-event")),
-                        },
-                        {
-                            label: ctx.t({
                                 code: "nav.hazardous_events",
                                 msg: "Hazardous events",
                             }),
                             icon: "pi pi-database",
-                            description: "Monitor hazardous situations",
+                            description: ctx.t({
+                                code: "nav.hazardous_events_description",
+                                msg: "Monitor hazardous situations",
+                            }),
                             template: itemRenderer,
                             command: () => navigate(ctx.url("/hazardous-event")),
+                        },
+                        {
+                            label: ctx.t({
+                                code: "nav.disaster_events",
+                                msg: "Disaster events",
+                            }),
+                            icon: "pi pi-database",
+                            description: ctx.t({
+                                code: "common.view_all_events",
+                                msg: "View all events",
+                            }),
+                            template: itemRenderer,
+                            command: () => navigate(ctx.url("/disaster-event")),
                         },
                         {
                             label: ctx.t({
@@ -252,7 +258,10 @@ export default function RegularMenuBar({
                                 msg: "Disaster records",
                             }),
                             icon: "pi pi-database",
-                            description: "Complete disaster documenations",
+                            description: ctx.t({
+                                code: "nav.disaster_records_description",
+                                msg: "Complete disaster documentations",
+                            }),
                             template: itemRenderer,
                             command: () => navigate(ctx.url("/disaster-record")),
                         },
@@ -269,14 +278,20 @@ export default function RegularMenuBar({
                         {
                             label: ctx.t({ code: "nav.analysis.sectors", msg: "Sectors" }),
                             icon: "pi pi-chart-bar",
-                            description: "Analyze data by sectors",
+                            description: ctx.t({
+                                code: "nav.analysis.sectors_description",
+                                msg: "Analyze data by sectors",
+                            }),
                             template: itemRenderer,
                             command: () => navigate(ctx.url("/analytics/sectors")),
                         },
                         {
                             label: ctx.t({ code: "nav.analysis.hazards", msg: "Hazards" }),
                             icon: "pi pi-chart-bar",
-                            description: "Analyze data by hazards",
+                            description: ctx.t({
+                                code: "nav.analysis.hazards_description",
+                                msg: "Analyze data by hazards",
+                            }),
                             template: itemRenderer,
                             command: () => navigate(ctx.url("/analytics/hazards")),
                         },
@@ -286,7 +301,10 @@ export default function RegularMenuBar({
                                 msg: "Disaster events",
                             }),
                             icon: "pi pi-chart-bar",
-                            description: "Analyze data by disaster events",
+                            description: ctx.t({
+                                code: "nav.analysis.disaster_events_description",
+                                msg: "Analyze data by disaster events",
+                            }),
                             template: itemRenderer,
                             command: () => navigate(ctx.url("/analytics/disaster-events")),
                         },
@@ -304,7 +322,10 @@ export default function RegularMenuBar({
                         msg: "About the system",
                     }),
                     icon: "pi pi-info-circle",
-                    description: "System information",
+                    description: ctx.t({
+                        code: "nav.about_the_system_description",
+                        msg: "System information",
+                    }),
                     command: () => navigate(ctx.url("/about/about-the-system")),
                     template: itemRenderer,
                 },
@@ -341,7 +362,7 @@ export default function RegularMenuBar({
                 {
                     label: ctx.t({ code: "nav.faq", msg: "FAQ" }),
                     icon: "pi pi-question-circle",
-                    command: () => navigate(ctx.url("/faq")),
+                    command: () => navigate(ctx.url("/about/faq")),
                     template: itemRenderer,
                 },
             ],
@@ -358,7 +379,10 @@ export default function RegularMenuBar({
                                 msg: "System settings",
                             }),
                             icon: "pi pi-cog",
-                            description: "Configure system preferences",
+                            description: ctx.t({
+                                code: "nav.system_settings_description",
+                                msg: "Configure system preferences",
+                            }),
                             command: () => navigate(ctx.url("/settings/system")),
                             template: itemRenderer,
                         },
@@ -368,7 +392,10 @@ export default function RegularMenuBar({
                                 msg: "Access management",
                             }),
                             icon: "pi pi-users",
-                            description: "Manager user permissions",
+                            description: ctx.t({
+                                code: "nav.access_management_description",
+                                msg: "Manage user permissions",
+                            }),
                             command: () => navigate(ctx.url("/settings/access-mgmnt")),
                             template: itemRenderer,
                         },
@@ -378,7 +405,10 @@ export default function RegularMenuBar({
                                 msg: "Organization management",
                             }),
                             icon: "pi pi-building",
-                            description: "Manage organizations",
+                            description: ctx.t({
+                                code: "nav.organization_management_description",
+                                msg: "Manage organizations",
+                            }),
                             command: () => navigate(ctx.url("/settings/organizations")),
                             template: itemRenderer,
                         },
@@ -407,6 +437,16 @@ export default function RegularMenuBar({
                             label: ctx.t({ code: "nav.assets", msg: "Assets" }),
                             icon: "pi pi-box",
                             command: () => navigate(ctx.url("/settings/assets")),
+                            template: itemRenderer,
+                        },
+                        {
+                            label: ctx.t({ code: "nav.human_effects", msg: "Human effects" }),
+                            description: ctx.t({
+                                code: "nav.human_effects_description",
+                                msg: "Manage disaggregations",
+                            }),
+                            icon: "pi pi-user",
+                            command: () => navigate(ctx.url("/settings/human-effects-dsg")),
                             template: itemRenderer,
                         },
                     ],

@@ -3,8 +3,16 @@ import {
 	countryAccountsTable,
 	type InsertCountryAccounts,
 } from "~/drizzle/schema/countryAccountsTable";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { dr, Tx } from "~/db.server";
+
+const SAFE_PRIMARY_ADMIN_USER_COLUMNS = {
+	id: true,
+	email: true,
+	firstName: true,
+	lastName: true,
+	emailVerified: true,
+} as const;
 
 export const CountryAccountsRepository = {
 	async getById(id: string) {
@@ -24,7 +32,7 @@ export const CountryAccountsRepository = {
 					where: eq(userCountryAccountsTable.isPrimaryAdmin, true),
 					limit: 1,
 					with: {
-						user: true,
+						user: { columns: SAFE_PRIMARY_ADMIN_USER_COLUMNS },
 					},
 				},
 			},
@@ -51,7 +59,7 @@ export const CountryAccountsRepository = {
 					where: eq(userCountryAccountsTable.isPrimaryAdmin, true),
 					limit: 1,
 					with: {
-						user: true,
+						user: { columns: SAFE_PRIMARY_ADMIN_USER_COLUMNS },
 					},
 				},
 			},
@@ -97,7 +105,7 @@ export const CountryAccountsRepository = {
 					where: eq(userCountryAccountsTable.isPrimaryAdmin, true),
 					limit: 1,
 					with: {
-						user: true,
+						user: { columns: SAFE_PRIMARY_ADMIN_USER_COLUMNS },
 					},
 				},
 			},
@@ -143,7 +151,7 @@ export const CountryAccountsRepository = {
 		const db = tx || dr;
 		const result = await db
 			.update(countryAccountsTable)
-			.set({ status, updatedAt: new Date(), shortDescription })
+			.set({ status, updatedAt: sql`CURRENT_TIMESTAMP`, shortDescription })
 			.where(eq(countryAccountsTable.id, id))
 			.returning()
 			.execute();

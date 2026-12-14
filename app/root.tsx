@@ -8,6 +8,8 @@ import {
 	Outlet,
 	Scripts,
 	useLocation,
+	useMatches,
+	useNavigation,
 } from "react-router";
 
 import {
@@ -19,7 +21,8 @@ import {
 	getCountryAccountsIdFromSession,
 } from "~/utils/session";
 
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { I18nContext } from "react-i18next";
 
 import allStylesHref from "./styles/all.css?url";
 
@@ -39,11 +42,26 @@ import { Toast } from "primereact/toast";
 import RegularMenuBar from "./components/RegularMenuBar";
 import SuperAdminMenuBar from "./components/SuperAdminMenuBar";
 import InactivityWarning from "./components/InactivityWarning";
-import { isRouteErrorResponse, useRouteError, useRouteLoaderData } from "react-router";
+import {
+	isRouteErrorResponse,
+	useRouteError,
+	useRouteLoaderData,
+} from "react-router";
 import { Footer } from "./frontend/footer/footer";
 
 import { getUserRoleFromSession } from "~/utils/session";
 import { UserCountryAccountRepository } from "~/db/queries/userCountryAccountsRepository";
+import { requestContextMiddleware } from "~/middleware/requestContext.server";
+import { i18nextMiddleware } from "~/middleware/i18next.server";
+import {
+	isHtmlErrorDocument,
+	SandboxedHtmlError,
+} from "./components/SandboxedHtmlError";
+
+// Runs before any loader/action in the matched route tree, for every request
+// See openspec/changes/archive/2026-07-02-ca-request-context-middleware/design.md Decision 3.
+// i18nextMiddleware appended after requestContextMiddleware for future step-2 (user.preferredLocale) use; no current dependency.
+export const middleware = [requestContextMiddleware, i18nextMiddleware];
 
 export const links: LinksFunction = () => [
 	{ rel: "stylesheet", href: "/assets/css/style-dts.css?asof=20250630" },
@@ -64,7 +82,9 @@ export const loader = async (
 	);
 	const message = getFlashMessage(session);
 	const userForRoute = onAdminRoute ? undefined : user;
-	const superAdminSessionForRoute = onAdminRoute ? superAdminSession : undefined;
+	const superAdminSessionForRoute = onAdminRoute
+		? superAdminSession
+		: undefined;
 
 	const userRole = await getUserRoleFromSession(request);
 	const isCountryAccountSelected = onAdminRoute
@@ -76,7 +96,10 @@ export const loader = async (
 
 	let activeInstanceCount = 0;
 	if (userForRoute) {
-		activeInstanceCount = await UserCountryAccountRepository.countActiveByUserId(userForRoute.user.id);
+		activeInstanceCount =
+			await UserCountryAccountRepository.countActiveByUserId(
+				userForRoute.user.id,
+			);
 	}
 
 	// Admin routes only honor super admin sessions.
@@ -114,10 +137,10 @@ export const loader = async (
 	const userForFrontend = onAdminRoute
 		? isSuperAdmin
 			? {
-				role: "super_admin",
-				firstName: "Super",
-				lastName: "Admin",
-			}
+					role: "super_admin",
+					firstName: "Super",
+					lastName: "Admin",
+				}
 			: null
 		: await authLoaderGetOptionalUserForFrontend(routeArgs);
 
@@ -159,8 +182,24 @@ export const loader = async (
 export default function Screen() {
 	const loaderData = useLoaderData();
 	const location = useLocation();
+	const matches = useMatches();
+	const navigation = useNavigation();
+	const [routeProgressVisible, setRouteProgressVisible] = useState(false);
+	const [routeProgressStarted, setRouteProgressStarted] = useState(false);
 	let ctx = new ViewContext();
 	const onAdminRoute = location.pathname.startsWith(ctx.url("/admin/"));
+	const hideMainNavigation = matches.some((match) => {
+		const routeHandle = match.handle as
+			| { hideMainNavigation?: boolean; useDesignSystemCanvas?: boolean }
+			| undefined;
+		return routeHandle?.hideMainNavigation === true;
+	});
+	const useDesignSystemCanvas = matches.some((match) => {
+		const routeHandle = match.handle as
+			| { useDesignSystemCanvas?: boolean }
+			| undefined;
+		return routeHandle?.useDesignSystemCanvas === true;
+	});
 
 	const {
 		isLoggedIn,
@@ -175,11 +214,15 @@ export default function Screen() {
 		lang,
 		translations,
 		isCountryAccountSelected,
-		activeInstanceCount
+		activeInstanceCount,
 	} = loaderData;
 	const firstName = loaderData.common?.user?.firstName || "";
 	const lastName = loaderData.common?.user?.lastName || "";
 	const toast = useRef<Toast>(null);
+	// Read at render time, not in the loader — avoids a race with child-route loadNamespaces() loaders.
+	const i18nResourceBundle =
+		useContext(I18nContext)?.i18n.getDataByLanguage(loaderData.common.lang) ??
+		{};
 
 	useEffect(() => {
 		if (flashMessage) {
@@ -191,10 +234,33 @@ export default function Screen() {
 		}
 	}, [flashMessage]);
 
+	useEffect(() => {
+		if (navigation.state === "idle") {
+			if (!routeProgressStarted) {
+				return;
+			}
+
+			const hideTimer = window.setTimeout(() => {
+				setRouteProgressVisible(false);
+				setRouteProgressStarted(false);
+			}, 300);
+
+			return () => window.clearTimeout(hideTimer);
+		}
+
+		const showTimer = window.setTimeout(() => {
+			setRouteProgressStarted(true);
+			setRouteProgressVisible(true);
+		}, 150);
+
+		return () => window.clearTimeout(showTimer);
+	}, [navigation.state, routeProgressStarted]);
+
 	return (
 		<html
 			lang={loaderData.common.lang}
 			dir={loaderData.common.lang === "ar" ? "rtl" : "ltr"}
+			suppressHydrationWarning
 		>
 			<head>
 				<meta charSet="utf-8" />
@@ -207,60 +273,111 @@ export default function Screen() {
 						__html: createTranslationScript(lang, translations),
 					}}
 				/>
+				<script
+					type="application/json"
+					id="i18n-resource-bundle"
+					dangerouslySetInnerHTML={{
+						__html: JSON.stringify(i18nResourceBundle),
+					}}
+				/>
 			</head>
 			<body>
-				<Toast ref={toast} position={loaderData.common.lang === "ar" ? "top-left" : "top-right"} />
+				<style>
+					{`
+						@keyframes route-progress-bar {
+							0% {
+								transform: translateX(-90%);
+								opacity: 0.7;
+							}
+							50% {
+								transform: translateX(35%);
+								opacity: 1;
+							}
+							100% {
+								transform: translateX(120%);
+								opacity: 0.7;
+							}
+						}
+
+						@media (prefers-reduced-motion: reduce) {
+							.route-progress-bar {
+								animation: none !important;
+							}
+						}
+					`}
+				</style>
+				<Toast
+					ref={toast}
+					position={loaderData.common.lang === "ar" ? "top-left" : "top-right"}
+				/>
+				{routeProgressVisible ? (
+					<div className="fixed inset-x-0 top-0 z-[9999] h-1 w-full overflow-hidden bg-slate-200">
+						<div
+							className="route-progress-bar h-full w-1/3 rounded-r-full bg-[#004F91] shadow-[0_0_12px_rgba(0,79,145,0.6)]"
+							style={{
+								animation: "route-progress-bar 1.2s ease-in-out infinite",
+							}}
+						/>
+					</div>
+				) : null}
 				<PrimeReactProvider
 					value={{
 						ripple: true,
 					}}
 				>
 					<InactivityWarning ctx={ctx} loggedIn={isLoggedIn} />
-					<div className="min-h-screen flex flex-col  bg-gray-50">
-
+					<div className="min-h-screen flex flex-col bg-white">
 						{/* Header */}
-						<header className="w-full bg-white border-b border-gray-200">
-							<div className="mx-auto max-w-8xl px-4 md:px-6 lg:px-8 py-4">
-								{onAdminRoute ? (
-									<SuperAdminMenuBar
-										isLoggedIn={isLoggedIn}
-										siteName={confSiteName}
-										firstName={firstName}
-										lastName={lastName}
-									/>
-								) : (
-									<RegularMenuBar
-										isLoggedIn={isLoggedIn}
-										userRole={userRole}
-										isCountryAccountSelected={isCountryAccountSelected}
-										activeInstanceCount={activeInstanceCount}
-										siteName={confSiteName}
-										firstName={firstName}
-										lastName={lastName}
-									/>
-								)}
-							</div>
-						</header>
+						{!hideMainNavigation ? (
+							<header className="w-full bg-white border-b border-gray-200">
+								<div className="mx-auto max-w-8xl px-4 md:px-6 lg:px-8 py-4">
+									{onAdminRoute ? (
+										<SuperAdminMenuBar
+											isLoggedIn={isLoggedIn}
+											siteName={confSiteName}
+											firstName={firstName}
+											lastName={lastName}
+										/>
+									) : (
+										<RegularMenuBar
+											isLoggedIn={isLoggedIn}
+											userRole={userRole}
+											isCountryAccountSelected={isCountryAccountSelected}
+											activeInstanceCount={activeInstanceCount}
+											siteName={confSiteName}
+											firstName={firstName}
+											lastName={lastName}
+										/>
+									)}
+								</div>
+							</header>
+						) : null}
 
 						{/* Main Content */}
-						<main className="flex-1 w-full">
-							<div className="w-full py-8">
+						<main
+							className={
+								useDesignSystemCanvas
+									? "flex-1 w-full bg-bg text-body text-fg ds-scope"
+									: "flex-1 w-full"
+							}
+						>
+							<div className={useDesignSystemCanvas ? "w-full" : "w-full py-8"}>
 								<Outlet />
 							</div>
 						</main>
 
 						{/* Footer */}
-						<footer>
-							<Footer
-								ctx={ctx}
-								siteName={confSiteName}
-								urlPrivacyPolicy={confFooterURLPrivPolicy}
-								urlTermsConditions={confFooterURLTermsConds}
-							/>
-						</footer>
+						{!hideMainNavigation ? (
+							<footer>
+								<Footer
+									ctx={ctx}
+									siteName={confSiteName}
+									urlPrivacyPolicy={confFooterURLPrivPolicy}
+									urlTermsConditions={confFooterURLTermsConds}
+								/>
+							</footer>
+						) : null}
 					</div>
-
-
 				</PrimeReactProvider>
 				<Scripts />
 			</body>
@@ -279,10 +396,13 @@ export function ErrorBoundary() {
 
 	let title = "Unexpected Error";
 	let message = "Something went wrong. Please try again later.";
+	let htmlErrorDoc: string | null = null;
 
 	if (isRouteErrorResponse(error)) {
-		title = `${error.status} ${error.statusText}`;
-		if (isDev) {
+		title = `${error.status} ${error.statusText}`.trim();
+		if (isHtmlErrorDocument(error.data)) {
+			htmlErrorDoc = error.data;
+		} else if (isDev) {
 			message = String(error.data);
 		}
 	} else if (error instanceof Error) {
@@ -292,7 +412,7 @@ export function ErrorBoundary() {
 	}
 
 	return (
-		<html>
+		<html suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -303,27 +423,40 @@ export function ErrorBoundary() {
 			<body>
 				<div className="min-h-screen bg-gray-50 px-8 py-12">
 					<div className="w-full bg-white shadow-sm border border-gray-200 rounded-xl p-8">
-
 						<div className="flex items-start gap-4 mb-6">
 							<i className="pi pi-exclamation-triangle text-3xl text-red-500"></i>
 
-							<div>
+							<div className="min-w-0 flex-1">
 								<h1 className="text-2xl font-semibold text-gray-900">
 									{title}
 								</h1>
 
-								<p className="text-gray-600 mt-2">
-									{message}
-								</p>
+								{htmlErrorDoc ? (
+									<SandboxedHtmlError title={title} html={htmlErrorDoc} />
+								) : (
+									<p className="text-gray-600 mt-2">{message}</p>
+								)}
 							</div>
 						</div>
 
-						<a
-							href="/"
-							className="inline-block bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition"
-						>
-							Return to Home
-						</a>
+						<div className="flex flex-wrap items-center gap-3">
+							{htmlErrorDoc ? (
+								<button
+									type="button"
+									onClick={() => window.location.reload()}
+									className="inline-block bg-gray-700 text-white px-5 py-2 rounded-lg hover:bg-gray-800 transition cursor-pointer"
+								>
+									Try again
+								</button>
+							) : null}
+
+							<a
+								href="/"
+								className="inline-block bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition"
+							>
+								Return to Home
+							</a>
+						</div>
 
 						{/* Support Contact */}
 						{(supportUrl || supportEmail) && (
@@ -344,7 +477,6 @@ export function ErrorBoundary() {
 								{error.stack}
 							</pre>
 						)}
-
 					</div>
 				</div>
 

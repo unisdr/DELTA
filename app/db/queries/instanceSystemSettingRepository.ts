@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
 	SelectInstanceSystemSettings,
 	InsertInstanceSystemSettings,
@@ -41,13 +41,47 @@ export const InstanceSystemSettingRepository = {
 			>
 		>,
 		tx?: Tx,
+		countryAccountsId?: string,
+	): Promise<SelectInstanceSystemSettings | null> => {
+		const whereClause = countryAccountsId
+			? and(
+					eq(instanceSystemSettingsTable.id, id),
+					eq(
+						instanceSystemSettingsTable.countryAccountsId,
+						countryAccountsId,
+					),
+				)
+			: eq(instanceSystemSettingsTable.id, id);
+
+		return (tx ?? dr)
+			.update(instanceSystemSettingsTable)
+			.set({
+				...data,
+			})
+			.where(whereClause)
+			.returning()
+			.execute()
+			.then((result) => result[0] || null);
+	},
+
+	updateByCountryAccountId: async (
+		countryAccountId: string,
+		data: Partial<
+			Omit<
+				InsertInstanceSystemSettings,
+				"id" | "countryAccountsId" | "dtsInstanceCtryIso3" | "countryName"
+			>
+		>,
+		tx?: Tx,
 	): Promise<SelectInstanceSystemSettings | null> => {
 		return (tx ?? dr)
 			.update(instanceSystemSettingsTable)
 			.set({
 				...data,
 			})
-			.where(eq(instanceSystemSettingsTable.id, id))
+			.where(
+				eq(instanceSystemSettingsTable.countryAccountsId, countryAccountId),
+			)
 			.returning()
 			.execute()
 			.then((result) => result[0] || null);

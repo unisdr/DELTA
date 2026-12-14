@@ -25,9 +25,13 @@ import { eq } from "drizzle-orm";
 import { BackendContext } from "~/backend.server/context";
 import { getUsedBuiltinColumns } from "~/backend.server/models/human_effects";
 import Messages from "~/components/Messages";
+import { useEffect, useRef } from "react";
+import { Toast } from "primereact/toast";
 
-async function getConfig() {
-	let row = await dr.query.humanDsgConfigTable.findFirst();
+async function getConfig(countryAccountsId: string) {
+	let row = await dr.query.humanDsgConfigTable.findFirst({
+		where: eq(humanDsgConfigTable.countryAccountsId, countryAccountsId),
+	});
 	return new Set(row?.hidden?.cols || []);
 }
 
@@ -38,7 +42,7 @@ export const loader = authLoaderWithPerm(
 		const countryAccountsId = await getCountryAccountsIdFromSession(
 			args.request,
 		);
-		const config = await getConfig();
+		const config = await getConfig(countryAccountsId);
 		const usedColumns = await getUsedBuiltinColumns(dr, countryAccountsId);
 		return {
 			defs: sharedDefsAll(ctx),
@@ -77,7 +81,9 @@ export const action = authActionWithPerm(
 		}
 
 		await dr.transaction(async (tx) => {
-			const row = await tx.query.humanDsgConfigTable.findFirst();
+			const row = await tx.query.humanDsgConfigTable.findFirst({
+				where: eq(humanDsgConfigTable.countryAccountsId, countryAccountsId),
+			});
 			if (!row) {
 				await tx.insert(humanDsgConfigTable).values({
 					hidden: res,
@@ -99,6 +105,27 @@ export default function Screen() {
 	const actionData = useActionData<typeof action>();
 	const ctx = new ViewContext();
 	const humanEffectsLang = "default";
+	const toast = useRef<Toast>(null);
+
+	useEffect(() => {
+			if (actionData)
+				if (!actionData.ok) {
+					toast.current?.show({
+						severity: "error",
+						detail: actionData.error || "Server error",
+						life: 5000,
+					});
+				} else {
+					toast.current?.show({
+						severity: "info",
+						detail: ctx.t({
+							code: "human_effects.changes_saved",
+							msg: "Your changes have been saved",
+						}),
+						life: 5000,
+					});
+				}
+		}, [actionData]);
 
 	return (
 		<MainContainer
@@ -107,7 +134,11 @@ export default function Screen() {
 				msg: "Human effects: Configure built-in disaggregations",
 			})}
 		>
-			<LangLink lang={ctx.lang} to="/settings/human-effects-dsg/custom">
+			<LangLink
+				lang={ctx.lang}
+				to="/settings/human-effects-dsg/custom"
+				className="mg-button mg-button-outline inline-flex items-center mb-4"
+			>
 				{ctx.t({
 					code: "human_effects.configure_custom_disaggregations",
 					msg: "Configure custom disaggregations",
@@ -122,7 +153,8 @@ export default function Screen() {
 					messages={[actionData.error || "Server error"]}
 				/>
 			)}
-			<Form method="post">
+			<Toast ref={toast} position="top-center" />
+			<Form method="post" className="dts-form dts-page-section">
 				<h3>
 					{ctx.t({
 						code: "human_effects.disaggregation_columns",

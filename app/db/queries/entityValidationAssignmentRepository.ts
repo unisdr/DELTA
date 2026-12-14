@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { dr, Tx } from "~/db.server";
 import {
 	entityValidationAssignmentTable,
@@ -17,12 +17,19 @@ export const EntityValidationAssignmentRepository = {
 		entityType: string,
 		tx?: Tx,
 	) => {
+		const entityTypes =
+			entityType === "disaster_records"
+				? ["disaster_records", "disaster_record"]
+				: [entityType];
+
+		const entityTypeAsText = sql`${entityValidationAssignmentTable.entityType}::text`;
+
 		return (tx ?? dr)
 			.delete(entityValidationAssignmentTable)
 			.where(
 				and(
 					inArray(entityValidationAssignmentTable.entityId, entityId),
-					eq(entityValidationAssignmentTable.entityType, entityType),
+					inArray(entityTypeAsText, entityTypes),
 				),
 			);
 	},

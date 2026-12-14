@@ -11,6 +11,7 @@ After English strings have changed or been added in code:
 
   ```
   git checkout weblate
+  git pull
   git merge origin/dev
   git push
   ```
@@ -57,6 +58,7 @@ Merge them into `dev`:
 
 ```bash
 git checkout dev
+git pull
 git merge origin/weblate
 git push
 ```

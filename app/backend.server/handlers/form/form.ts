@@ -286,7 +286,16 @@ export async function formSave<T>(
 			}
 		});
 	} catch (error) {
-		throw error;
+		const message =
+			error instanceof Error && error.message
+				? error.message
+				: "An unexpected error occurred while saving this record.";
+		return {
+			common: await getCommonData(args.actionArgs),
+			ok: false,
+			data: validateRes.data,
+			errors: { form: [message] },
+		} as FormResponse2<T>;
 	}
 
 	let res = res0!;
@@ -614,7 +623,11 @@ interface CreateActionArgsWithCountryAccountsId<T> {
 	redirectTo: (id: string) => string;
 	tableName: string;
 	action?: (isCreate: boolean) => string;
-	postProcess?: (id: string, data: T) => Promise<void>;
+	postProcess?: (
+		id: string,
+		data: T,
+		countryAccountsId: string,
+	) => Promise<void>;
 }
 export function createActionWithCountryAccountsId<T>(
 	args: CreateActionArgsWithCountryAccountsId<T>,
@@ -675,7 +688,9 @@ export function createActionWithCountryAccountsId<T>(
 				}
 			},
 			redirectTo: args.redirectTo,
-			postProcess: args.postProcess,
+			postProcess: args.postProcess
+				? (id, data) => args.postProcess!(id, data, countryAccountsId)
+				: undefined,
 		});
 	});
 }

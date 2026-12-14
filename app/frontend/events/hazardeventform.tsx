@@ -8,39 +8,33 @@ import {
 	FieldErrors,
 	UserFormProps,
 	FormInputDef,
-	FieldsView,
 	FormView,
 } from "~/frontend/form";
 import { ViewComponentMainDataCollection } from "~/frontend/components/data-collection/View";
 
-import { formatDate } from "~/utils/date";
-
 import { useEffect, useRef, useState } from "react";
 import { approvalStatusField2 } from "~/frontend/approval";
 
-import AuditLogHistory from "~/components/AuditLogHistory";
 import { HazardPicker, Hip } from "~/frontend/hip/hazardpicker";
-import { HipHazardInfo } from "~/frontend/hip/hip";
 
 import { SpatialFootprintFormView } from "~/frontend/spatialFootprintFormView";
-import { SpatialFootprintView } from "~/frontend/spatialFootprintView";
 import { AttachmentsFormView } from "~/frontend/attachmentsFormView";
-import { AttachmentsView } from "~/frontend/attachmentsView";
 import { TEMP_UPLOAD_PATH } from "~/utils/paths";
 
 import { ViewContext } from "~/frontend/context";
 
 import { LangLink } from "~/utils/link";
+import { urlLang } from "~/utils/url";
 import { DContext } from "~/utils/dcontext";
 import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
-import { canAddNewRecord } from "../user/roles";
 
 import {
 	SaveSubmitDialog,
 	SaveAction,
 	UserValidator,
 } from "~/frontend/components/approval-workflow/SaveSubmitDialog";
+import HazardousEventReviewStep from "~/frontend/events/HazardousEventReviewStep";
 
 export const route = "/hazardous-event";
 
@@ -251,16 +245,31 @@ interface HazardousEventFormProps extends UserFormProps<HazardousEventFields> {
 export function hazardousEventLabel(args: {
 	id?: string;
 	description?: string;
-	hazard?: { name: string };
+	hazard?: { name: string; code?: string };
+	clusterName?: string;
+	typeName?: string;
+	hipHazard?: { name?: string; code?: string } | null;
+	hipCluster?: { name?: string } | null;
+	hipType?: { name?: string } | null;
 }): string {
 	let parts: string[] = [];
-	if (args.hazard && args.hazard.name) {
-		parts.push(args.hazard.name.slice(0, 50));
+	const hazardName = args.hazard?.name ?? args.hipHazard?.name;
+	const hazardCode = args.hazard?.code ?? args.hipHazard?.code;
+	const clusterName = args.clusterName ?? args.hipCluster?.name;
+	const typeName = args.typeName ?? args.hipType?.name;
+	if (hazardName) {
+		parts.push(hazardName.slice(0, 50));
 	}
 	if (args.description) {
 		parts.push(args.description.slice(0, 50));
 	}
-	if (args.id) {
+	if (hazardCode) {
+		parts.push(hazardCode.slice(0, 50));
+	} else if (clusterName) {
+		parts.push(clusterName.slice(0, 50));
+	} else if (typeName) {
+		parts.push(typeName.slice(0, 50));
+	} else if (args.id) {
 		parts.push(args.id.slice(0, 5));
 	}
 	return parts.join(" ");
@@ -271,7 +280,9 @@ export function hazardousEventLink(
 	args: {
 		id: string;
 		description: string;
-		hazard?: { name: string };
+		hazard?: { name: string; code?: string };
+		clusterName?: string;
+		typeName?: string;
 	},
 ) {
 	return (
@@ -304,6 +315,9 @@ export function HazardousEventForm(props: HazardousEventFormProps) {
 			id: user.id,
 			email: user.email,
 		})) || [];
+	const openHazardousEventPicker = () => {
+		window.open(urlLang(ctx.lang, "/hazardous-event/picker"), "_blank");
+	};
 	// console.log(
 	// 	selectedCities.map((c) => c.name).join(", ")
 	// );
@@ -328,9 +342,10 @@ export function HazardousEventForm(props: HazardousEventFormProps) {
 		let frmElement = null;
 		if (props.id) {
 			frmElement = document.getElementById(props.id) as HTMLFormElement | null;
-		}
-		else {
-			frmElement = document.getElementById("form-new") as HTMLFormElement | null;
+		} else {
+			frmElement = document.getElementById(
+				"form-new",
+			) as HTMLFormElement | null;
 		}
 
 		if (frmElement) {
@@ -446,9 +461,10 @@ export function HazardousEventForm(props: HazardousEventFormProps) {
 		let frmElement = null;
 		if (props.id) {
 			frmElement = document.getElementById(props.id) as HTMLFormElement | null;
-		}
-		else {
-			frmElement = document.getElementById("form-new") as HTMLFormElement | null;
+		} else {
+			frmElement = document.getElementById(
+				"form-new",
+			) as HTMLFormElement | null;
 		}
 
 		if (frmElement) {
@@ -570,19 +586,17 @@ export function HazardousEventForm(props: HazardousEventFormProps) {
 							})}
 						>
 							{selected ? hazardousEventLink(ctx, selected) : "-"}&nbsp;
-							<LangLink
-								lang={ctx.lang}
-								target="_blank"
-								rel="opener"
-								to={"/hazardous-event/picker"}
-								className="mx-2"
+							<button
+								type="button"
+								className="mg-button mg-button-outline mx-2"
+								onClick={openHazardousEventPicker}
 							>
 								{ctx.t({
 									code: "common.change",
 									desc: "Label for change action link or button",
 									msg: "Change",
 								})}
-							</LangLink>
+							</button>
 							<button
 								className="mg-button mg-button-outline"
 								onClick={(e: any) => {
@@ -632,7 +646,7 @@ export function HazardousEventForm(props: HazardousEventFormProps) {
 								divisions={divisionGeoJSON}
 								ctryIso3={ctryIso3 || ""}
 								treeData={treeData ?? []}
-								initialData={fields?.spatialFootprint}
+								initialData={((fields as any)?.spatialFootprint as any[]) || []}
 							/>
 						</Field>
 					),
@@ -665,158 +679,43 @@ interface HazardousEventViewProps {
 export function HazardousEventView(props: HazardousEventViewProps) {
 	const ctx = props.ctx;
 	const item = props.item;
-	const parent = props.item.parent;
-	const children = props.item.children;
 	const auditLogs = props.auditLogs;
-
-	let recordTitle: string = "";
-	if (item.hipHazard) {
-		recordTitle += item.hipHazard.name;
-	} else if (item.hipCluster) {
-		recordTitle += item.hipCluster.name;
-	} else if (item.hipType) {
-		recordTitle += item.hipType.name;
-	}
-
-	let recordDate: string = item.startDate;
-	if (item.endDate && item.endDate !== item.startDate) {
-		recordDate += item.endDate ? ` to ${item.endDate}` : "";
-	}
-
-	let recordRecipient: string = "";
-	if (item.userSubmittedBy) {
-		recordRecipient += item.userSubmittedBy.firstName;
-		recordRecipient += " " + item.userSubmittedBy.lastName;
-		recordRecipient += " (" + item.userSubmittedBy.email + ")";
-	}
 
 	return (
 		<ViewComponentMainDataCollection
-			recordDate={recordDate}
-			recordTitle={recordTitle}
-			recordRecipient={recordRecipient}
 			approvalStatus={item.approvalStatus}
 			ctx={props.ctx}
 			isPublic={props.isPublic}
 			path={route}
 			id={item.id}
 			returnAssigneeOptions={(item as any).returnAssignees}
+			hideTopSummary={true}
+			hideEditButton={true}
+			extraInfo={
+				<div className="mb-4">
+					<Button
+						type="button"
+						outlined
+						icon="pi pi-arrow-left"
+						iconPos="left"
+						label={ctx.t({
+							code: "hazardous_events.back_to_list",
+							msg: "Back to Hazardous events",
+						})}
+						className="p-button-sm"
+						onClick={() => {
+							document.location.href = ctx.url(route);
+						}}
+					/>
+				</div>
+			}
 			title={ctx.t({
 				code: "hazardous_events",
 				desc: "Label used in multiple places to refer to this type of records",
 				msg: "Hazardous events",
 			})}
-			extraActions={
-				<>
-					<p>
-						<LangLink
-							visible={canAddNewRecord(ctx.user?.role ?? null)}
-							lang={ctx.lang}
-							to={`${route}/new?parent=${item.id}`}
-						>
-							{ctx.t({
-								code: "hazardous_event.add_cause",
-								desc: "Label for adding a hazardous event caused by another event",
-								msg: "Add hazardous event caused by this event",
-							})}
-						</LangLink>
-					</p>
-				</>
-			}
-			extraInfo={
-				<>
-					{parent ? (
-						<p>
-							{ctx.t({
-								code: "hazardous_event.caused_by",
-								desc: "Label for the 'Caused by' relationship",
-								msg: "Caused by",
-							})}
-							:&nbsp;{hazardousEventLink(ctx, parent)}
-						</p>
-					) : null}
-
-					{children && children.length && (
-						<>
-							<p>
-								{ctx.t({
-									code: "hazardous_event.causing",
-									desc: "Label for the list of events caused by this event",
-									msg: "Causing",
-								})}
-								:
-							</p>
-							{children.map((child) => {
-								return <p key={child.id}>{hazardousEventLink(ctx, child)}</p>;
-							})}
-						</>
-					)}
-				</>
-			}
 		>
-			<FieldsView
-				def={fieldsDefView(ctx)}
-				fields={item}
-				elementsAfter={{}}
-				override={{
-					hipHazard: <HipHazardInfo ctx={ctx} key="hazard" model={item} />,
-					createdAt: (
-						<p key="createdAt">
-							{ctx.t({
-								code: "record.created_at",
-								desc: "Label for creation timestamp",
-								msg: "Created at",
-							})}
-							: {formatDate(item.createdAt)}
-						</p>
-					),
-					updatedAt: (
-						<p key="updatedAt">
-							{ctx.t({
-								code: "record.updated_at",
-								desc: "Label for last updated timestamp",
-								msg: "Updated at",
-							})}
-							: {formatDate(item.updatedAt)}
-						</p>
-					),
-					spatialFootprint: (
-						<SpatialFootprintView
-							ctx={ctx}
-							initialData={(item?.spatialFootprint as any[]) || []}
-							mapViewerOption={0}
-							mapViewerDataSources={[]}
-						/>
-					),
-					attachments: (
-						<AttachmentsView
-							ctx={ctx}
-							id={item.id}
-							initialData={(item?.attachments as any[]) || []}
-							file_viewer_url="/hazardous-event/file-viewer"
-							countryAccountsId={(() => {
-								// Use a type guard to ensure we return string or undefined
-								const id = props.countryAccountsId || item.countryAccountsId;
-								return typeof id === "string" ? id : undefined;
-							})()}
-						/>
-					),
-				}}
-			/>
-			{/* Add Audit log history at the end */}
-			<br />
-			{auditLogs && auditLogs.length > 0 && (
-				<>
-					<h3>
-						{ctx.t({
-							code: "audit_log.history_title",
-							desc: "Title for the audit log history section",
-							msg: "Audit log history",
-						})}
-					</h3>
-					<AuditLogHistory ctx={ctx} auditLogs={auditLogs} />
-				</>
-			)}
+			<HazardousEventReviewStep ctx={ctx} item={item} auditLogs={auditLogs} />
 		</ViewComponentMainDataCollection>
 	);
 }

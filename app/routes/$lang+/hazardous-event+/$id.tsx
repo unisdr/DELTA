@@ -65,17 +65,31 @@ export const loader = async (
 				}))
 			: [];
 
+	const isPublicAccess = !userSession;
+	const visibleParent =
+		isPublicAccess && result.item.parent?.approvalStatus !== "published"
+			? null
+			: result.item.parent;
+	const visibleChildren =
+		isPublicAccess && Array.isArray(result.item.children)
+			? result.item.children.filter(
+					(child: any) => child?.approvalStatus === "published",
+				)
+			: result.item.children;
+
 	return {
 		...result,
 		item: {
 			...result.item,
+			parent: visibleParent,
+			children: visibleChildren,
 			returnAssignees,
 		},
 	};
 };
 
 export const action = authActionWithPerm("EditData", async (actionArgs) => {
-	const { request } = actionArgs;
+	const { request, params } = actionArgs;
 
 	const countryAccountsId = await getCountryAccountsIdFromSession(request);
 	const userSession = authActionGetAuth(actionArgs);
@@ -86,6 +100,7 @@ export const action = authActionWithPerm("EditData", async (actionArgs) => {
 		ctx,
 		request,
 		formData,
+		routeRecordId: params.id,
 		countryAccountsId,
 		userId: userSession.user.id,
 		recordType: "hazardous_event"

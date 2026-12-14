@@ -65,16 +65,18 @@ function createHarness() {
 	const workflowLookup = new GetWorkflowInstanceByEntityUseCase(
 		workflowRepository,
 	);
+	const transactionRunner = new DrizzleTransactionRunner(dr);
+	const auditLogPort = new DrizzleAuditLogAdapter(dr);
 	const useCase = new RecordSpatialObservationUseCase(
 		hazardousEventRepository,
 		new DrizzleDivisionRepository(dr),
 		workflowLookup,
+		transactionRunner,
+		auditLogPort,
 	);
 	const taxonomyRepository = new DrizzleHazardTaxonomyRepository(dr);
 	const causalChainRepository = new DrizzleCausalChainRepository(dr);
-	const transactionRunner = new DrizzleTransactionRunner(dr);
 	const hipCrosswalkPort = new DrizzleHipCrosswalkAdapter(dr);
-	const auditLogPort = new DrizzleAuditLogAdapter(dr);
 	// Never reached: no command here carries attachments.
 	const attachmentStoragePort = { promote: vi.fn(), delete: vi.fn() };
 	const createUseCase = new CreateHazardousEventUseCase(
@@ -286,12 +288,13 @@ describe("RecordSpatialObservationUseCase workflow edit lock (6n)", () => {
 
 	it("saves as reading-then-transition when the transition lands after the status read", async () => {
 		const id = await seedEvent("DRAFT");
-		const save = harness.hazardousEventRepository.saveSpatialObservation.bind(
-			harness.hazardousEventRepository,
-		);
+		const findExisting =
+			harness.hazardousEventRepository.findSpatialObservationByTime.bind(
+				harness.hazardousEventRepository,
+			);
 		vi.spyOn(
 			harness.hazardousEventRepository,
-			"saveSpatialObservation",
+			"findSpatialObservationByTime",
 		).mockImplementation(async (...args) => {
 			const draft = (await harness.workflowRepository.findByEntity(
 				id,
@@ -301,7 +304,7 @@ describe("RecordSpatialObservationUseCase workflow edit lock (6n)", () => {
 				draft.submit({ userId, now: new Date() }),
 				draft.updatedAt,
 			);
-			return save(...args);
+			return findExisting(...args);
 		});
 
 		await record(id);
@@ -471,6 +474,39 @@ describe("RecordSpatialObservationUseCase workflow edit lock (6n)", () => {
 			await expect(record(id, undefined, otherTenantId)).rejects.toBeInstanceOf(
 				NotFoundError,
 			);
+		});
+	});
+
+	describe("atomic standalone write + audit (#889)", () => {
+		it("rolls back the spatial observation when auditLogPort.record fails on a standalone call", async () => {
+			const id = await seedEvent("DRAFT");
+			const failingAudit = {
+				record: vi.fn(async () => {
+					throw new Error("audit insert failed");
+				}),
+			};
+			const workflowRepository = new DrizzleWorkflowRepository(dr);
+			const useCase = new RecordSpatialObservationUseCase(
+				new DrizzleHazardousEventRepository(dr),
+				new DrizzleDivisionRepository(dr),
+				new GetWorkflowInstanceByEntityUseCase(workflowRepository),
+				new DrizzleTransactionRunner(dr),
+				failingAudit,
+			);
+
+			await expect(
+				useCase.execute({
+					tenantId,
+					hazardousEventId: id,
+					observationTime: at,
+					geometries: [POINT],
+					divisionIds: [],
+					actingUserId: userId,
+					auditAction: "API: Record spatial observation",
+				}),
+			).rejects.toThrow("audit insert failed");
+
+			expect(await observationsOf(id)).toHaveLength(0);
 		});
 	});
 });

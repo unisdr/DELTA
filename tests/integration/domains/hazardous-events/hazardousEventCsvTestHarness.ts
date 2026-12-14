@@ -211,18 +211,19 @@ export function buildCsvHarness(
 	const causalChainRepository = new DrizzleCausalChainRepository(dr);
 	const taxonomyRepository = new DrizzleHazardTaxonomyRepository(dr);
 	const divisionRepository = new DrizzleDivisionRepository(dr);
-	const recordSpatialObservationUseCase = new RecordSpatialObservationUseCase(
-		hazardousEventRepository,
-		divisionRepository,
-		new GetWorkflowInstanceByEntityUseCase(workflowRepository),
-	);
-	const specificHazardTaxonomyRepository =
-		new DrizzleSpecificHazardTaxonomyRepository(dr);
 	const storageEvents: StorageEvent[] = [];
 	const transactionRunner = new CommitRecordingRunner(
 		new DrizzleTransactionRunner(dr),
 		storageEvents,
 	);
+	const recordSpatialObservationUseCase = new RecordSpatialObservationUseCase(
+		hazardousEventRepository,
+		divisionRepository,
+		new GetWorkflowInstanceByEntityUseCase(workflowRepository),
+		transactionRunner,
+	);
+	const specificHazardTaxonomyRepository =
+		new DrizzleSpecificHazardTaxonomyRepository(dr);
 	const hipCrosswalkPort = new DrizzleHipCrosswalkAdapter(dr);
 	const auditLogPort = new DrizzleAuditLogAdapter(dr);
 	const attachmentStoragePort = new RecordingStoragePort(

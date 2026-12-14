@@ -167,10 +167,14 @@ function createHarness(workflow: WorkflowInstance | Error | null = null) {
 			},
 		),
 	};
+	const logger = { warn: vi.fn() };
 	const storageService = { deleteAttachmentFile: vi.fn(async () => {}) };
-	const auditLogPort = { record: vi.fn(async (_entry: AuditLogEntry) => {}) };
+	const auditLogPort = {
+		record: vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {}),
+	};
 	const workflowLookup = new FakeWorkflowLookup(workflow);
 	const useCase = new DeleteHazardousEventAttachmentUseCase(
+		logger,
 		{ findById, touchUpdatedAt },
 		attachmentRepository,
 		workflowLookup,
@@ -182,6 +186,7 @@ function createHarness(workflow: WorkflowInstance | Error | null = null) {
 		callOrder,
 		fakeTx,
 		getCommittedBumpCount: () => committedBumpCount,
+		logger,
 		rows,
 		findById,
 		touchUpdatedAt,
@@ -271,6 +276,7 @@ describe("DeleteHazardousEventAttachmentUseCase: workflow edit lock (6n D20)", (
 						newValues: null,
 						countryAccountsId: "tenant-1",
 					},
+					harness.fakeTx,
 				],
 			]);
 		},
@@ -523,5 +529,64 @@ describe("DeleteHazardousEventAttachmentUseCase: optimistic-lock transaction (#8
 		expect(harness.attachmentRepository.delete).not.toHaveBeenCalled();
 		expect(harness.storageService.deleteAttachmentFile).not.toHaveBeenCalled();
 		expect(harness.getCommittedBumpCount()).toBe(0);
+	});
+});
+
+describe("DeleteHazardousEventAttachmentUseCase: atomic audit & post-commit file cleanup (#889)", () => {
+	it("records audit log inside the same transaction and deletes the stored file only after commit", async () => {
+		const harness = createHarness(makeWorkflowIn("DRAFT"));
+		const events: string[] = [];
+		harness.auditLogPort.record.mockImplementationOnce(async (_entry, tx) => {
+			events.push(tx === harness.fakeTx ? "audit-in-tx" : "audit-no-tx");
+		});
+		harness.storageService.deleteAttachmentFile.mockImplementationOnce(
+			async () => {
+				events.push(
+					harness.getCommittedBumpCount() === 1
+						? "delete-file-after-commit"
+						: "delete-file-before-commit",
+				);
+			},
+		);
+
+		await harness.useCase.execute(command);
+
+		expect(events).toEqual(["audit-in-tx", "delete-file-after-commit"]);
+		expect(harness.logger.warn).not.toHaveBeenCalled();
+	});
+
+	it("rolls back the transaction and skips file deletion when auditLogPort.record fails", async () => {
+		const harness = createHarness(makeWorkflowIn("DRAFT"));
+		const auditErr = new Error("audit write failed");
+		harness.auditLogPort.record.mockRejectedValueOnce(auditErr);
+
+		const error = await captureRejection(harness.useCase.execute(command));
+
+		expect(error).toBe(auditErr);
+		expect(harness.getCommittedBumpCount()).toBe(0);
+		expect(harness.storageService.deleteAttachmentFile).not.toHaveBeenCalled();
+	});
+
+	it("logs one structured warn and resolves when post-commit file deletion fails", async () => {
+		const harness = createHarness(makeWorkflowIn("DRAFT"));
+		const cleanupErr = new Error("unlink EPERM");
+		harness.storageService.deleteAttachmentFile.mockRejectedValueOnce(
+			cleanupErr,
+		);
+
+		await expect(harness.useCase.execute(command)).resolves.toBeUndefined();
+
+		expect(harness.getCommittedBumpCount()).toBe(1);
+		expect(harness.logger.warn.mock.calls).toEqual([
+			[
+				{
+					msg: "hazardous_event_attachment.cleanup_failed",
+					tenantId: "tenant-1",
+					hazardousEventId: "he-1",
+					fileKey: "stored-key",
+					err: cleanupErr,
+				},
+			],
+		]);
 	});
 });

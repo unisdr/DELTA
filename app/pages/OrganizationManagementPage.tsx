@@ -79,8 +79,12 @@ export default function OrganizationManagementPage() {
 	}, []);
 
 	const addToast = (message: string, tone: "success" | "error") => {
+		for (const timer of toastTimersRef.current.values()) {
+			clearTimeout(timer);
+		}
+		toastTimersRef.current.clear();
 		const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-		setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
+		setToasts([{ id, message, tone }]);
 		if (tone === "success") {
 			const timer = setTimeout(() => {
 				toastTimersRef.current.delete(id);

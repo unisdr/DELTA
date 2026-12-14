@@ -24,7 +24,7 @@ afterEach(() => {
 	cleanup();
 });
 
-describe("DELTA Design System v0.7.2 UI primitives", () => {
+describe("DELTA Design System UI primitives", () => {
 	it("renders Button variants, loading state, and invokes onPress", async () => {
 		const user = userEvent.setup();
 		const onPress = vi.fn();
@@ -86,6 +86,54 @@ describe("DELTA Design System v0.7.2 UI primitives", () => {
 		onOpenChange.mockClear();
 		await user.click(screen.getByRole("button", { name: "Close" }));
 		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	it("ModalDialog caps height to viewport and scrolls only the body while header and footer stay pinned", () => {
+		const { rerender } = render(
+			<ModalDialog
+				isOpen={true}
+				onOpenChange={vi.fn()}
+				title="Scrollable modal"
+				footer={<Button variant="primary">Save</Button>}
+			>
+				<p>Long body content</p>
+			</ModalDialog>,
+		);
+
+		const dialog = screen.getByRole("dialog", { name: "Scrollable modal" });
+		const modalPanel = dialog.parentElement;
+		expect(modalPanel).toBeTruthy();
+		expect(modalPanel?.className).toContain("max-h-[calc(100dvh-32px)]");
+		expect(modalPanel?.className).not.toContain("max-h-[90vh]");
+
+		expect(dialog.className).toContain("min-h-0");
+		expect(dialog.className).toContain("flex-1");
+		expect(dialog.className).toContain("flex-col");
+		expect(dialog.className).not.toContain("overflow-y-auto");
+
+		const header = screen.getByText("Scrollable modal").parentElement;
+		expect(header?.className).toContain("shrink-0");
+
+		const body = screen.getByText("Long body content").parentElement;
+		expect(body?.className).toContain("min-h-0");
+		expect(body?.className).toContain("flex-1");
+		expect(body?.className).toContain("overflow-y-auto");
+
+		const footer = screen.getByRole("button", { name: "Save" }).parentElement;
+		expect(footer?.className).toContain("shrink-0");
+
+		rerender(
+			<ModalDialog isOpen={true} onOpenChange={vi.fn()} title="No footer modal">
+				<p>Body without footer</p>
+			</ModalDialog>,
+		);
+
+		expect(
+			screen.getByText("No footer modal").parentElement?.className,
+		).toContain("shrink-0");
+		expect(
+			screen.getByText("Body without footer").parentElement?.className,
+		).toContain("overflow-y-auto");
 	});
 
 	it("TextField renders required marker, inline error, and triggers onChange", async () => {
@@ -255,5 +303,23 @@ describe("DELTA Design System v0.7.2 UI primitives", () => {
 			}),
 		);
 		expect(onDismiss).toHaveBeenCalledWith("t1");
+	});
+
+	it("ToastRegion renders only the most recent toast and renders nothing when empty", () => {
+		const { container, rerender } = render(
+			<ToastRegion
+				toasts={[
+					{ id: "t1", message: "First toast", tone: "success" },
+					{ id: "t2", message: "Second toast", tone: "error" },
+				]}
+				onDismiss={vi.fn()}
+			/>,
+		);
+
+		expect(screen.queryByText("First toast")).toBeNull();
+		expect(screen.getByText("Second toast")).toBeTruthy();
+
+		rerender(<ToastRegion toasts={[]} onDismiss={vi.fn()} />);
+		expect(container.firstChild).toBeNull();
 	});
 });

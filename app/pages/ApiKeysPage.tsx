@@ -28,9 +28,7 @@ import { ViewContext } from "~/frontend/context";
 import type { loader } from "~/routes/$lang+/settings+/api-key+/_layout";
 
 type PendingAction =
-	| { type: "create" }
-	| { type: "rename" }
-	| { type: "delete"; name: string };
+	{ type: "create" } | { type: "rename" } | { type: "delete"; name: string };
 
 interface CreatedKeyReveal {
 	id: string;
@@ -109,8 +107,12 @@ export default function ApiKeysPage() {
 	}, []);
 
 	const addToast = (message: string, tone: "success" | "error") => {
+		for (const timer of toastTimersRef.current.values()) {
+			clearTimeout(timer);
+		}
+		toastTimersRef.current.clear();
 		const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-		setToasts((prev) => [...prev.slice(-2), { id, message, tone }]);
+		setToasts([{ id, message, tone }]);
 		if (tone === "success") {
 			const timer = setTimeout(() => {
 				toastTimersRef.current.delete(id);

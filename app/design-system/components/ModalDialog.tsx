@@ -37,17 +37,17 @@ export function ModalDialog({
 				isDismissable={false}
 				isKeyboardDismissDisabled={false}
 				className={[
-					"w-full rounded-xl border border-border bg-surface shadow-lg outline-none max-h-[90vh] flex flex-col",
+					"w-full rounded-xl border border-border bg-surface shadow-lg outline-none max-h-[calc(100dvh-32px)] flex flex-col",
 					size === "lg" ? "max-w-[640px]" : "max-w-[480px]",
 				].join(" ")}
 			>
 				<Dialog
 					role={role}
-					className="flex flex-col outline-none overflow-y-auto"
+					className="flex min-h-0 flex-1 flex-col outline-none"
 				>
 					{({ close }) => (
 						<>
-							<div className="flex items-start justify-between gap-4 p-6">
+							<div className="flex shrink-0 items-start justify-between gap-4 p-6">
 								<Heading
 									slot="title"
 									className="text-section font-medium leading-[var(--lh-tight)] text-fg"
@@ -58,11 +58,11 @@ export function ModalDialog({
 									<X className="h-4 w-4" aria-hidden="true" />
 								</Button>
 							</div>
-							<div className="flex flex-col gap-6 px-6 pb-6 text-body text-fg-2">
+							<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6 text-body text-fg-2">
 								{children}
 							</div>
 							{footer ? (
-								<div className="flex items-center justify-end gap-2 border-t border-border-subtle p-6">
+								<div className="flex shrink-0 items-center justify-end gap-2 border-t border-border-subtle p-6">
 									{footer}
 								</div>
 							) : null}

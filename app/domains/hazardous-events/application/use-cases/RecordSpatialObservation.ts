@@ -10,6 +10,7 @@ import { toSpatialObservationDto } from "../dto/SpatialObservationDto";
 import { HAZARDOUS_EVENT_AUDIT_TABLE_NAME } from "../dto/HazardousEventDto";
 import type { GetWorkflowInstanceByEntityUseCase } from "~/domains/validation-workflow/application/use-cases/GetWorkflowInstanceByEntity";
 import type { IAuditLogPort } from "~/domains/shared/audit-log/application/ports/IAuditLogPort";
+import type { ITransactionRunner } from "~/shared/persistence/ITransactionRunner";
 import { ValidationError } from "~/shared/errors";
 import { assertNonEmptyString } from "../assertNonEmptyString";
 import { assertNotEditLocked } from "../assertNotEditLocked";
@@ -82,6 +83,7 @@ export class RecordSpatialObservationUseCase {
 			GetWorkflowInstanceByEntityUseCase,
 			"execute"
 		>,
+		private readonly transactionRunner: ITransactionRunner,
 		private readonly auditLogPort?: Pick<IAuditLogPort, "record">,
 	) {}
 
@@ -167,35 +169,42 @@ export class RecordSpatialObservationUseCase {
 			command.confirmReplace === true,
 		);
 
-		const savedRecord =
-			await this.hazardousEventRepository.saveSpatialObservation(
-				command.hazardousEventId,
-				toSpatialObservationRecord(newObservation),
-				command.tenantId,
-				command.tx,
-			);
+		const persistAndAudit = async (tx: Tx | undefined) => {
+			const savedRecord =
+				await this.hazardousEventRepository.saveSpatialObservation(
+					command.hazardousEventId,
+					toSpatialObservationRecord(newObservation),
+					command.tenantId,
+					tx,
+				);
 
-		const dto = toSpatialObservationDto(savedRecord);
+			const dto = toSpatialObservationDto(savedRecord);
 
-		if (command.auditAction && command.actingUserId && this.auditLogPort) {
-			await this.auditLogPort.record(
-				{
-					tableName: HAZARDOUS_EVENT_AUDIT_TABLE_NAME,
-					recordId: command.hazardousEventId,
-					userId: command.actingUserId,
-					action: command.auditAction,
-					oldValues: null,
-					newValues: {
-						id: dto.id,
-						geometries: dto.geometries,
-						divisionIds: dto.divisionIds,
+			if (command.auditAction && command.actingUserId && this.auditLogPort) {
+				await this.auditLogPort.record(
+					{
+						tableName: HAZARDOUS_EVENT_AUDIT_TABLE_NAME,
+						recordId: command.hazardousEventId,
+						userId: command.actingUserId,
+						action: command.auditAction,
+						oldValues: null,
+						newValues: {
+							id: dto.id,
+							geometries: dto.geometries,
+							divisionIds: dto.divisionIds,
+						},
+						countryAccountsId: command.tenantId,
 					},
-					countryAccountsId: command.tenantId,
-				},
-				command.tx,
-			);
-		}
+					tx,
+				);
+			}
 
-		return dto;
+			return dto;
+		};
+
+		// Reuse caller's open transaction when nested (Create/Update); otherwise open one so save + audit are atomic (#889).
+		return command.tx !== undefined
+			? persistAndAudit(command.tx)
+			: this.transactionRunner.run((tx) => persistAndAudit(tx));
 	}
 }

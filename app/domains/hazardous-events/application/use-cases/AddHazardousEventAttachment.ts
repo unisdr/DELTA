@@ -9,6 +9,7 @@ import type { IHazardousEventAttachmentStorageService } from "../ports/IHazardou
 import type { ISpecificHazardTaxonomyRepository } from "../ports/ISpecificHazardTaxonomyRepository";
 import type { GetWorkflowInstanceByEntityUseCase } from "~/domains/validation-workflow/application/use-cases/GetWorkflowInstanceByEntity";
 import type { IAuditLogPort } from "~/domains/shared/audit-log/application/ports/IAuditLogPort";
+import type { ILogger } from "~/shared/logging/ILogger";
 import type { ITransactionRunner } from "~/shared/persistence/ITransactionRunner";
 import { HAZARDOUS_EVENT_AUDIT_TABLE_NAME } from "../dto/HazardousEventDto";
 import { assertNonEmptyString } from "../assertNonEmptyString";
@@ -87,6 +88,7 @@ function assertHttpOrHttpsUrl(value: unknown): string {
 
 export class AddHazardousEventAttachmentUseCase {
 	constructor(
+		private readonly logger: Pick<ILogger, "warn">,
 		private readonly hazardousEventRepository: Pick<
 			IHazardousEventRepository,
 			"findById" | "touchUpdatedAt"
@@ -228,9 +230,9 @@ export class AddHazardousEventAttachmentUseCase {
 			};
 		}
 
-		let record: HazardousEventAttachmentRecord;
+		let dto: HazardousEventAttachmentDto;
 		try {
-			record = await this.transactionRunner.run(async (tx) => {
+			dto = await this.transactionRunner.run(async (tx) => {
 				// Lock parent and bump updatedAt before inserting so overlapping updates see a conflict (#885).
 				await this.hazardousEventRepository.touchUpdatedAt(
 					command.hazardousEventId,
@@ -238,7 +240,41 @@ export class AddHazardousEventAttachmentUseCase {
 					new Date(),
 					tx,
 				);
-				return this.attachmentRepository.insert(attachmentToInsert, tx);
+				const record = await this.attachmentRepository.insert(
+					attachmentToInsert,
+					tx,
+				);
+				const createdDto: HazardousEventAttachmentDto = {
+					id: record.id,
+					hazardousEventId: record.hazardousEventId,
+					type: record.type,
+					title: record.title,
+					url: record.url,
+					tag: record.tag,
+					fileKey: record.fileKey,
+					fileName: record.fileName,
+					fileType: record.fileType,
+					fileSize: record.fileSize,
+					createdAt: record.createdAt.toISOString(),
+					updatedAt: record.updatedAt.toISOString(),
+				};
+
+				if (command.auditAction && command.actingUserId && this.auditLogPort) {
+					await this.auditLogPort.record(
+						{
+							tableName: HAZARDOUS_EVENT_AUDIT_TABLE_NAME,
+							recordId: command.hazardousEventId,
+							userId: command.actingUserId,
+							action: command.auditAction,
+							oldValues: null,
+							newValues: createdDto,
+							countryAccountsId: command.tenantId,
+						},
+						tx,
+					);
+				}
+
+				return createdDto;
 			});
 		} catch (err) {
 			if (storedFileKey && this.storageService) {
@@ -248,38 +284,18 @@ export class AddHazardousEventAttachmentUseCase {
 						command.tenantId,
 						command.hazardousEventId,
 					);
-				} catch {
-					// Preserve the original repository error if rollback cleanup fails.
+				} catch (cleanupErr) {
+					// Preserve the original repository/audit error; log cleanup failure per ADR-004 (#888).
+					this.logger.warn({
+						msg: "hazardous_event_attachment.cleanup_failed",
+						tenantId: command.tenantId,
+						hazardousEventId: command.hazardousEventId,
+						fileKey: storedFileKey,
+						err: cleanupErr,
+					});
 				}
 			}
 			throw err;
-		}
-
-		const dto: HazardousEventAttachmentDto = {
-			id: record.id,
-			hazardousEventId: record.hazardousEventId,
-			type: record.type,
-			title: record.title,
-			url: record.url,
-			tag: record.tag,
-			fileKey: record.fileKey,
-			fileName: record.fileName,
-			fileType: record.fileType,
-			fileSize: record.fileSize,
-			createdAt: record.createdAt.toISOString(),
-			updatedAt: record.updatedAt.toISOString(),
-		};
-
-		if (command.auditAction && command.actingUserId && this.auditLogPort) {
-			await this.auditLogPort.record({
-				tableName: HAZARDOUS_EVENT_AUDIT_TABLE_NAME,
-				recordId: command.hazardousEventId,
-				userId: command.actingUserId,
-				action: command.auditAction,
-				oldValues: null,
-				newValues: dto,
-				countryAccountsId: command.tenantId,
-			});
 		}
 
 		return dto;

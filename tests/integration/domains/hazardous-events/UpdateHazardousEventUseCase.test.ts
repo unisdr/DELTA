@@ -1645,6 +1645,7 @@ describe("UpdateHazardousEventUseCase workflow edit lock (6n)", () => {
 			const attachmentRepository =
 				new DrizzleHazardousEventAttachmentRepository(dr);
 			const addAttachment = new AddHazardousEventAttachmentUseCase(
+				{ warn: vi.fn() },
 				harness.hazardousEventRepository,
 				attachmentRepository,
 				new GetWorkflowInstanceByEntityUseCase(harness.workflowRepository),
@@ -1701,6 +1702,7 @@ describe("UpdateHazardousEventUseCase workflow edit lock (6n)", () => {
 			const attachmentRepository =
 				new DrizzleHazardousEventAttachmentRepository(dr);
 			const deleteAttachment = new DeleteHazardousEventAttachmentUseCase(
+				{ warn: vi.fn() },
 				harness.hazardousEventRepository,
 				attachmentRepository,
 				new GetWorkflowInstanceByEntityUseCase(harness.workflowRepository),

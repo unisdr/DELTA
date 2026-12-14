@@ -12,6 +12,11 @@ import {
 	type HazardousEventProps,
 } from "../../domain/HazardousEvent";
 import type { Tx } from "~/db.server";
+import type { ITransactionRunner } from "~/shared/persistence/ITransactionRunner";
+import type {
+	AuditLogEntry,
+	IAuditLogPort,
+} from "~/domains/shared/audit-log/application/ports/IAuditLogPort";
 import {
 	AuthorizationError,
 	ConflictError,
@@ -352,6 +357,7 @@ function createHarness(
 		events?: readonly HazardousEvent[];
 		validDivisionIds?: ReadonlySet<string>;
 		workflow?: WorkflowInstance | null;
+		auditLogPort?: Pick<IAuditLogPort, "record">;
 	} = {},
 ) {
 	const hazardousEventRepository = new FakeHazardousEventRepository(
@@ -361,15 +367,32 @@ function createHarness(
 		options.validDivisionIds ?? new Set(),
 	);
 	const workflowLookup = new FakeWorkflowLookup(options.workflow);
+	const fakeTx = {} as Tx;
+	let runCalls = 0;
+	const transactionRunner: ITransactionRunner = {
+		async run<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+			runCalls += 1;
+			return fn(fakeTx);
+		},
+	};
+	const auditLogPort = options.auditLogPort ?? {
+		record: vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {}),
+	};
 	const useCase = new RecordSpatialObservationUseCase(
 		hazardousEventRepository,
 		divisionRepository,
 		workflowLookup,
+		transactionRunner,
+		auditLogPort,
 	);
 	return {
 		hazardousEventRepository,
 		divisionRepository,
 		workflowLookup,
+		transactionRunner,
+		fakeTx,
+		getRunCalls: () => runCalls,
+		auditLogPort,
 		useCase,
 	};
 }
@@ -975,7 +998,7 @@ describe("RecordSpatialObservationUseCase", () => {
 			).toBe(tx);
 		});
 
-		it("leaves every call's trailing tx argument undefined when command.tx is omitted", async () => {
+		it("leaves pre-write reads without tx and wraps the standalone write in transactionRunner.run when command.tx is omitted", async () => {
 			const harness = createHarness();
 
 			await harness.useCase.execute(makeCommand());
@@ -989,7 +1012,7 @@ describe("RecordSpatialObservationUseCase", () => {
 			).toBeUndefined();
 			expect(
 				harness.hazardousEventRepository.saveSpatialObservationCalls[0].tx,
-			).toBeUndefined();
+			).toBe(harness.fakeTx);
 		});
 
 		it("also threads command.tx to divisionRepository.findValidDivisionIds when present", async () => {
@@ -1279,5 +1302,72 @@ describe("RecordSpatialObservationUseCase: workflow edit lock (6n)", () => {
 			]);
 			expectNoSpatialWork(harness);
 		});
+	});
+});
+
+describe("RecordSpatialObservationUseCase: atomic standalone write + audit (#889)", () => {
+	it("wraps standalone save and audit log in a single transactionRunner.run transaction", async () => {
+		const record = vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {});
+		const harness = createHarness({ auditLogPort: { record } });
+
+		await harness.useCase.execute(
+			makeCommand({
+				actingUserId: "user-1",
+				auditAction: "API: Record spatial observation",
+			}),
+		);
+
+		expect(harness.getRunCalls()).toBe(1);
+		expect(
+			harness.hazardousEventRepository.saveSpatialObservationCalls[0]?.tx,
+		).toBe(harness.fakeTx);
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				recordId: "he-1",
+				action: "API: Record spatial observation",
+				countryAccountsId: "tenant-1",
+			}),
+			harness.fakeTx,
+		);
+	});
+
+	it("propagates auditLogPort.record failure from inside the standalone transaction", async () => {
+		const auditErr = new Error("audit failed");
+		const record = vi.fn(async () => {
+			throw auditErr;
+		});
+		const harness = createHarness({ auditLogPort: { record } });
+
+		const error = await captureRejection(
+			harness.useCase.execute(
+				makeCommand({
+					actingUserId: "user-1",
+					auditAction: "API: Record spatial observation",
+				}),
+			),
+		);
+
+		expect(error).toBe(auditErr);
+		expect(harness.getRunCalls()).toBe(1);
+	});
+
+	it("reuses caller-supplied command.tx directly without opening a new transaction", async () => {
+		const record = vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {});
+		const harness = createHarness({ auditLogPort: { record } });
+		const callerTx = { marker: "caller" } as unknown as Tx;
+
+		await harness.useCase.execute(
+			makeCommand({
+				tx: callerTx,
+				actingUserId: "user-1",
+				auditAction: "API: Record spatial observation",
+			}),
+		);
+
+		expect(harness.getRunCalls()).toBe(0);
+		expect(
+			harness.hazardousEventRepository.saveSpatialObservationCalls[0]?.tx,
+		).toBe(callerTx);
+		expect(record).toHaveBeenCalledWith(expect.anything(), callerTx);
 	});
 });

@@ -184,9 +184,13 @@ function createHarness(workflow: WorkflowInstance | Error | null = null) {
 				: new Map<string, typeof VALID_TAG>(),
 		),
 	};
-	const auditLogPort = { record: vi.fn(async (_entry: AuditLogEntry) => {}) };
+	const logger = { warn: vi.fn() };
+	const auditLogPort = {
+		record: vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {}),
+	};
 	const workflowLookup = new FakeWorkflowLookup(workflow);
 	const useCase = new AddHazardousEventAttachmentUseCase(
+		logger,
 		{ findById, touchUpdatedAt },
 		attachmentRepository,
 		workflowLookup,
@@ -199,6 +203,7 @@ function createHarness(workflow: WorkflowInstance | Error | null = null) {
 		callOrder,
 		fakeTx,
 		getCommittedBumpCount: () => committedBumpCount,
+		logger,
 		findById,
 		touchUpdatedAt,
 		transactionRunner,
@@ -319,6 +324,7 @@ describe("AddHazardousEventAttachmentUseCase: workflow edit lock (6n D20)", () =
 							newValues: dto,
 							countryAccountsId: "tenant-1",
 						},
+						harness.fakeTx,
 					],
 				]);
 			},
@@ -568,5 +574,62 @@ describe("AddHazardousEventAttachmentUseCase: optimistic-lock transaction (#885)
 			["stored-key", "tenant-1", "he-1"],
 		]);
 		expect(harness.auditLogPort.record).not.toHaveBeenCalled();
+	});
+});
+
+describe("AddHazardousEventAttachmentUseCase: atomic audit & rollback cleanup warn (#888, #889)", () => {
+	it("records audit log inside the same transaction as touchUpdatedAt and insert", async () => {
+		const harness = createHarness(makeWorkflowIn("DRAFT"));
+
+		await harness.useCase.execute(fileCommand);
+
+		expect(harness.auditLogPort.record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				recordId: "he-1",
+				action: "API: Add attachment",
+				countryAccountsId: "tenant-1",
+			}),
+			harness.fakeTx,
+		);
+	});
+
+	it("rolls back the transaction and cleans up the stored file when auditLogPort.record fails", async () => {
+		const harness = createHarness(makeWorkflowIn("DRAFT"));
+		const auditErr = new Error("audit write failed");
+		harness.auditLogPort.record.mockRejectedValueOnce(auditErr);
+
+		const error = await captureRejection(harness.useCase.execute(fileCommand));
+
+		expect(error).toBe(auditErr);
+		expect(harness.getCommittedBumpCount()).toBe(0);
+		expect(harness.storageService.deleteAttachmentFile.mock.calls).toEqual([
+			["stored-key", "tenant-1", "he-1"],
+		]);
+		expect(harness.logger.warn).not.toHaveBeenCalled();
+	});
+
+	it("logs one structured warn when rollback file cleanup fails and still rethrows the original error (#888)", async () => {
+		const harness = createHarness(makeWorkflowIn("DRAFT"));
+		const repoErr = new Error("insert failed");
+		const cleanupErr = new Error("unlink EACCES");
+		harness.attachmentRepository.insert.mockRejectedValueOnce(repoErr);
+		harness.storageService.deleteAttachmentFile.mockRejectedValueOnce(
+			cleanupErr,
+		);
+
+		const error = await captureRejection(harness.useCase.execute(fileCommand));
+
+		expect(error).toBe(repoErr);
+		expect(harness.logger.warn.mock.calls).toEqual([
+			[
+				{
+					msg: "hazardous_event_attachment.cleanup_failed",
+					tenantId: "tenant-1",
+					hazardousEventId: "he-1",
+					fileKey: "stored-key",
+					err: cleanupErr,
+				},
+			],
+		]);
 	});
 });

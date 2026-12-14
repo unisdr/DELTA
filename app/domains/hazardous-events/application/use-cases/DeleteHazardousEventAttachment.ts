@@ -3,6 +3,7 @@ import type { IHazardousEventAttachmentRepository } from "../ports/IHazardousEve
 import type { IHazardousEventAttachmentStorageService } from "../ports/IHazardousEventAttachmentStorageService";
 import type { GetWorkflowInstanceByEntityUseCase } from "~/domains/validation-workflow/application/use-cases/GetWorkflowInstanceByEntity";
 import type { IAuditLogPort } from "~/domains/shared/audit-log/application/ports/IAuditLogPort";
+import type { ILogger } from "~/shared/logging/ILogger";
 import type { ITransactionRunner } from "~/shared/persistence/ITransactionRunner";
 import { HAZARDOUS_EVENT_AUDIT_TABLE_NAME } from "../dto/HazardousEventDto";
 import { assertNonEmptyString } from "../assertNonEmptyString";
@@ -19,6 +20,7 @@ export interface DeleteHazardousEventAttachmentCommand {
 
 export class DeleteHazardousEventAttachmentUseCase {
 	constructor(
+		private readonly logger: Pick<ILogger, "warn">,
 		private readonly hazardousEventRepository: Pick<
 			IHazardousEventRepository,
 			"findById" | "touchUpdatedAt"
@@ -77,27 +79,41 @@ export class DeleteHazardousEventAttachmentUseCase {
 					command.attachmentId,
 				);
 			}
+			if (command.auditAction && command.actingUserId && this.auditLogPort) {
+				await this.auditLogPort.record(
+					{
+						tableName: HAZARDOUS_EVENT_AUDIT_TABLE_NAME,
+						recordId: command.hazardousEventId,
+						userId: command.actingUserId,
+						action: command.auditAction,
+						oldValues: removed,
+						newValues: null,
+						countryAccountsId: command.tenantId,
+					},
+					tx,
+				);
+			}
 			return removed;
 		});
 
+		// Delete physical file only after the DB + audit transaction commits (#889);
+		// log warn and swallow cleanup failure per ADR-004 so an already-committed delete does not 500.
 		if (this.storageService && deleted.fileKey) {
-			await this.storageService.deleteAttachmentFile(
-				deleted.fileKey,
-				command.tenantId,
-				command.hazardousEventId,
-			);
-		}
-
-		if (command.auditAction && command.actingUserId && this.auditLogPort) {
-			await this.auditLogPort.record({
-				tableName: HAZARDOUS_EVENT_AUDIT_TABLE_NAME,
-				recordId: command.hazardousEventId,
-				userId: command.actingUserId,
-				action: command.auditAction,
-				oldValues: deleted,
-				newValues: null,
-				countryAccountsId: command.tenantId,
-			});
+			try {
+				await this.storageService.deleteAttachmentFile(
+					deleted.fileKey,
+					command.tenantId,
+					command.hazardousEventId,
+				);
+			} catch (cleanupErr) {
+				this.logger.warn({
+					msg: "hazardous_event_attachment.cleanup_failed",
+					tenantId: command.tenantId,
+					hazardousEventId: command.hazardousEventId,
+					fileKey: deleted.fileKey,
+					err: cleanupErr,
+				});
+			}
 		}
 	}
 }

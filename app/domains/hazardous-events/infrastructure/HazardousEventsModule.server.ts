@@ -200,18 +200,21 @@ import { HIP_CROSSWALK_PORT } from "./HipCrosswalkPortToken";
 					GetWorkflowInstanceByEntityUseCase,
 					"execute"
 				>,
+				transactionRunner: ITransactionRunner,
 				auditLogPort: IAuditLogPort,
 			) =>
 				new RecordSpatialObservationUseCase(
 					hazardousEventRepository,
 					divisionRepository,
 					getWorkflowInstanceByEntityUseCase,
+					transactionRunner,
 					auditLogPort,
 				),
 			inject: [
 				HAZARDOUS_EVENT_REPOSITORY,
 				DIVISION_REPOSITORY,
 				GetWorkflowInstanceByEntityUseCase,
+				TRANSACTION_RUNNER,
 				AUDIT_LOG_PORT,
 			],
 		},
@@ -371,6 +374,7 @@ import { HIP_CROSSWALK_PORT } from "./HipCrosswalkPortToken";
 				auditLogPort: IAuditLogPort,
 			) =>
 				new AddHazardousEventAttachmentUseCase(
+					getPinoLogger(),
 					hazardousEventRepository,
 					attachmentRepository,
 					getWorkflowInstanceByEntityUseCase,
@@ -418,6 +422,7 @@ import { HIP_CROSSWALK_PORT } from "./HipCrosswalkPortToken";
 				auditLogPort: IAuditLogPort,
 			) =>
 				new DeleteHazardousEventAttachmentUseCase(
+					getPinoLogger(),
 					hazardousEventRepository,
 					attachmentRepository,
 					getWorkflowInstanceByEntityUseCase,

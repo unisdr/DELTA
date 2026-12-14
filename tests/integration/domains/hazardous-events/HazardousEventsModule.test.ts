@@ -239,6 +239,7 @@ describe("HazardousEventsModule", () => {
 
 			// Cast to read private fields for identity assertion only.
 			const fields = useCase as unknown as {
+				logger: unknown;
 				hazardousEventRepository: unknown;
 				attachmentRepository: unknown;
 				getWorkflowInstanceByEntityUseCase: unknown;
@@ -247,6 +248,7 @@ describe("HazardousEventsModule", () => {
 				taxonomyRepository: unknown;
 				auditLogPort: unknown;
 			};
+			expect(fields.logger).toBe(getPinoLogger());
 			expect(fields.hazardousEventRepository).toBe(
 				module.get(HAZARDOUS_EVENT_REPOSITORY),
 			);
@@ -277,6 +279,7 @@ describe("HazardousEventsModule", () => {
 
 			// Cast to read private fields for identity assertion only.
 			const fields = useCase as unknown as {
+				logger: unknown;
 				hazardousEventRepository: unknown;
 				attachmentRepository: unknown;
 				getWorkflowInstanceByEntityUseCase: unknown;
@@ -284,6 +287,7 @@ describe("HazardousEventsModule", () => {
 				storageService: unknown;
 				auditLogPort: unknown;
 			};
+			expect(fields.logger).toBe(getPinoLogger());
 			expect(fields.hazardousEventRepository).toBe(
 				module.get(HAZARDOUS_EVENT_REPOSITORY),
 			);
@@ -372,6 +376,8 @@ describe("HazardousEventsModule", () => {
 				hazardousEventRepository: unknown;
 				divisionRepository: unknown;
 				getWorkflowInstanceByEntityUseCase: unknown;
+				transactionRunner: unknown;
+				auditLogPort: unknown;
 			};
 			expect(fields.hazardousEventRepository).toBe(
 				module.get(HAZARDOUS_EVENT_REPOSITORY),
@@ -380,6 +386,8 @@ describe("HazardousEventsModule", () => {
 			expect(fields.getWorkflowInstanceByEntityUseCase).toBe(
 				module.get(GetWorkflowInstanceByEntityUseCase),
 			);
+			expect(fields.transactionRunner).toBe(module.get(TRANSACTION_RUNNER));
+			expect(fields.auditLogPort).toBe(module.get(AUDIT_LOG_PORT));
 		});
 
 		it("CreateHazardousEventUseCase resolves with its six dependencies correctly positioned", async () => {

@@ -1,4 +1,5 @@
 ﻿import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import pg from "pg";
@@ -300,7 +301,17 @@ function ensureDockerPostgres(): void {
   throw new Error(`PostgreSQL 17 container ${CONTAINER_NAME} did not become ready on port ${DB_PORT}.`);
 }
 
+function ensureDumpRoles(): void {
+  const roles = ["azure_pg_admin"];
+  for (const role of roles) {
+    const escapedRole = role.replace(/'/g, "''");
+    const sql = `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${escapedRole}') THEN CREATE ROLE "${role}" NOLOGIN; END IF; END $$;`;
+    runDocker(["exec", CONTAINER_NAME, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", sql]);
+  }
+}
+
 function ensureDatabase(): void {
+  ensureDumpRoles();
   const escapedDbName = VALIDATION_DB_NAME.replace(/'/g, "''");
   const terminateSql = `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${escapedDbName}' AND pid <> pg_backend_pid();`;
   const dropSql = `DROP DATABASE IF EXISTS "${escapedDbName}";`;
@@ -628,14 +639,32 @@ async function captureBaselineSnapshot(): Promise<BaselineSnapshot> {
 
 function runRegressionTestsForEvidence(): RegressionEvidence {
   const vitestEntry = path.resolve(PROJECT_ROOT, "node_modules", "vitest", "vitest.mjs");
-  const result = spawnSync(
-    process.execPath,
-    [vitestEntry, "run", "tests/unit/scripts/spatialValidation.test.ts", "tests/unit/scripts/recordMatching.test.ts"],
-    {
-      cwd: PROJECT_ROOT,
-      encoding: "utf8",
-    },
-  );
+  const tempConfigPath = path.join(os.tmpdir(), `delta-migration-validation-vitest-${process.pid}.config.mjs`);
+  fs.writeFileSync(tempConfigPath, "export default {};\n", "utf8");
+  let result: ReturnType<typeof spawnSync>;
+  try {
+    result = spawnSync(
+      process.execPath,
+      [
+        vitestEntry,
+        "run",
+        "--config",
+        tempConfigPath,
+        "tests/unit/scripts/spatialValidation.test.ts",
+        "tests/unit/scripts/recordMatching.test.ts",
+      ],
+      {
+        cwd: PROJECT_ROOT,
+        encoding: "utf8",
+      },
+    );
+  } finally {
+    try {
+      fs.unlinkSync(tempConfigPath);
+    } catch {
+      // best-effort cleanup
+    }
+  }
   if (result.error) {
     return {
       executed: true,

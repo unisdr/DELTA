@@ -41,6 +41,14 @@
 	--color-info-bg: var(--info-bg);
 	--color-info-border: var(--info-border);
 	--color-toast: var(--toast-bg);
+	--color-chart-category-1: var(--chart-category-1);
+	--color-chart-category-2: var(--chart-category-2);
+	--color-chart-category-3: var(--chart-category-3);
+	--color-chart-magnitude-1: var(--chart-magnitude-1);
+	--color-chart-magnitude-2: var(--chart-magnitude-2);
+	--color-chart-magnitude-3: var(--chart-magnitude-3);
+	--color-chart-magnitude-4: var(--chart-magnitude-4);
+	--color-chart-magnitude-5: var(--chart-magnitude-5);
 
 	--radius-sm: 4px;
 	--radius-md: 6px;

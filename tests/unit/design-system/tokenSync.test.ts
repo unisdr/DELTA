@@ -44,6 +44,14 @@ const REQUIRED_SEMANTIC_TOKENS = [
 	"--info-bg",
 	"--info-border",
 	"--toast-bg",
+	"--chart-category-1",
+	"--chart-category-2",
+	"--chart-category-3",
+	"--chart-magnitude-1",
+	"--chart-magnitude-2",
+	"--chart-magnitude-3",
+	"--chart-magnitude-4",
+	"--chart-magnitude-5",
 ] as const;
 
 async function fileExists(path: string): Promise<boolean> {

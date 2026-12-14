@@ -1,4 +1,4 @@
-/* DELTA design tokens - generated from tokens.json v0.7.3. Do not edit by hand: change tokens.json, then regenerate.
+/* DELTA design tokens - generated from tokens.json v0.7.5. Do not edit by hand: change tokens.json, then regenerate.
    Components use the semantic tokens only. Primitives are listed for reference.
    Light theme only: no dark tokens have been agreed. */
 :root {
@@ -40,6 +40,15 @@
   --focus-ring: #2D6FA3;  /* 2px solid, 2px offset */
   --toast-bg: #1E273B;  /* neutral-900 */
   --good-on-dark: #8FD3AE;  /* toast success icon, green-300 */
+  /* Semantic: charts (fixed order, never cycled) */
+  --chart-category-1: #2D6FA3;
+  --chart-category-2: #eb6834;
+  --chart-category-3: #1baf7a;  /* below 3:1: direct labels or a table */
+  --chart-magnitude-1: #cde2fb;
+  --chart-magnitude-2: #86b6ef;
+  --chart-magnitude-3: #3987e5;
+  --chart-magnitude-4: #256abf;
+  --chart-magnitude-5: #104281;
   /* Spacing (4px base) */
   --space-1: 4px;
   --space-2: 8px;

@@ -25,7 +25,7 @@ export function ToastRegion({
 			aria-live="polite"
 			className="ds-scope fixed right-4 bottom-4 z-50 flex w-80 max-w-[calc(100vw-32px)] flex-col gap-2"
 		>
-			{toasts.slice(-3).map((toast) => (
+			{toasts.slice(-1).map((toast) => (
 				<div
 					key={toast.id}
 					role={toast.tone === "error" ? "alert" : "status"}

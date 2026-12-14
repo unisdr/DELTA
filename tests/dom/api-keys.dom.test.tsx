@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -312,5 +312,63 @@ describe("ApiKeysPage", () => {
 		expect(screen.getByRole("dialog", { name: "Add API key" })).toBeTruthy();
 		await user.keyboard("{Escape}");
 		expect(screen.queryByRole("dialog", { name: "Add API key" })).toBeNull();
+	});
+
+	it("replaces active toast and cancels superseded 4s timer on consecutive actions", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		try {
+			const user = userEvent.setup();
+			const { rerender } = render(<ApiKeysPage />);
+
+			await user.click(
+				screen.getByRole("button", {
+					name: "Copy key for National statistics sync",
+				}),
+			);
+			expect(screen.getByText("Key copied.")).toBeTruthy();
+
+			await act(async () => {
+				vi.advanceTimersByTime(2500);
+			});
+			expect(screen.getByText("Key copied.")).toBeTruthy();
+
+			await user.click(
+				screen.getByRole("button", { name: "Delete Early warning dashboard" }),
+			);
+			const deleteDialog = screen.getByRole("alertdialog", {
+				name: "Delete API key",
+			});
+			await user.click(
+				within(deleteDialog).getByRole("button", { name: "Delete key" }),
+			);
+
+			mockFetcherState = {
+				state: "idle",
+				data: { ok: true },
+				submit: mockSubmit,
+			};
+			rerender(<ApiKeysPage />);
+			expect(screen.queryByText("Key copied.")).toBeNull();
+			expect(
+				screen.getByText("Early warning dashboard was deleted."),
+			).toBeTruthy();
+
+			// Advancing past the first toast's 4000ms mark must NOT dismiss the second toast
+			await act(async () => {
+				vi.advanceTimersByTime(2000);
+			});
+			expect(
+				screen.getByText("Early warning dashboard was deleted."),
+			).toBeTruthy();
+
+			await act(async () => {
+				vi.advanceTimersByTime(2000);
+			});
+			expect(
+				screen.queryByText("Early warning dashboard was deleted."),
+			).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

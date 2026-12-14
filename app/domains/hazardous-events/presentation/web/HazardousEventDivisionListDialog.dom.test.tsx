@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import i18n, { type i18n as I18n } from "i18next";
 import { initReactI18next, I18nextProvider } from "react-i18next";
 import type { TranslationGetter } from "~/utils/translator";
+import type { DivisionTreeNode } from "./divisionTree";
 
 // useViewContext() (for ctx.url()'s lang-prefixed fetch URLs) needs both a stubbed root loader
 // data and a global translation getter -- same stubs HazardousEventFormPage.dom.test.tsx already
@@ -30,21 +31,7 @@ vi.mock("react-router", async (importOriginal) => {
 // jsdom tier -- real pointer interaction (row click, chip remove) and RAC's Tree/Dialog portal
 // behavior both need a real DOM, not renderToString.
 
-// Real `/api/division/tree` response shape (buildTree()): root nodes array, each
-// `{ id, parentId, name, children, has_children, hiddenData, path, ids }`, recursive. `name` is
-// already a plain string (resolved server-side), not a raw i18n object.
-interface DivisionTreeNodeFixture {
-	id: string;
-	parentId: string | null;
-	name: string;
-	children: DivisionTreeNodeFixture[];
-	has_children: boolean;
-	hiddenData: Record<string, string>;
-	path: string;
-	ids: string;
-}
-
-const DIVISION_TREE_FIXTURE: DivisionTreeNodeFixture[] = [
+const DIVISION_TREE_FIXTURE: DivisionTreeNode[] = [
 	{
 		id: "div-country",
 		parentId: null,
@@ -54,8 +41,39 @@ const DIVISION_TREE_FIXTURE: DivisionTreeNodeFixture[] = [
 				id: "div-region",
 				parentId: "div-country",
 				name: "North Region",
-				children: [],
-				has_children: false,
+				children: [
+					{
+						id: "div-alpha",
+						parentId: "div-region",
+						name: "Alpha",
+						children: [],
+						has_children: false,
+						hiddenData: {
+							importId: "",
+							nationalId: "",
+							level: "2",
+							name: "Alpha",
+						},
+						path: "Testland / North Region / Alpha",
+						ids: "div-country,div-region,div-alpha",
+					},
+					{
+						id: "div-beta",
+						parentId: "div-region",
+						name: "Beta",
+						children: [],
+						has_children: false,
+						hiddenData: {
+							importId: "",
+							nationalId: "",
+							level: "2",
+							name: "Beta",
+						},
+						path: "Testland / North Region / Beta",
+						ids: "div-country,div-region,div-beta",
+					},
+				],
+				has_children: true,
 				hiddenData: {
 					importId: "",
 					nationalId: "",
@@ -64,6 +82,21 @@ const DIVISION_TREE_FIXTURE: DivisionTreeNodeFixture[] = [
 				},
 				path: "Testland / North Region",
 				ids: "div-country,div-region",
+			},
+			{
+				id: "div-south-region",
+				parentId: "div-country",
+				name: "South Region",
+				children: [],
+				has_children: false,
+				hiddenData: {
+					importId: "",
+					nationalId: "",
+					level: "1",
+					name: "South Region",
+				},
+				path: "Testland / South Region",
+				ids: "div-country,div-south-region",
 			},
 		],
 		has_children: true,
@@ -174,7 +207,7 @@ function renderDialog(
 	);
 }
 
-describe("HazardousEventDivisionListDialog (task group 3)", () => {
+describe("HazardousEventDivisionListDialog", () => {
 	// RAC's Tree does a heavier first-mount pass than this suite's other components; the default
 	// 5000ms budget is tight under concurrent test-runner load.
 	it("fetches /api/division/tree on open and renders a collapsed hierarchical tree under legacy's root caption", async () => {
@@ -197,13 +230,13 @@ describe("HazardousEventDivisionListDialog (task group 3)", () => {
 	}, 15000);
 
 	it("disables Expand All when the tree has no expandable levels", async () => {
-		const leafOnly = DIVISION_TREE_FIXTURE[0].children[0];
+		const leafOnly = DIVISION_TREE_FIXTURE[0].children[1];
 		vi.mocked(fetch).mockResolvedValue(
 			jsonResponse([{ ...leafOnly, parentId: null }]),
 		);
 		const { HazardousEventDivisionListDialog } = await importDialog();
 		renderDialog(HazardousEventDivisionListDialog);
-		await screen.findByRole("row", { name: "North Region" });
+		await screen.findByRole("row", { name: "South Region" });
 
 		expect(
 			(screen.getByRole("button", { name: "Expand All" }) as HTMLButtonElement)
@@ -257,7 +290,7 @@ describe("HazardousEventDivisionListDialog (task group 3)", () => {
 	it("a pick hidden by the search filter survives checking another, in pick order", async () => {
 		const user = userEvent.setup();
 		const southland = {
-			...DIVISION_TREE_FIXTURE[0].children[0],
+			...DIVISION_TREE_FIXTURE[0].children[1],
 			id: "div-south",
 			parentId: null,
 			name: "Southland",
@@ -285,7 +318,7 @@ describe("HazardousEventDivisionListDialog (task group 3)", () => {
 		expect(onApply).toHaveBeenCalledWith(["div-south", "div-region"]);
 	}, 15000);
 
-	it("checking divisions lists them as path chips (unescaped), removing a chip unchecks it, and Apply returns the rest", async () => {
+	it("checking a branch lists its unescaped path chip, removing a chip unchecks it, and Apply returns the rest", async () => {
 		const user = userEvent.setup();
 		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
 		const onApply = vi.fn();
@@ -294,35 +327,74 @@ describe("HazardousEventDivisionListDialog (task group 3)", () => {
 		await screen.findByRole("row", { name: "Testland" });
 		await user.click(screen.getByRole("button", { name: "Expand All" }));
 
-		const childRow = await screen.findByRole("row", { name: "North Region" });
-		await user.click(within(childRow).getByRole("checkbox"));
-		const parentRow = screen.getByRole("row", { name: "Testland" });
-		await user.click(within(parentRow).getByRole("checkbox"));
+		const northRow = await screen.findByRole("row", { name: "North Region" });
+		const southRow = screen.getByRole("row", { name: "South Region" });
+		await user.click(within(northRow).getByRole("checkbox"));
 
 		expect(
 			screen.getByRole("button", { name: "Remove Testland / North Region" }),
 		).toBeTruthy();
-		expect(childRow.getAttribute("aria-selected")).toBe("true");
+		expect(
+			(within(northRow).getByRole("checkbox") as HTMLInputElement).checked,
+		).toBe(true);
 
+		// Selecting South Region completes Testland, collapsing chips to Testland.
+		await user.click(within(southRow).getByRole("checkbox"));
+		expect(
+			screen.getByRole("button", { name: "Remove Testland" }),
+		).toBeTruthy();
+
+		// Removing Testland unchecks it and all its descendants.
 		await user.click(screen.getByRole("button", { name: "Remove Testland" }));
+		const parentRow = screen.getByRole("row", { name: "Testland" });
+		const parentCheckbox = within(parentRow).getByRole(
+			"checkbox",
+		) as HTMLInputElement;
+		expect(parentCheckbox.checked).toBe(false);
+		expect(parentCheckbox.indeterminate).toBe(false);
 		expect(parentRow.getAttribute("aria-selected")).toBe("false");
 
+		await user.click(within(northRow).getByRole("checkbox"));
+		expect(northRow.getAttribute("aria-selected")).toBe("true");
 		await user.click(screen.getByRole("button", { name: "Apply" }));
 		expect(onApply).toHaveBeenCalledWith(["div-region"]);
 	}, 15000);
 
-	it("opens with initialSelectedIds pre-checked -- including one absent from the live tree, labelled as unknown and removable", async () => {
+	it("opens with initialSelectedIds cascading to descendants while preserving stale unknown IDs across toggles", async () => {
 		const user = userEvent.setup();
 		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
 		const onApply = vi.fn();
 		const { HazardousEventDivisionListDialog } = await importDialog();
 		renderDialog(HazardousEventDivisionListDialog, {
-			initialSelectedIds: ["div-country", "div-stale-and-gone"],
+			initialSelectedIds: ["div-region", "div-stale-and-gone"],
 			onApply,
 		});
 
 		const parentRow = await screen.findByRole("row", { name: "Testland" });
-		expect(parentRow.getAttribute("aria-selected")).toBe("true");
+		const parentCheckbox = within(parentRow).getByRole(
+			"checkbox",
+		) as HTMLInputElement;
+		expect(parentCheckbox.checked).toBe(false);
+		expect(parentCheckbox.indeterminate).toBe(true);
+
+		await user.click(screen.getByRole("button", { name: "Expand All" }));
+		const alphaCheckbox = within(
+			await screen.findByRole("row", { name: "Alpha" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		const betaCheckbox = within(
+			screen.getByRole("row", { name: "Beta" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		expect(alphaCheckbox.checked).toBe(true);
+		expect(betaCheckbox.checked).toBe(true);
+
+		// Toggling a valid node keeps stale unknown IDs intact until explicitly removed.
+		await user.click(screen.getByRole("row", { name: "South Region" }));
+		expect(
+			screen.getByRole("button", {
+				name: "Remove Unknown division (div-stale-and-gone)",
+			}),
+		).toBeTruthy();
+
 		await user.click(
 			screen.getByRole("button", {
 				name: "Remove Unknown division (div-stale-and-gone)",
@@ -330,6 +402,226 @@ describe("HazardousEventDivisionListDialog (task group 3)", () => {
 		);
 		await user.click(screen.getByRole("button", { name: "Apply" }));
 		expect(onApply).toHaveBeenCalledWith(["div-country"]);
+	}, 15000);
+
+	it("clicking a tree row directly or pressing Space on a focused row toggles cascading selection", async () => {
+		const user = userEvent.setup();
+		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
+		const onApply = vi.fn();
+		const { HazardousEventDivisionListDialog } = await importDialog();
+		renderDialog(HazardousEventDivisionListDialog, { onApply });
+		await screen.findByRole("row", { name: "Testland" });
+		await user.click(screen.getByRole("button", { name: "Expand All" }));
+
+		// Row click (not only the checkbox) toggles selection — matching E2E pickDivision().
+		const alphaRow = await screen.findByRole("row", { name: "Alpha" });
+		await user.click(alphaRow);
+		expect(alphaRow.getAttribute("aria-selected")).toBe("true");
+		expect(
+			(
+				within(screen.getByRole("row", { name: "North Region" })).getByRole(
+					"checkbox",
+				) as HTMLInputElement
+			).indeterminate,
+		).toBe(true);
+
+		// Keyboard Space on the focused row toggles it off.
+		alphaRow.focus();
+		await user.keyboard(" ");
+		expect(alphaRow.getAttribute("aria-selected")).toBe("false");
+
+		await user.click(screen.getByRole("row", { name: "South Region" }));
+		await user.click(screen.getByRole("button", { name: "Apply" }));
+		expect(onApply).toHaveBeenCalledWith(["div-south-region"]);
+	}, 15000);
+
+	it("checking 1 of 2 children marks parent and grandparent checkboxes indeterminate (not checked) and shows only that child chip", async () => {
+		const user = userEvent.setup();
+		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
+		const onApply = vi.fn();
+		const { HazardousEventDivisionListDialog } = await importDialog();
+		renderDialog(HazardousEventDivisionListDialog, { onApply });
+		await screen.findByRole("row", { name: "Testland" });
+		await user.click(screen.getByRole("button", { name: "Expand All" }));
+
+		const alphaCheckbox = within(
+			await screen.findByRole("row", { name: "Alpha" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		await user.click(alphaCheckbox);
+
+		const northCheckbox = within(
+			screen.getByRole("row", { name: "North Region" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		const countryCheckbox = within(
+			screen.getByRole("row", { name: "Testland" }),
+		).getByRole("checkbox") as HTMLInputElement;
+
+		expect(alphaCheckbox.checked).toBe(true);
+		expect(northCheckbox.checked).toBe(false);
+		expect(northCheckbox.indeterminate).toBe(true);
+		expect(
+			northCheckbox.closest("label")?.getAttribute("data-indeterminate"),
+		).toBe("true");
+		expect(countryCheckbox.checked).toBe(false);
+		expect(countryCheckbox.indeterminate).toBe(true);
+		expect(
+			screen.getByRole("button", {
+				name: "Remove Testland / North Region / Alpha",
+			}),
+		).toBeTruthy();
+
+		await user.click(screen.getByRole("button", { name: "Apply" }));
+		expect(onApply).toHaveBeenCalledWith(["div-alpha"]);
+	}, 15000);
+
+	it("checking all remaining children marks parent checked and collapses chips and onApply to the parent ID", async () => {
+		const user = userEvent.setup();
+		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
+		const onApply = vi.fn();
+		const { HazardousEventDivisionListDialog } = await importDialog();
+		renderDialog(HazardousEventDivisionListDialog, { onApply });
+		await screen.findByRole("row", { name: "Testland" });
+		await user.click(screen.getByRole("button", { name: "Expand All" }));
+
+		await user.click(
+			within(await screen.findByRole("row", { name: "Alpha" })).getByRole(
+				"checkbox",
+			),
+		);
+		await user.click(
+			within(screen.getByRole("row", { name: "Beta" })).getByRole("checkbox"),
+		);
+
+		const northCheckbox = within(
+			screen.getByRole("row", { name: "North Region" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		const countryCheckbox = within(
+			screen.getByRole("row", { name: "Testland" }),
+		).getByRole("checkbox") as HTMLInputElement;
+
+		expect(northCheckbox.checked).toBe(true);
+		expect(northCheckbox.indeterminate).toBe(false);
+		expect(countryCheckbox.checked).toBe(false);
+		expect(countryCheckbox.indeterminate).toBe(true);
+		expect(
+			screen.queryByRole("button", {
+				name: "Remove Testland / North Region / Alpha",
+			}),
+		).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Remove Testland / North Region" }),
+		).toBeTruthy();
+
+		await user.click(screen.getByRole("button", { name: "Apply" }));
+		expect(onApply).toHaveBeenCalledWith(["div-region"]);
+	}, 15000);
+
+	it("unchecking one child of a fully checked parent demotes the parent to indeterminate and updates chips to remaining children", async () => {
+		const user = userEvent.setup();
+		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
+		const onApply = vi.fn();
+		const { HazardousEventDivisionListDialog } = await importDialog();
+		renderDialog(HazardousEventDivisionListDialog, {
+			initialSelectedIds: ["div-region"],
+			onApply,
+		});
+		await screen.findByRole("row", { name: "Testland" });
+		await user.click(screen.getByRole("button", { name: "Expand All" }));
+
+		await user.click(
+			within(await screen.findByRole("row", { name: "Beta" })).getByRole(
+				"checkbox",
+			),
+		);
+
+		const northCheckbox = within(
+			screen.getByRole("row", { name: "North Region" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		expect(northCheckbox.checked).toBe(false);
+		expect(northCheckbox.indeterminate).toBe(true);
+		expect(
+			screen.getByRole("button", {
+				name: "Remove Testland / North Region / Alpha",
+			}),
+		).toBeTruthy();
+
+		await user.click(screen.getByRole("button", { name: "Apply" }));
+		expect(onApply).toHaveBeenCalledWith(["div-alpha"]);
+	}, 15000);
+
+	it("clicking an indeterminate parent checks all its descendants, and clicking a checked parent unchecks all its descendants", async () => {
+		const user = userEvent.setup();
+		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
+		const onApply = vi.fn();
+		const { HazardousEventDivisionListDialog } = await importDialog();
+		renderDialog(HazardousEventDivisionListDialog, {
+			initialSelectedIds: ["div-alpha"],
+			onApply,
+		});
+		await screen.findByRole("row", { name: "Testland" });
+		await user.click(screen.getByRole("button", { name: "Expand All" }));
+
+		const northCheckbox = within(
+			await screen.findByRole("row", { name: "North Region" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		expect(northCheckbox.indeterminate).toBe(true);
+
+		// Clicking indeterminate North Region checks Alpha + Beta + North Region.
+		await user.click(northCheckbox);
+		expect(northCheckbox.checked).toBe(true);
+		expect(northCheckbox.indeterminate).toBe(false);
+		expect(
+			(
+				within(screen.getByRole("row", { name: "Beta" })).getByRole(
+					"checkbox",
+				) as HTMLInputElement
+			).checked,
+		).toBe(true);
+
+		// Clicking checked North Region unchecks it and all descendants.
+		await user.click(northCheckbox);
+		expect(northCheckbox.checked).toBe(false);
+		expect(
+			(
+				within(screen.getByRole("row", { name: "Alpha" })).getByRole(
+					"checkbox",
+				) as HTMLInputElement
+			).checked,
+		).toBe(false);
+
+		await user.click(screen.getByRole("button", { name: "Apply" }));
+		expect(onApply).toHaveBeenCalledWith([]);
+	}, 15000);
+
+	it("keeps parent indeterminate when checking a single search-filtered child and preserves hidden selections", async () => {
+		const user = userEvent.setup();
+		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
+		const onApply = vi.fn();
+		const { HazardousEventDivisionListDialog } = await importDialog();
+		renderDialog(HazardousEventDivisionListDialog, {
+			initialSelectedIds: ["div-south-region"],
+			onApply,
+		});
+		await screen.findByRole("row", { name: "Testland" });
+
+		await user.type(
+			screen.getByRole("searchbox", { name: "Search..." }),
+			"alpha",
+		);
+		const alphaCheckbox = within(
+			await screen.findByRole("row", { name: "Alpha" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		await user.click(alphaCheckbox);
+
+		// Even though Beta is filtered out of visibleTree, North Region must be indeterminate (computed on fullTree).
+		const northCheckbox = within(
+			screen.getByRole("row", { name: "North Region" }),
+		).getByRole("checkbox") as HTMLInputElement;
+		expect(northCheckbox.checked).toBe(false);
+		expect(northCheckbox.indeterminate).toBe(true);
+
+		await user.click(screen.getByRole("button", { name: "Apply" }));
+		expect(onApply).toHaveBeenCalledWith(["div-south-region", "div-alpha"]);
 	}, 15000);
 
 	it("Escape in the search box clears the search and keeps the dialog open; Escape on an empty box discards as usual", async () => {

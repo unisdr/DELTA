@@ -98,3 +98,236 @@ export function filterDivisionTree(
 			: [];
 	});
 }
+
+export type DivisionCheckState = "unchecked" | "indeterminate" | "checked";
+
+function collectLeafIds(node: DivisionTreeNode): string[] {
+	if (node.children.length === 0) {
+		return [node.id];
+	}
+	return node.children.flatMap(collectLeafIds);
+}
+
+function buildNodeIndex(
+	nodes: readonly DivisionTreeNode[],
+): Map<string, DivisionTreeNode> {
+	const index = new Map<string, DivisionTreeNode>();
+	const visit = (list: readonly DivisionTreeNode[]) => {
+		for (const node of list) {
+			index.set(node.id, node);
+			if (node.children.length > 0) {
+				visit(node.children);
+			}
+		}
+	};
+	visit(nodes);
+	return index;
+}
+
+function computeStatesFromLeaves(
+	nodes: readonly DivisionTreeNode[],
+	checkedLeaves: ReadonlySet<string>,
+): Map<string, DivisionCheckState> {
+	const states = new Map<string, DivisionCheckState>();
+	const visit = (node: DivisionTreeNode): DivisionCheckState => {
+		if (node.children.length === 0) {
+			const state: DivisionCheckState = checkedLeaves.has(node.id)
+				? "checked"
+				: "unchecked";
+			states.set(node.id, state);
+			return state;
+		}
+		const childStates = node.children.map(visit);
+		const allChecked = childStates.every((s) => s === "checked");
+		const allUnchecked = childStates.every((s) => s === "unchecked");
+		const state: DivisionCheckState = allChecked
+			? "checked"
+			: allUnchecked
+				? "unchecked"
+				: "indeterminate";
+		states.set(node.id, state);
+		return state;
+	};
+	for (const node of nodes) {
+		visit(node);
+	}
+	return states;
+}
+
+function collectTopCheckedIds(
+	nodes: readonly DivisionTreeNode[],
+	checkStates: ReadonlyMap<string, DivisionCheckState>,
+): string[] {
+	const result: string[] = [];
+	const visit = (list: readonly DivisionTreeNode[]) => {
+		for (const node of list) {
+			const state = checkStates.get(node.id) ?? "unchecked";
+			if (state === "checked") {
+				result.push(node.id);
+			} else if (state === "indeterminate") {
+				visit(node.children);
+			}
+		}
+	};
+	visit(nodes);
+	return result;
+}
+
+function splitSelectionByTree(
+	nodes: readonly DivisionTreeNode[],
+	selectedIds: readonly string[],
+): { checkedLeaves: Set<string>; unknownIds: string[] } {
+	const nodeById = buildNodeIndex(nodes);
+	const checkedLeaves = new Set<string>();
+	const unknownIds: string[] = [];
+	const seenUnknown = new Set<string>();
+
+	for (const id of selectedIds) {
+		const node = nodeById.get(id);
+		if (!node) {
+			if (!seenUnknown.has(id)) {
+				seenUnknown.add(id);
+				unknownIds.push(id);
+			}
+			continue;
+		}
+		for (const leafId of collectLeafIds(node)) {
+			checkedLeaves.add(leafId);
+		}
+	}
+
+	return { checkedLeaves, unknownIds };
+}
+
+function orderCanonicalIds(
+	nodes: readonly DivisionTreeNode[],
+	previousSelectedIds: readonly string[],
+	checkStates: ReadonlyMap<string, DivisionCheckState>,
+	unknownIds: readonly string[],
+): string[] {
+	const topCheckedIds = collectTopCheckedIds(nodes, checkStates);
+	const canonicalSet = new Set<string>([...topCheckedIds, ...unknownIds]);
+	const ordered: string[] = [];
+	const seen = new Set<string>();
+
+	for (const id of previousSelectedIds) {
+		if (canonicalSet.has(id) && !seen.has(id)) {
+			seen.add(id);
+			ordered.push(id);
+		}
+	}
+	for (const id of topCheckedIds) {
+		if (!seen.has(id)) {
+			seen.add(id);
+			ordered.push(id);
+		}
+	}
+	for (const id of unknownIds) {
+		if (!seen.has(id)) {
+			seen.add(id);
+			ordered.push(id);
+		}
+	}
+
+	return ordered;
+}
+
+/** Derives both full-tree check states and canonical highest-fully-checked IDs in one pass. */
+export function deriveDivisionSelection(
+	nodes: readonly DivisionTreeNode[],
+	selectedIds: readonly string[],
+): {
+	checkStates: ReadonlyMap<string, DivisionCheckState>;
+	canonicalSelected: string[];
+} {
+	if (nodes.length === 0) {
+		return {
+			checkStates: new Map(),
+			canonicalSelected: [...new Set(selectedIds)],
+		};
+	}
+	const { checkedLeaves, unknownIds } = splitSelectionByTree(
+		nodes,
+		selectedIds,
+	);
+	const checkStates = computeStatesFromLeaves(nodes, checkedLeaves);
+	return {
+		checkStates,
+		canonicalSelected: orderCanonicalIds(
+			nodes,
+			selectedIds,
+			checkStates,
+			unknownIds,
+		),
+	};
+}
+
+/** Post-order tri-state derivation against the full tree (never a filtered subset). */
+export function computeDivisionCheckStates(
+	nodes: readonly DivisionTreeNode[],
+	selectedIds: readonly string[],
+): ReadonlyMap<string, DivisionCheckState> {
+	return deriveDivisionSelection(nodes, selectedIds).checkStates;
+}
+
+/** Normalizes selection to highest fully checked nodes plus unknown IDs, keeping pick order. */
+export function canonicalizeDivisionSelection(
+	nodes: readonly DivisionTreeNode[],
+	selectedIds: readonly string[],
+): string[] {
+	return deriveDivisionSelection(nodes, selectedIds).canonicalSelected;
+}
+
+/** Clicking a partially checked parent completes its subtree instead of clearing it, so every
+ * non-checked state promotes to checked while checked clears the subtree. */
+export function toggleDivisionNode(
+	nodes: readonly DivisionTreeNode[],
+	selectedIds: readonly string[],
+	nodeId: string,
+): string[] {
+	const target = findNode(nodes, nodeId);
+	if (!target) {
+		return [...selectedIds];
+	}
+	const { checkedLeaves, unknownIds } = splitSelectionByTree(
+		nodes,
+		selectedIds,
+	);
+	const currentStates = computeStatesFromLeaves(nodes, checkedLeaves);
+	const targetLeaves = collectLeafIds(target);
+
+	if (currentStates.get(nodeId) === "checked") {
+		for (const leafId of targetLeaves) {
+			checkedLeaves.delete(leafId);
+		}
+	} else {
+		for (const leafId of targetLeaves) {
+			checkedLeaves.add(leafId);
+		}
+	}
+
+	const nextStates = computeStatesFromLeaves(nodes, checkedLeaves);
+	return orderCanonicalIds(nodes, selectedIds, nextStates, unknownIds);
+}
+
+/** Removes a chip from the canonical selection; stale IDs absent from `nodes` are dropped
+ * directly so deleted divisions stay removable. */
+export function removeDivisionSelection(
+	nodes: readonly DivisionTreeNode[],
+	selectedIds: readonly string[],
+	idToRemove: string,
+): string[] {
+	const target = findNode(nodes, idToRemove);
+	if (!target) {
+		return [...new Set(selectedIds.filter((id) => id !== idToRemove))];
+	}
+	const { checkedLeaves, unknownIds } = splitSelectionByTree(
+		nodes,
+		selectedIds,
+	);
+	for (const leafId of collectLeafIds(target)) {
+		checkedLeaves.delete(leafId);
+	}
+	const nextStates = computeStatesFromLeaves(nodes, checkedLeaves);
+	return orderCanonicalIds(nodes, selectedIds, nextStates, unknownIds);
+}

@@ -1,5 +1,386 @@
+@import "./fonts.css";
+@import "../../_docs/design/tokens.css";
 @import "~/frontend/dtsmap/styles.css";
 @import "~/frontend/editabletable/styles.css";
 @import "~/frontend/human_effects/styles.css";
 @import "react-json-view-lite/dist/index.css";
 @import "tailwindcss";
+
+/* Additive Tailwind v4 theme tokens from _docs/design/tokens.css.
+   Existing Tailwind defaults remain enabled during the UI migration. */
+@theme {
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-inset: var(--inset);
+	--color-overlay: var(--overlay);
+	--color-border: var(--border);
+	--color-border-subtle: var(--border-subtle);
+	--color-border-strong: var(--border-strong);
+	--color-control: var(--control-border);
+	--color-fg: var(--fg);
+	--color-fg-2: var(--fg-2);
+	--color-fg-3: var(--fg-3);
+	--color-fg-inverse: var(--fg-inverse);
+	--color-accent: var(--accent);
+	--color-accent-hover: var(--accent-hover);
+	--color-accent-active: var(--accent-active);
+	--color-accent-disabled: var(--accent-disabled);
+	--color-accent-100: var(--accent-100);
+	--color-good: var(--good);
+	--color-good-bg: var(--good-bg);
+	--color-good-border: var(--good-border);
+	--color-good-on-dark: var(--good-on-dark);
+	--color-warn: var(--warn);
+	--color-warn-bg: var(--warn-bg);
+	--color-warn-border: var(--warn-border);
+	--color-crit: var(--crit);
+	--color-crit-hover: var(--crit-hover);
+	--color-crit-bg: var(--crit-bg);
+	--color-crit-border: var(--crit-border);
+	--color-info: var(--info);
+	--color-info-bg: var(--info-bg);
+	--color-info-border: var(--info-border);
+	--color-toast: var(--toast-bg);
+	--color-chart-category-1: var(--chart-category-1);
+	--color-chart-category-2: var(--chart-category-2);
+	--color-chart-category-3: var(--chart-category-3);
+	--color-chart-magnitude-1: var(--chart-magnitude-1);
+	--color-chart-magnitude-2: var(--chart-magnitude-2);
+	--color-chart-magnitude-3: var(--chart-magnitude-3);
+	--color-chart-magnitude-4: var(--chart-magnitude-4);
+	--color-chart-magnitude-5: var(--chart-magnitude-5);
+
+	--radius-sm: 4px;
+	--radius-md: 6px;
+	--radius-lg: 8px;
+	--radius-xl: 12px;
+
+	--shadow-sm: 0 1px 2px rgba(17, 24, 41, 0.06);
+	--shadow-md: 0 4px 12px rgba(17, 24, 41, 0.1);
+	--shadow-lg: 0 8px 24px rgba(17, 24, 41, 0.14);
+
+	--text-caption: 11px;
+	--text-label: 12px;
+	--text-body: 14px;
+	--text-section: 16px;
+	--text-page: 20px;
+	--text-data-large: 24px;
+
+	--font-sans: var(--font);
+	--font-mono: var(--mono);
+}
+
+@layer base {
+	*:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+}
+
+/* Transitional scope for migrated DELTA Design System screens and React Aria portals.
+   Unlayered intentionally so it beats legacy style-dts.css (html { font-size: 14px })
+   and lara-light-blue/theme.css (:root font-family & --focus-ring).
+   Keep color/font-size out of this unlayered rule so Tailwind utilities like text-fg-inverse
+   and text-label on the same element (e.g. Tooltip, ToastRegion) are never overridden.
+   Remove once style-dts.css and lara-light-blue are retired. */
+.ds-scope {
+	--spacing: 4px;
+	--focus-ring: var(--accent);
+	font-family: var(--font);
+}
+
+/*
+ * Minimal, 6a-scoped design-system tokens (ca-he-route-adapter-read design.md Decision 8).
+ * Only the tokens app/design-system/components/ actually consumes, extracted from the exact
+ * legacy public/assets/css/style-dts.css rules being pixel-matched -- NOT a DEF-014 Pass-1
+ * app-wide token extraction. style-dts.css itself is never edited or made to reference these.
+ */
+@theme {
+	--color-dts-table-border: #f2f2f2;
+	--color-dts-table-header-bg: #f2f2f2;
+	--color-dts-action: #106cb8;
+	/* No legacy source -- DEF-031's own new null-workflowStatus state (design.md Decision 8). */
+	--color-dts-status-missing: #808080;
+	--spacing-dts-cell-padding: 0.57rem;
+	--spacing-dts-row-height: 3.86rem;
+	--radius-dts-button: 0.57rem;
+
+	/* ca-he-list-filters (6h) form-input tokens -- design.md Decision 12 + its Task 0.1 addendum. */
+	--color-dts-input-border: #cccccc;
+	--color-dts-input-border-hover: #004f91;
+	--radius-dts-input: 6px;
+	--spacing-dts-input-padding: 0.4rem 0.57rem;
+	--spacing-dts-select-padding: 5px 2.4rem 3px 0.57rem;
+	--spacing-dts-checkbox-size: 1.71rem;
+	--color-dts-checkbox-checked: #004f91;
+	--shadow-dts-checkbox-glow: 0px 1px 8px 0px rgba(0, 79, 145, 0.41);
+
+	/* Gate 9 findings -- legacy's own hazard-search dropdown hover color and <li> padding. */
+	--color-dts-option-hover: #f5f5f5;
+	--spacing-dts-option-padding: 5px 12px;
+
+	/* ca-he-route-adapter-write (6c) -- legacy's own FieldErrors2 uses an inline style for this;
+	   extracted here so the new create/edit form can reuse a shared class instead (no inline styles). */
+	--color-dts-error: red;
+
+	/* ca-he-spatial-footprint-picker (6c) -- Button/Dialog primitives, design.md Decision 12's
+	   token table. Values sourced from style-dts.css's real .mg-button-primary/.mg-button-outline
+	   rules and Card.tsx's own elevation shadow -- none invented. */
+	--color-dts-button-primary-bg: #004f91;
+	--color-dts-button-disabled-bg: #808080;
+	--shadow-dts-button-primary-focus: 0 0 0 2px #106cb8;
+	--shadow-dts-button-outline-hover: 0 0 0 2px rgba(145, 202, 255, 0.4);
+	--spacing-dts-button-padding: 0.86rem 1.14rem;
+	--color-dts-overlay: rgba(0, 0, 0, 0.5);
+	--shadow-dts-dialog:
+		0 2px 1px -1px rgba(0, 0, 0, 0.2), 0 1px 1px 0 rgba(0, 0, 0, 0.14),
+		0 1px 3px 0 rgba(0, 0, 0, 0.12);
+}
+
+/* ca-he-route-adapter-write (6c) -- generic per-field server-error list, shared across every
+   field in the create/edit form, not scoped to one. */
+.dts-field-error-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.dts-field-error-list li {
+	color: var(--color-dts-error);
+}
+
+/* ca-he-spatial-footprint-picker -- a single inline rejection message, not a field-error list. */
+.dts-inline-error {
+	color: var(--color-dts-error);
+}
+
+/* Indents react-aria-components' Tree rows by RAC's own --tree-item-level inline property --
+   3em per level, legacy TreeView's own ul.tree li indent; logical side so RTL flips. */
+.dts-division-tree-item {
+	padding-inline-start: calc((var(--tree-item-level, 1) - 1) * 3em);
+}
+
+/* ca-he-list-filters (6h) -- pseudo-class states aren't expressible via inline style/@theme alone. */
+.dts-checkbox-label {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	cursor: pointer;
+}
+
+.dts-checkbox {
+	appearance: none;
+	-webkit-appearance: none;
+	cursor: pointer;
+	width: var(--spacing-dts-checkbox-size);
+	height: var(--spacing-dts-checkbox-size);
+	margin: 0;
+	padding: 0;
+	flex-shrink: 0;
+	background-color: #fff;
+	border: 1px solid var(--color-dts-input-border);
+	border-radius: var(--radius-dts-input);
+}
+
+.dts-checkbox:hover:not(:disabled),
+.dts-checkbox:focus-visible {
+	box-shadow: var(--shadow-dts-checkbox-glow);
+	/* Legacy's checkbox also inherits border-color from the generic input:hover rule (Gate 9). */
+	border-color: var(--color-dts-input-border-hover);
+	outline: none;
+}
+
+.dts-checkbox:checked {
+	background: var(--color-dts-checkbox-checked)
+		url("/assets/icons/tick-white.svg") 3px 3px no-repeat;
+}
+
+.dts-select-trigger {
+	appearance: none;
+	background: #fff url("/assets/icons/chevron-down.svg") no-repeat;
+	background-size: 10px;
+	background-position: top 48% right 0.57rem;
+	border: 1px solid var(--color-dts-input-border);
+	border-radius: var(--radius-dts-input);
+	padding: var(--spacing-dts-select-padding);
+	width: 100%;
+	text-align: left;
+	cursor: pointer;
+	/* Matches legacy's own input/select line-height (style-dts.css:1553) -- that rule's selector
+	   list excludes `button`, so without this a <button> trigger falls back to the browser's
+	   much shorter default line-height (Gate 9 finding). */
+	line-height: 1.7;
+}
+
+.dts-select-trigger:hover,
+.dts-select-trigger:focus-visible {
+	border-color: var(--color-dts-input-border-hover);
+	outline: none;
+}
+
+.dts-select-popover {
+	background: #fff;
+	border: 1px solid var(--color-dts-input-border);
+	border-radius: var(--radius-dts-input);
+	box-shadow: 0 2px 4px rgba(9, 3, 3, 0.1);
+	/* !important: RAC's own inline collision-avoidance max-height otherwise wins (Gate 9). */
+	max-height: 200px !important;
+	overflow-y: auto;
+	/* RAC sets --trigger-width inline for exactly this; nothing consumed it (Gate 9 finding),
+	   so the popover collapsed to its content's width instead of the trigger's. */
+	width: var(--trigger-width);
+}
+
+/* Legacy's own hover highlight for its hazard-search dropdown (hazardevent-filters.tsx's inline
+   onMouseEnter/onMouseLeave) -- applied to both hover and keyboard focus here since RAC's
+   ListBoxItem, unlike legacy's unaccessible dropdown, supports real keyboard navigation too.
+   Shared .dts-select-popover class, so this covers every Select/Combobox dropdown. */
+.dts-select-popover [data-hovered],
+.dts-select-popover [data-focused] {
+	background-color: var(--color-dts-option-hover);
+}
+
+/* Same legacy source's own <li> padding (hazardevent-filters.tsx), options had none before
+   (Gate 9). Shared .dts-select-popover class covers every Select/Combobox dropdown. */
+.dts-select-popover [role="option"] {
+	padding: var(--spacing-dts-option-padding);
+}
+
+/* Legacy's label-to-control gap (style-dts.css:1517-1523) only works because it wraps both as
+   children of one real <label> participating in .dts-form-component's own subgrid -- RAC's
+   Select/ComboBox render a <div>, not a <label>, so that rule never matches them (Gate 9 finding).
+   Same gap value, via flex instead of subgrid since these aren't a real <label>. */
+.dts-form-component .react-aria-Select,
+.dts-form-component .react-aria-ComboBox {
+	display: flex;
+	flex-direction: column;
+	gap: 0.57rem;
+}
+
+.dts-date-input,
+.dts-text-input {
+	border: 1px solid var(--color-dts-input-border);
+	border-radius: var(--radius-dts-input);
+	padding: var(--spacing-dts-input-padding);
+	width: 100%;
+}
+
+.dts-date-input:hover,
+.dts-date-input:focus-visible,
+.dts-text-input:hover,
+.dts-text-input:focus-visible {
+	border-color: var(--color-dts-input-border-hover);
+	outline: none;
+}
+
+/* Button primitive (design.md Decision 12). RAC's Button exposes [data-hovered]/
+   [data-focus-visible]/[data-disabled], not native pseudo-classes -- matches
+   .dts-select-popover's own [data-hovered]/[data-focused] precedent. */
+.dts-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.57rem;
+	border-radius: var(--radius-dts-button);
+	padding: var(--spacing-dts-button-padding);
+	font-weight: 600;
+	line-height: 1.5;
+	cursor: pointer;
+}
+
+.dts-button--primary {
+	background-color: var(--color-dts-button-primary-bg);
+	color: #fff;
+	border: 1px solid transparent;
+}
+.dts-button--primary[data-hovered] {
+	background-color: var(--color-dts-action);
+}
+.dts-button--primary[data-focus-visible] {
+	box-shadow: var(--shadow-dts-button-primary-focus);
+	outline: none;
+}
+.dts-button--primary[data-disabled] {
+	background-color: var(--color-dts-button-disabled-bg);
+	color: var(--color-dts-input-border);
+	cursor: not-allowed;
+}
+
+.dts-button--outline {
+	background-color: transparent;
+	color: var(--color-dts-button-primary-bg);
+	border: 1px solid var(--color-dts-button-primary-bg);
+}
+.dts-button--outline[data-hovered],
+.dts-button--outline[data-focus-visible] {
+	border-color: var(--color-dts-action);
+	color: var(--color-dts-action);
+	box-shadow: var(--shadow-dts-button-outline-hover);
+	outline: none;
+}
+.dts-button--outline[data-disabled] {
+	color: var(--color-dts-input-border);
+	border-color: var(--color-dts-input-border);
+	cursor: not-allowed;
+}
+
+/* ca-he-spatial-footprint-picker (6c) -- Dialog primitive (design.md Decision 12). Panel border/
+   radius reuse .dts-select-popover's own bordered-panel tokens; shadow copied from Card.tsx's
+   elevation (no legacy PrimeReact-dialog-equivalent rule exists to match instead). */
+.dts-dialog-overlay {
+	position: fixed;
+	inset: 0;
+	background: var(--color-dts-overlay);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 1000;
+}
+
+.dts-dialog-panel {
+	background: #fff;
+	border: 1px solid var(--color-dts-input-border);
+	border-radius: var(--radius-dts-input);
+	box-shadow: var(--shadow-dts-dialog);
+	max-height: 90vh;
+	overflow-y: auto;
+	padding: 1.5rem;
+}
+
+.dts-dialog-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	font-weight: 600;
+	margin-bottom: 1rem;
+}
+
+.dts-dialog-body {
+	margin-bottom: 1.5rem;
+}
+
+.dts-dialog-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.75rem;
+}
+
+/* ca-he-spatial-footprint-picker (6c) -- MultiSelectCombobox chip row (design.md Decision 12).
+   No legacy color exists for this (style-dts.css's own multiselect rules style only layout);
+   reuses this app's existing neutral bordered-surface tokens instead of inventing one. */
+.dts-multiselect-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+}
+
+.dts-multiselect-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	background: var(--color-dts-option-hover);
+	border: 1px solid var(--color-dts-input-border);
+	border-radius: var(--radius-dts-input);
+	padding: 0.2rem 0.6rem;
+}

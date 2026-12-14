@@ -1,4 +1,11 @@
-## ADDED Requirements
+# domain-error-hierarchy Specification
+
+## Purpose
+
+Defines the shared `DomainError` base class and its concrete subtypes, the error vocabulary used
+across the Clean Architecture domains (ADR-003).
+
+## Requirements
 
 ### Requirement: DomainError base class
 `DomainError` SHALL be an abstract TypeScript class that extends the built-in `Error`. It SHALL
@@ -161,3 +168,19 @@ compile error.
 - **WHEN** a class extends `DomainError` and omits the `statusHint` property
 - **THEN** `yarn tsc` SHALL report a type error (non-abstract class does not implement
   inherited abstract member `statusHint`)
+
+### Requirement: A DomainError can carry the original error as its cause
+
+`DomainError`'s constructor SHALL accept optional standard `ErrorOptions` after its existing
+arguments and pass them to `Error`, so `cause` is set only when given. Existing subclasses and
+callers are unchanged. A client response MUST NOT include the cause.
+
+#### Scenario: The cause is kept
+
+- **WHEN** a concrete subclass is constructed with `{ cause: original }`
+- **THEN** `err.cause` MUST be `original`
+
+#### Scenario: No cause by default
+
+- **WHEN** a subclass is constructed without options
+- **THEN** `err` MUST NOT have an own `cause` property

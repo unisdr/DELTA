@@ -125,6 +125,7 @@ Without it, an unauthenticated request reaches the permission check, `hasPermiss
 of the expected login redirect.
 
 **Rule for migrations under `_authenticated+/`:**
+
 - Routes with **no permission check** (auth-only): may rely on the layout; their loaders need
   not call `requireUser` themselves. The layout redirect will win because React Router's
   `findRedirect` iterates results in reverse (child-first) and the child throws no redirect
@@ -143,6 +144,7 @@ of what the parent layout throws.
 **`authLoaderGetUserForFrontend` / `authLoaderGetAuth` migration note:** These helpers read
 `args.userSession` — a field that `authLoaderWithPerm` injected into loader args before calling
 the inner function. When removing the wrapper, the migrated loader must:
+
 1. Capture the `UserSession` returned by `requireUser`: `const userSession = await requireUser(...)`
 2. Spread it into a named variable before passing to these helpers:
    ```ts

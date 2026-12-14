@@ -1,10 +1,5 @@
 [
   {
-    "id": "access_management.all_roles",
-    "translation": "All Roles",
-    "description": "File: app/pages/AccessManagementPage.tsx:281"
-  },
-  {
     "id": "admin.add_country_account",
     "translation": "Add country account",
     "description": "File: app/routes/$lang+/admin+/country-accounts+/_layout.tsx:269"
@@ -17,22 +12,27 @@
   {
     "id": "admin.admins_email",
     "translation": "Admin's email",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:330"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:338"
   },
   {
     "id": "admin.clone_country_account",
     "translation": "Clone Country Account",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:93"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:96"
   },
   {
     "id": "admin.clone_country_account_timeout",
     "translation": "Cloning took too long for this instance. Please try again, or clone a smaller dataset.",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:60"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:63"
   },
   {
     "id": "admin.clone_instance",
     "translation": "Clone instance",
     "description": "File: app/routes/$lang+/admin+/country-accounts+/_layout.tsx:221"
+  },
+  {
+    "id": "admin.config_incomplete_contact_admin",
+    "translation": "System configuration is incomplete or invalid. Please check server logs and contact your system administrator.",
+    "description": "File: app/routes/$lang+/admin+/login.tsx:390"
   },
   {
     "id": "admin.country_account_cloned",
@@ -62,12 +62,12 @@
   {
     "id": "admin.country_account_updated",
     "translation": "Country account updated successfully",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:103"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:111"
   },
   {
     "id": "admin.country_type",
     "translation": "Country type",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:205"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:213"
   },
   {
     "id": "admin.create_country_account",
@@ -77,7 +77,7 @@
   {
     "id": "admin.currency_lock_notice",
     "translation": "Currency is fixed after setup and can be changed only when currency conversion is available.",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:321"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:329"
   },
   {
     "id": "admin.db_connection_string_missing",
@@ -102,7 +102,7 @@
   {
     "id": "admin.edit_country_account",
     "translation": "Edit country account",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:189"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:197"
   },
   {
     "id": "admin.edit_fictitious_country",
@@ -137,22 +137,22 @@
   {
     "id": "admin.instance_type",
     "translation": "Instance type",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:349"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:357"
   },
   {
     "id": "admin.instance_type_desinventar_archive",
     "translation": "DesInventar Archive",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:372"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:380"
   },
   {
     "id": "admin.instance_type_official",
     "translation": "Official",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:358"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:366"
   },
   {
     "id": "admin.instance_type_training",
     "translation": "Training",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:365"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:373"
   },
   {
     "id": "admin.invitation_resent",
@@ -162,7 +162,7 @@
   {
     "id": "admin.main_admins_email",
     "translation": "Main admin's email",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:334"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:342"
   },
   {
     "id": "admin.manage_country_accounts_super_admin",
@@ -172,7 +172,7 @@
   {
     "id": "admin.max_n_characters",
     "translation": "Max {n} characters",
-    "description": "Maximum character limit for input, currently set to 20 File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:133"
+    "description": "Maximum character limit for input, currently set to 20 File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:139"
   },
   {
     "id": "admin.primary_admin_email",
@@ -180,14 +180,9 @@
     "description": "File: app/routes/$lang+/admin+/country-accounts+/_layout.tsx:315"
   },
   {
-    "id": "admin.required_config_missing_in_env_file",
-    "translation": "The following required configuration variables are missing or have invalid values in your {file} file.",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:388"
-  },
-  {
     "id": "admin.resend_email",
     "translation": "Resend invitation email",
-    "description": "File: app/pages/AccessManagementPage.tsx:183"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/_layout.tsx:201"
   },
   {
     "id": "admin.resend_invitation_confirm_message",
@@ -207,32 +202,27 @@
   {
     "id": "admin.short_description",
     "translation": "Short description",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:249"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/edit.$id.tsx:257"
   },
   {
     "id": "admin.signin_admin_management",
     "translation": "Sign in - Admin Management",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:453"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:433"
   },
   {
     "id": "admin.signin_with_azure_b2c_sso",
     "translation": "Sign in with Azure B2C SSO",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:605"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:585"
   },
   {
     "id": "admin.system_config_errors",
     "translation": "System configuration errors",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:382"
-  },
-  {
-    "id": "admin.update_env_file",
-    "translation": "Please update your .env file with the correct values before proceeding.",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:410"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:384"
   },
   {
     "id": "admin.use_sso_for_access",
     "translation": "Use your organization's Single Sign-On to access your admin account.",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:593"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:573"
   },
   {
     "id": "all_statuses",
@@ -247,7 +237,7 @@
   {
     "id": "analysis.affected_areas_zones",
     "translation": "Affected areas/zones",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1256"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1270"
   },
   {
     "id": "analysis.affected_people",
@@ -267,7 +257,7 @@
   {
     "id": "analysis.affiliated_records",
     "translation": "Affiliated record(s)",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:690"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:704"
   },
   {
     "id": "analysis.age_group_distribution_tooltip",
@@ -277,7 +267,7 @@
   {
     "id": "analysis.apply_filters",
     "translation": "Apply filters",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:627"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:641"
   },
   {
     "id": "analysis.applying_filters",
@@ -292,42 +282,42 @@
   {
     "id": "analysis.asset",
     "translation": "Asset",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:407"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:430"
   },
   {
     "id": "analysis.children_adults_and_seniors_affected",
     "translation": "Children, adults, and seniors affected",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1202"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1216"
   },
   {
     "id": "analysis.clear",
     "translation": "Clear",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:638"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:652"
   },
   {
     "id": "analysis.damage",
     "translation": "Damage",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1381"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1395"
   },
   {
     "id": "analysis.damage_id",
     "translation": "Damage ID",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:382"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:405"
   },
   {
     "id": "analysis.damage_in_currency",
     "translation": "Damage in {currency}",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:762"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:776"
   },
   {
     "id": "analysis.damage_in_sector_and_currency",
     "translation": "Damage in {sector_name} in {currency}",
-    "description": "Title showing total damage for a specific sector and currency. Placeholders {sector_name} and {currency} are replaced. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:224"
+    "description": "Title showing total damage for a specific sector and currency. Placeholders {sector_name} and {currency} are replaced. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:247"
   },
   {
     "id": "analysis.damages",
     "translation": "Damages",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:343"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:366"
   },
   {
     "id": "analysis.damages_and_losses",
@@ -350,9 +340,9 @@
     "description": "File: app/frontend/analytics/sectors/sections/ImpactOnSector.tsx:439"
   },
   {
-    "id": "analysis.data_based_on_published_records",
-    "translation": "Data shown is based on published records",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1574"
+    "id": "analysis.data_based_on_validated_published_records",
+    "translation": "Data shown is based on validated and published records",
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1588"
   },
   {
     "id": "analysis.data_not_recorded_or_still_processing",
@@ -367,7 +357,7 @@
   {
     "id": "analysis.date_range",
     "translation": "Date: {startDate} to {endDate}",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:731"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:745"
   },
   {
     "id": "analysis.dead_icon",
@@ -377,7 +367,7 @@
   {
     "id": "analysis.death",
     "translation": "Death",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:899"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:913"
   },
   {
     "id": "analysis.deaths",
@@ -392,12 +382,12 @@
   {
     "id": "analysis.detailed_effects_in_sector",
     "translation": "Detailed effects in {sector_name}",
-    "description": "Title for detailed effects section. Placeholder {sector_name} is replaced with the selected sector name. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:326"
+    "description": "Title for detailed effects section. Placeholder {sector_name} is replaced with the selected sector name. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:349"
   },
   {
     "id": "analysis.details_of_effects",
     "translation": "Details of effects",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1464"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1478"
   },
   {
     "id": "analysis.disability_poverty_distribution_tooltip",
@@ -407,17 +397,17 @@
   {
     "id": "analysis.disaster_event",
     "translation": "Disaster event",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:596"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:610"
   },
   {
     "id": "analysis.disaster_event_impacts_on_sectors",
     "translation": "{disaster_event} impacts on sectors",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1368"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1382"
   },
   {
     "id": "analysis.disaster_events_analysis",
     "translation": "Disaster events analysis",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:573"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:587"
   },
   {
     "id": "analysis.disaster_events_impacting_sectors",
@@ -427,7 +417,7 @@
   {
     "id": "analysis.disaster_record_id",
     "translation": "Disaster record ID",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:370"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:393"
   },
   {
     "id": "analysis.disaster_summary.damages",
@@ -457,7 +447,7 @@
   {
     "id": "analysis.displaced",
     "translation": "Displaced",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1035"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1049"
   },
   {
     "id": "analysis.displaced_people",
@@ -467,12 +457,12 @@
   {
     "id": "analysis.disruption_id",
     "translation": "Disruption ID",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:670"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:693"
   },
   {
     "id": "analysis.disruptions",
     "translation": "Disruptions",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:631"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:654"
   },
   {
     "id": "analysis.distribution_of_affected_people_by_gender",
@@ -482,17 +472,17 @@
   {
     "id": "analysis.distribution_of_impacts_geographic_levels",
     "translation": "Distribution of impacts across different geographic levels",
-    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:234"
+    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:270"
   },
   {
     "id": "analysis.duration_days",
     "translation": "Duration (days)",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:694"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:717"
   },
   {
     "id": "analysis.duration_hours",
     "translation": "Duration (hours)",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:706"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:729"
   },
   {
     "id": "analysis.effect_details",
@@ -533,11 +523,6 @@
     "id": "analysis.events_over_time_tooltip",
     "translation": "Distribution of events over time showing frequency and patterns",
     "description": "File: app/frontend/analytics/sectors/sections/ImpactOnSector.tsx:515"
-  },
-  {
-    "id": "analysis.failed_to_fetch_geographic_data",
-    "translation": "Failed to fetch geographic data",
-    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:219"
   },
   {
     "id": "analysis.failed_to_load_hazard_impact_data",
@@ -597,7 +582,7 @@
   {
     "id": "analysis.hazards_analysis",
     "translation": "Hazards analysis",
-    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:392"
+    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:400"
   },
   {
     "id": "analysis.homeless_people",
@@ -612,57 +597,57 @@
   {
     "id": "analysis.human_effects",
     "translation": "Human effects",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:847"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:861"
   },
   {
     "id": "analysis.human_effects.children_adults_and_seniors_affected_tooltip",
     "translation": "Children, adults, and seniors affected is the number of children, adults, and seniors who were affected by the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1213"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1227"
   },
   {
     "id": "analysis.human_effects.death_tooltip",
     "translation": "Death is the number of people who died as a result of the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:907"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:921"
   },
   {
     "id": "analysis.human_effects.displaced_tooltip",
     "translation": "Displaced is the number of people who were displaced as a result of the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1046"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1060"
   },
   {
     "id": "analysis.human_effects.injured_tooltip",
     "translation": "Injured is the number of people who were injured as a result of the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:940"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:954"
   },
   {
     "id": "analysis.human_effects.men_and_women_affected_tooltip",
     "translation": "Men and women affected is the number of men and women who were affected by the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1091"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1105"
   },
   {
     "id": "analysis.human_effects.missing_tooltip",
     "translation": "Missing is the number of people who were missing as a result of the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:973"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:987"
   },
   {
     "id": "analysis.human_effects.people_directly_affected_tooltip",
     "translation": "People directly affected (old DesInventar) is the number of people who were directly affected by the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1013"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1027"
   },
   {
     "id": "analysis.human_effects.persons_with_disabilities_and_living_in_poverty_affected_tooltip",
     "translation": "Persons with disabilities and living in poverty affected is the number of persons with disabilities and living in poverty who were affected by the disaster event.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1163"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1177"
   },
   {
     "id": "analysis.human_effects.total_people_affected_tooltip",
     "translation": "Total people affected is the sum of injured, missing, directly affected people and displaced",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:868"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:882"
   },
   {
     "id": "analysis.impact_by_geographic_level",
     "translation": "Impact by geographic level",
-    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:134"
+    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:142"
   },
   {
     "id": "analysis.impact_by_hazard_type",
@@ -677,7 +662,7 @@
   {
     "id": "analysis.impact_in_sector_by_geographic_level",
     "translation": "Impact in {sector} Sector by Geographic level",
-    "description": "Title for impact analysis in a sector, broken down by geographic level. {sector} is the name of the sector. File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:161"
+    "description": "Title for impact analysis in a sector, broken down by geographic level. {sector} is the name of the sector. File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:169"
   },
   {
     "id": "analysis.impact_in_sector_by_hazard_type",
@@ -687,7 +672,7 @@
   {
     "id": "analysis.impact_in_subsector_by_geographic_level",
     "translation": "Impact in {subsector} ({sector} Sector) by Geographic level",
-    "description": "Title for impact analysis in a subsector under a main sector, broken down by geographic level. {subsector} is the subsector name, {sector} is the main sector name. File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:149"
+    "description": "Title for impact analysis in a subsector under a main sector, broken down by geographic level. {subsector} is the subsector name, {sector} is the main sector name. File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:157"
   },
   {
     "id": "analysis.impact_in_subsector_by_hazard_type",
@@ -707,7 +692,7 @@
   {
     "id": "analysis.injured",
     "translation": "Injured",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:929"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:943"
   },
   {
     "id": "analysis.injured_icon",
@@ -747,7 +732,7 @@
   {
     "id": "analysis.losses",
     "translation": "Losses",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:497"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:520"
   },
   {
     "id": "analysis.losses_by_hazard_type",
@@ -757,32 +742,32 @@
   {
     "id": "analysis.losses_id",
     "translation": "Losses ID",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:536"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:559"
   },
   {
     "id": "analysis.losses_in_currency",
     "translation": "Losses in {currency}",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:787"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:801"
   },
   {
     "id": "analysis.losses_in_sector_and_currency",
     "translation": "Losses in {sector} in {currency}",
-    "description": "Title showing losses for a specific sector and currency. Placeholders {sector} and {currency} are replaced with actual values. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:256"
+    "description": "Title showing losses for a specific sector and currency. Placeholders {sector} and {currency} are replaced with actual values. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:279"
   },
   {
     "id": "analysis.men_and_women_affected",
     "translation": "Men and women affected",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1079"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1093"
   },
   {
     "id": "analysis.metric_in_currency",
     "translation": "{label} in {currency}",
-    "description": "Displays a metric label followed by the currency. {label} is the metric (e.g. Total damages), {currency} is the currency code (e.g. USD). File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:184"
+    "description": "Displays a metric label followed by the currency. {label} is the metric (e.g. Total damages), {currency} is the currency code (e.g. USD). File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:192"
   },
   {
     "id": "analysis.missing",
     "translation": "Missing",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:962"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:976"
   },
   {
     "id": "analysis.missing_icon",
@@ -820,11 +805,6 @@
     "description": "Header for the most recent events of a hazard in a specific geographic area. {hazard}=hazard name, {geographic}=geographic name. File: app/frontend/analytics/hazards/sections/DisasterEventsList.tsx:24"
   },
   {
-    "id": "analysis.no_admin_divisions_available",
-    "translation": "No administrative divisions are available in the system. Please contact your administrator to set up geographic boundaries.",
-    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:213"
-  },
-  {
     "id": "analysis.no_damage_records_details",
     "translation": "No damage records details available for the selected criteria.",
     "description": "File: app/frontend/analytics/sectors/sections/EffectDetails.tsx:332"
@@ -832,7 +812,7 @@
   {
     "id": "analysis.no_damages_data_for_criteria",
     "translation": "No damages data available for the selected criteria.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:348"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:371"
   },
   {
     "id": "analysis.no_data_available",
@@ -842,12 +822,12 @@
   {
     "id": "analysis.no_data_for_sector_criteria",
     "translation": "No data available for the selected criteria ({sector_name})",
-    "description": "Message shown when no data is available for the selected sector. Placeholder {sector_name} is replaced with the actual sector name. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:208"
+    "description": "Message shown when no data is available for the selected sector. Placeholder {sector_name} is replaced with the actual sector name. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:231"
   },
   {
     "id": "analysis.no_disruption_data_for_criteria",
     "translation": "No disruption data available for the selected criteria.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:636"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:659"
   },
   {
     "id": "analysis.no_disruption_records_details",
@@ -870,11 +850,6 @@
     "description": "File: app/components/CustomMap.tsx:848"
   },
   {
-    "id": "analysis.no_geographic_data_for_filters",
-    "translation": "No geographic data available for the selected filters.",
-    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:296"
-  },
-  {
     "id": "analysis.no_geographic_impact_data_found_for_filters",
     "translation": "No geographic impact data found for the selected filters. Try adjusting your selection.",
     "description": "File: app/components/CustomMap.tsx:855"
@@ -892,7 +867,7 @@
   {
     "id": "analysis.no_losses_data_for_criteria",
     "translation": "No losses data available for the selected criteria.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:502"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:525"
   },
   {
     "id": "analysis.no_matching_events_found",
@@ -942,12 +917,12 @@
   {
     "id": "analysis.number_of_people_affected",
     "translation": "Number of people affected",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:730"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:753"
   },
   {
     "id": "analysis.number_of_users_affected",
     "translation": "Number of users affected",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:718"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:741"
   },
   {
     "id": "analysis.people_affected",
@@ -962,12 +937,12 @@
   {
     "id": "analysis.people_directly_affected_old_desinventar",
     "translation": "People directly affected (old DesInventar)",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1002"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1016"
   },
   {
     "id": "analysis.persons_with_disabilities_and_living_in_poverty_affected",
     "translation": "Persons with disabilities and living in poverty affected",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1152"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1166"
   },
   {
     "id": "analysis.please_select_filters_to_view_geographic_impact",
@@ -977,12 +952,12 @@
   {
     "id": "analysis.private_cost",
     "translation": "Private cost",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:584"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:607"
   },
   {
     "id": "analysis.public_cost",
     "translation": "Public cost",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:572"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:595"
   },
   {
     "id": "analysis.recovery",
@@ -992,22 +967,22 @@
   {
     "id": "analysis.recovery_cost",
     "translation": "Recovery cost",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:440"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:463"
   },
   {
     "id": "analysis.recovery_in_currency",
     "translation": "Recovery in {currency}",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:813"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:827"
   },
   {
     "id": "analysis.recovery_in_sector_and_currency",
     "translation": "Recovery in {sector} in {currency}",
-    "description": "Title showing recovery cost for a specific sector and currency. Placeholders {sector} and {currency} are replaced with actual values. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:288"
+    "description": "Title showing recovery cost for a specific sector and currency. Placeholders {sector} and {currency} are replaced with actual values. File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:311"
   },
   {
     "id": "analysis.recovery_need",
     "translation": "Recovery need",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1419"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1433"
   },
   {
     "id": "analysis.repair_replacement",
@@ -1017,7 +992,7 @@
   {
     "id": "analysis.repair_replacement_cost",
     "translation": "Repair/Replacement cost",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:428"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:451"
   },
   {
     "id": "analysis.response_cost",
@@ -1052,12 +1027,12 @@
   {
     "id": "analysis.sector",
     "translation": "Sector",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1476"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1490"
   },
   {
     "id": "analysis.sector_classification",
     "translation": "Sector classification",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:395"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:418"
   },
   {
     "id": "analysis.sector_dashboard_description",
@@ -1072,17 +1047,17 @@
   {
     "id": "analysis.sectors",
     "translation": "Sectors analysis",
-    "description": "File: app/routes/$lang+/analytics+/sectors.tsx:793"
+    "description": "File: app/routes/$lang+/analytics+/sectors.tsx:760"
   },
   {
     "id": "analysis.select_and_apply_filters",
     "translation": "Please select and apply filters above to view the analysis.",
-    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:440"
+    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:448"
   },
   {
     "id": "analysis.select_and_apply_filters_above",
     "translation": "Please select and apply filters above to view the analysis.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:674"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:688"
   },
   {
     "id": "analysis.select_hazard_cluster",
@@ -1097,12 +1072,12 @@
   {
     "id": "analysis.select_sector",
     "translation": "Select sector",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1491"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1505"
   },
   {
     "id": "analysis.select_sector_first",
     "translation": "Select sector first",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1520"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1534"
   },
   {
     "id": "analysis.select_sector_to_view_hazard_impact",
@@ -1137,27 +1112,27 @@
   {
     "id": "analysis.sub_sector",
     "translation": "Sub sector",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1508"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1522"
   },
   {
     "id": "analysis.total_affected",
     "translation": "Total affected",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1309"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1323"
   },
   {
     "id": "analysis.total_damage",
     "translation": "Total damage",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:356"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:370"
   },
   {
     "id": "analysis.total_damage_in_currency",
     "translation": "Total damage in {currency}",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1283"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1297"
   },
   {
     "id": "analysis.total_damages",
     "translation": "Total damages",
-    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:62"
+    "description": "File: app/frontend/analytics/sectors/sections/ImpactMap.tsx:75"
   },
   {
     "id": "analysis.total_damages_in_currency",
@@ -1167,7 +1142,7 @@
   {
     "id": "analysis.total_damages_legend",
     "translation": "Total damages in {currency}",
-    "description": "Legend title showing total damages; placeholder {currency} is the currency code File: app/routes/$lang+/analytics+/disaster-events.tsx:550"
+    "description": "Legend title showing total damages; placeholder {currency} is the currency code File: app/routes/$lang+/analytics+/disaster-events.tsx:564"
   },
   {
     "id": "analysis.total_disaster_events_impacting_sector",
@@ -1207,12 +1182,12 @@
   {
     "id": "analysis.total_losses",
     "translation": "Total losses",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:336"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:350"
   },
   {
     "id": "analysis.total_losses_in_currency",
     "translation": "Total losses in {currency}",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1328"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1342"
   },
   {
     "id": "analysis.total_losses_monetary_value_of_losses_caused_by_hazards",
@@ -1232,7 +1207,7 @@
   {
     "id": "analysis.total_number_of_assets",
     "translation": "Number of assets",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:416"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:439"
   },
   {
     "id": "analysis.total_number_of_deaths",
@@ -1257,7 +1232,7 @@
   {
     "id": "analysis.total_people_affected",
     "translation": "Total people affected",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:318"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:332"
   },
   {
     "id": "analysis.total_people_affected_tooltip",
@@ -1282,27 +1257,27 @@
   {
     "id": "analysis.view_detailed_info_sector",
     "translation": "View detailed information about damages, losses, and disruptions in the selected sector.",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:337"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.sector.tsx:360"
   },
   {
     "id": "analysis.view_records",
     "translation": "View records",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:703"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:717"
   },
   {
     "id": "analysis.welcome_disaster_events_dashboard",
     "translation": "Welcome to the disaster events dashboard! 🌟",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:668"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:682"
   },
   {
     "id": "analysis.welcome_hazard_dashboard",
     "translation": "Welcome to the hazard dashboard! 🌟",
-    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:434"
+    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:442"
   },
   {
     "id": "analysis.welcome_to_sectors_dashboard",
     "translation": "Welcome to the sectors dashboard! 🌟",
-    "description": "File: app/routes/$lang+/analytics+/sectors.tsx:835"
+    "description": "File: app/routes/$lang+/analytics+/sectors.tsx:802"
   },
   {
     "id": "analysis.zero_impact_confirmed",
@@ -1320,9 +1295,14 @@
     "description": "File: app/frontend/api_key.tsx:153"
   },
   {
-    "id": "api_keys.add_new",
-    "translation": "Add new API key",
-    "description": "File: app/routes/$lang+/settings+/api-key+/_layout.tsx:110"
+    "id": "api_keys.add_api_key",
+    "translation": "Add API key",
+    "description": "File: app/pages/ApiKeysPage.tsx:358"
+  },
+  {
+    "id": "api_keys.api_key_created",
+    "translation": "API key created",
+    "description": "File: app/pages/ApiKeysPage.tsx:704"
   },
   {
     "id": "api_keys.api_keys",
@@ -1350,9 +1330,54 @@
     "description": "File: app/frontend/api_key.tsx:115"
   },
   {
+    "id": "api_keys.copy_key",
+    "translation": "Copy key",
+    "description": "File: app/pages/ApiKeysPage.tsx:364"
+  },
+  {
+    "id": "api_keys.copy_key_for",
+    "translation": "Copy key for {name}",
+    "description": "File: app/pages/ApiKeysPage.tsx:481"
+  },
+  {
+    "id": "api_keys.create_key",
+    "translation": "Create key",
+    "description": "File: app/pages/ApiKeysPage.tsx:606"
+  },
+  {
+    "id": "api_keys.created",
+    "translation": "Created",
+    "description": "File: app/pages/ApiKeysPage.tsx:345"
+  },
+  {
     "id": "api_keys.created_at",
     "translation": "Created at",
     "description": "File: app/frontend/api_key.tsx:236"
+  },
+  {
+    "id": "api_keys.delete_api_key",
+    "translation": "Delete API key",
+    "description": "File: app/pages/ApiKeysPage.tsx:759"
+  },
+  {
+    "id": "api_keys.delete_key",
+    "translation": "Delete key",
+    "description": "File: app/pages/ApiKeysPage.tsx:778"
+  },
+  {
+    "id": "api_keys.delete_key_for",
+    "translation": "Delete {name}",
+    "description": "File: app/pages/ApiKeysPage.tsx:538"
+  },
+  {
+    "id": "api_keys.delete_key_tooltip",
+    "translation": "Delete key",
+    "description": "File: app/pages/ApiKeysPage.tsx:531"
+  },
+  {
+    "id": "api_keys.delete_warning",
+    "translation": "will be deleted. Applications that use this key will stop working straight away. This cannot be undone.",
+    "description": "File: app/pages/ApiKeysPage.tsx:787"
   },
   {
     "id": "api_keys.disabled_reason",
@@ -1365,9 +1390,24 @@
     "description": "File: app/frontend/api_key.tsx:194"
   },
   {
+    "id": "api_keys.duplicate_name",
+    "translation": "A key with this name already exists.",
+    "description": "File: app/pages/ApiKeysPage.tsx:261"
+  },
+  {
     "id": "api_keys.edit",
     "translation": "Edit API key",
     "description": "File: app/frontend/api_key.tsx:152"
+  },
+  {
+    "id": "api_keys.empty_state",
+    "translation": "No API keys yet. Add one when another application needs access to this site's data.",
+    "description": "File: app/pages/ApiKeysPage.tsx:456"
+  },
+  {
+    "id": "api_keys.enter_name",
+    "translation": "Enter a name.",
+    "description": "File: app/pages/ApiKeysPage.tsx:249"
   },
   {
     "id": "api_keys.inactive_user",
@@ -1375,9 +1415,9 @@
     "description": "File: app/frontend/api_key.tsx:202"
   },
   {
-    "id": "api_keys.key_name",
-    "translation": "Key Name",
-    "description": "File: app/routes/$lang+/settings+/api-key+/_layout.tsx:135"
+    "id": "api_keys.key",
+    "translation": "Key",
+    "description": "File: app/pages/ApiKeysPage.tsx:335"
   },
   {
     "id": "api_keys.managed_by",
@@ -1390,9 +1430,54 @@
     "description": "File: app/frontend/api_key.tsx:53"
   },
   {
+    "id": "api_keys.name_help",
+    "translation": "Name the key after the application that will use it.",
+    "description": "File: app/pages/ApiKeysPage.tsx:632"
+  },
+  {
     "id": "api_keys.no_users_available",
     "translation": "No users are available for assignment. Please add users in the Access Management section first.",
     "description": "File: app/frontend/api_key.tsx:135"
+  },
+  {
+    "id": "api_keys.noun_keys",
+    "translation": "keys",
+    "description": "File: app/pages/ApiKeysPage.tsx:561"
+  },
+  {
+    "id": "api_keys.pagination_showing",
+    "translation": "Showing {from}-{to} of {total} keys",
+    "description": "File: app/pages/ApiKeysPage.tsx:380"
+  },
+  {
+    "id": "api_keys.pagination_showing_empty",
+    "translation": "Showing 0 of 0 keys",
+    "description": "File: app/pages/ApiKeysPage.tsx:376"
+  },
+  {
+    "id": "api_keys.ready_to_use_body",
+    "translation": "Copy the key and add it to the application that needs it.",
+    "description": "File: app/pages/ApiKeysPage.tsx:727"
+  },
+  {
+    "id": "api_keys.ready_to_use_title",
+    "translation": "{name} is ready to use",
+    "description": "File: app/pages/ApiKeysPage.tsx:719"
+  },
+  {
+    "id": "api_keys.rename_api_key",
+    "translation": "Rename API key",
+    "description": "File: app/pages/ApiKeysPage.tsx:645"
+  },
+  {
+    "id": "api_keys.rename_key_for",
+    "translation": "Rename {name}",
+    "description": "File: app/pages/ApiKeysPage.tsx:518"
+  },
+  {
+    "id": "api_keys.rename_key_tooltip",
+    "translation": "Rename key",
+    "description": "File: app/pages/ApiKeysPage.tsx:511"
   },
   {
     "id": "api_keys.secret",
@@ -1405,9 +1490,29 @@
     "description": "File: app/frontend/api_key.tsx:102"
   },
   {
-    "id": "api_keys.session_secret",
-    "translation": "Session Secret",
-    "description": "File: app/routes/$lang+/settings+/api-key+/_layout.tsx:155"
+    "id": "api_keys.subtitle",
+    "translation": "Keys that let other applications read and send data for this site.",
+    "description": "File: app/pages/ApiKeysPage.tsx:423"
+  },
+  {
+    "id": "api_keys.toast_copied",
+    "translation": "Key copied.",
+    "description": "File: app/pages/ApiKeysPage.tsx:229"
+  },
+  {
+    "id": "api_keys.toast_copy_failed",
+    "translation": "Could not copy key.",
+    "description": "File: app/pages/ApiKeysPage.tsx:237"
+  },
+  {
+    "id": "api_keys.toast_deleted",
+    "translation": "{name} was deleted.",
+    "description": "File: app/pages/ApiKeysPage.tsx:162"
+  },
+  {
+    "id": "api_keys.toast_saved",
+    "translation": "Changes saved.",
+    "description": "File: app/pages/ApiKeysPage.tsx:153"
   },
   {
     "id": "approval_status.draft",
@@ -1557,12 +1662,7 @@
   {
     "id": "audit_log.history",
     "translation": "Audit log history",
-    "description": "File: app/routes/$lang+/disaster-record+/$id.tsx:551"
-  },
-  {
-    "id": "audit_log.history_title",
-    "translation": "Audit log history",
-    "description": "Title for the audit log history section File: app/frontend/events/hazardeventform.tsx:859"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:1159"
   },
   {
     "id": "audit_log.organisation",
@@ -1617,12 +1717,7 @@
   {
     "id": "common.actions",
     "translation": "Actions",
-    "description": "File: app/pages/AccessManagementPage.tsx:379"
-  },
-  {
-    "id": "common.activated",
-    "translation": "Activated",
-    "description": "File: app/pages/AccessManagementPage.tsx:112"
+    "description": "File: app/pages/AccessManagementPage.tsx:463"
   },
   {
     "id": "common.active",
@@ -1642,12 +1737,7 @@
   {
     "id": "common.add_new_record",
     "translation": "Add new record",
-    "description": "File: app/routes/$lang+/disaster-record+/edit.$id.tsx:385"
-  },
-  {
-    "id": "common.addedAt",
-    "translation": "Added At",
-    "description": "File: app/pages/AccessManagementPage.tsx:375"
+    "description": "File: app/routes/$lang+/disaster-record+/edit.$id.tsx:388"
   },
   {
     "id": "common.all",
@@ -1692,7 +1782,7 @@
   {
     "id": "common.cancel",
     "translation": "Cancel",
-    "description": "File: app/components/ContentRepeater/index.tsx:2895"
+    "description": "File: app/pages/AccessManagementPage.tsx:808"
   },
   {
     "id": "common.cannot_save_record",
@@ -1737,12 +1827,12 @@
   {
     "id": "common.clone",
     "translation": "Clone",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:110"
+    "description": "File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:113"
   },
   {
     "id": "common.close",
     "translation": "Close",
-    "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:3687"
+    "description": "File: app/pages/AccessManagementPage.tsx:798"
   },
   {
     "id": "common.collapse_all",
@@ -1782,12 +1872,7 @@
   {
     "id": "common.country",
     "translation": "Country",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:251"
-  },
-  {
-    "id": "common.country_instance",
-    "translation": "Country instance",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:245"
+    "description": "File: app/pages/SystemSettingsPage.tsx:275"
   },
   {
     "id": "common.country_type",
@@ -1822,7 +1907,7 @@
   {
     "id": "common.currency",
     "translation": "Currency",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:273"
+    "description": "File: app/pages/SystemSettingsPage.tsx:283"
   },
   {
     "id": "common.damages",
@@ -1872,7 +1957,7 @@
   {
     "id": "common.delete",
     "translation": "Delete",
-    "description": "File: app/pages/OrganizationManagementPage.tsx:143"
+    "description": "File: app/components/ContentRepeater/index.tsx:1683"
   },
   {
     "id": "common.deleting",
@@ -1882,7 +1967,7 @@
   {
     "id": "common.description",
     "translation": "Description",
-    "description": "File: app/backend.server/models/losses.ts:394"
+    "description": "File: app/pages/SectorsPage.tsx:105"
   },
   {
     "id": "common.disabled",
@@ -1900,14 +1985,24 @@
     "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:3543"
   },
   {
+    "id": "common.dismiss_notification",
+    "translation": "Dismiss notification",
+    "description": "File: app/pages/AccessManagementPage.tsx:1018"
+  },
+  {
     "id": "common.do_you_want_to_continue",
     "translation": "Do you want to continue?",
     "description": "File: app/components/ContentRepeater/controls/mapper/index.tsx:577"
   },
   {
+    "id": "common.done",
+    "translation": "Done",
+    "description": "File: app/pages/ApiKeysPage.tsx:711"
+  },
+  {
     "id": "common.edit",
     "translation": "Edit",
-    "description": "File: app/pages/AccessManagementPage.tsx:150"
+    "description": "File: app/pages/SystemSettingsPage.tsx:370"
   },
   {
     "id": "common.edit_item",
@@ -1917,7 +2012,7 @@
   {
     "id": "common.email",
     "translation": "Email",
-    "description": "File: app/pages/AccessManagementPage.tsx:360"
+    "description": "File: app/pages/AccessManagementPage.tsx:440"
   },
   {
     "id": "common.enabled",
@@ -1928,11 +2023,6 @@
     "id": "common.end_date",
     "translation": "End date",
     "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:4130"
-  },
-  {
-    "id": "common.enter_email",
-    "translation": "Enter Email",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:233"
   },
   {
     "id": "common.error",
@@ -2040,11 +2130,6 @@
     "description": "File: app/routes/$lang+/user+/select-instance.tsx:224"
   },
   {
-    "id": "common.grouping",
-    "translation": "Grouping",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:297"
-  },
-  {
     "id": "common.id",
     "translation": "ID",
     "description": "File: app/frontend/asset-content-picker-config.tsx:25"
@@ -2058,6 +2143,11 @@
     "id": "common.inactive",
     "translation": "Inactive",
     "description": "File: app/routes/$lang+/admin+/country-accounts+/_layout.tsx:131"
+  },
+  {
+    "id": "common.invalid_action",
+    "translation": "Invalid action",
+    "description": "File: app/services/organizationService.ts:211"
   },
   {
     "id": "common.invalid_action_provided",
@@ -2080,14 +2170,9 @@
     "description": "File: app/frontend/form/input.tsx:373"
   },
   {
-    "id": "common.inviteUser",
-    "translation": "Invite user",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/new.tsx:238"
-  },
-  {
     "id": "common.language",
     "translation": "Language",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:269"
+    "description": "File: app/pages/SystemSettingsPage.tsx:254"
   },
   {
     "id": "common.last_name",
@@ -2097,7 +2182,12 @@
   {
     "id": "common.legacy_data",
     "translation": "Legacy data",
-    "description": "File: app/frontend/disaster-record/form.tsx:162"
+    "description": "File: app/frontend/disaster-record/form.tsx:157"
+  },
+  {
+    "id": "common.level",
+    "translation": "Level",
+    "description": "File: app/pages/SectorsPage.tsx:104"
   },
   {
     "id": "common.link",
@@ -2107,7 +2197,7 @@
   {
     "id": "common.linking_parameter",
     "translation": "Linking parameter",
-    "description": "File: app/frontend/disaster-record/form.tsx:579"
+    "description": "File: app/frontend/disaster-record/form.tsx:574"
   },
   {
     "id": "common.loading",
@@ -2127,7 +2217,7 @@
   {
     "id": "common.login",
     "translation": "Login",
-    "description": "File: app/routes/$lang+/user+/login.tsx:272"
+    "description": "File: app/routes/$lang+/user+/login.tsx:275"
   },
   {
     "id": "common.losses",
@@ -2137,12 +2227,17 @@
   {
     "id": "common.managed_by",
     "translation": "Managed by",
-    "description": "File: app/routes/$lang+/settings+/api-key+/_layout.tsx:145"
+    "description": "File: app/pages/ApiKeysPage.tsx:340"
   },
   {
     "id": "common.map_coordinates_geographic_level",
     "translation": "Map coordinates / Geographic level",
     "description": "File: app/frontend/spatialFootprintFormView.tsx:296"
+  },
+  {
+    "id": "common.missing_id",
+    "translation": "Missing ID",
+    "description": "File: app/routes/$lang+/settings+/api-key+/delete.$id.tsx:40"
   },
   {
     "id": "common.missing_required_fields",
@@ -2225,16 +2320,6 @@
     "description": "File: app/frontend/api_key.tsx:24"
   },
   {
-    "id": "common.name_already_exists",
-    "translation": "An organization with this name already exists",
-    "description": "File: app/services/organizationService.ts:83"
-  },
-  {
-    "id": "common.name_required",
-    "translation": "Name is required",
-    "description": "File: app/services/organizationService.ts:68"
-  },
-  {
     "id": "common.names",
     "translation": "Names",
     "description": "File: app/routes/$lang+/settings+/geography+/$id.tsx:196"
@@ -2255,9 +2340,14 @@
     "description": "File: app/components/ContentPicker/index.tsx:776"
   },
   {
+    "id": "common.next_page",
+    "translation": "Next page",
+    "description": "File: app/pages/AccessManagementPage.tsx:769"
+  },
+  {
     "id": "common.no",
     "translation": "No",
-    "description": "File: app/frontend/components/delete-dialog.tsx:63"
+    "description": "File: app/pages/SystemSettingsPage.tsx:324"
   },
   {
     "id": "common.no_data",
@@ -2282,7 +2372,7 @@
   {
     "id": "common.no_link",
     "translation": "No link",
-    "description": "File: app/frontend/disaster-record/form.tsx:591"
+    "description": "File: app/frontend/disaster-record/form.tsx:586"
   },
   {
     "id": "common.no_match_found",
@@ -2307,7 +2397,7 @@
   {
     "id": "common.none",
     "translation": "None",
-    "description": "File: app/frontend/editabletable/view/table_content.tsx:248"
+    "description": "File: app/frontend/events/HazardousEventReviewStep.tsx:849"
   },
   {
     "id": "common.not_available",
@@ -2347,17 +2437,17 @@
   {
     "id": "common.or",
     "translation": "Or",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:583"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:563"
   },
   {
     "id": "common.organization",
     "translation": "Organization",
-    "description": "File: app/pages/AccessManagementPage.tsx:249"
+    "description": "File: app/pages/AccessManagementPage.tsx:445"
   },
   {
     "id": "common.override",
     "translation": "Override",
-    "description": "File: app/backend.server/models/losses.ts:342"
+    "description": "File: app/backend.server/models/losses.ts:350"
   },
   {
     "id": "common.override_input",
@@ -2375,9 +2465,19 @@
     "description": "Pagination indicator showing current page and total pages. {page} is the current page number, {totalPages} is the total number of pages. File: app/frontend/analytics/sectors/sections/MostDamagingEvents.tsx:364"
   },
   {
+    "id": "common.page_x_of_y",
+    "translation": "Page {page} of {totalPages}",
+    "description": "File: app/pages/AccessManagementPage.tsx:754"
+  },
+  {
     "id": "common.pagination",
     "translation": "Pagination",
     "description": "File: app/frontend/pagination/view.tsx:82"
+  },
+  {
+    "id": "common.pagination_page",
+    "translation": "Page {page} of {totalPages}",
+    "description": "File: app/pages/ApiKeysPage.tsx:387"
   },
   {
     "id": "common.pagination.current_page",
@@ -2405,24 +2505,19 @@
     "description": "File: app/frontend/pagination/view.tsx:94"
   },
   {
-    "id": "common.parent",
-    "translation": "Parent",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:315"
-  },
-  {
     "id": "common.parent_id",
     "translation": "Parent ID",
     "description": "File: app/routes/$lang+/disaster-record+/content-picker-config.tsx:387"
   },
   {
-    "id": "common.pending",
-    "translation": "Pending",
-    "description": "File: app/pages/AccessManagementPage.tsx:116"
-  },
-  {
     "id": "common.previous",
     "translation": "Previous",
     "description": "File: app/components/ContentPicker/index.tsx:767"
+  },
+  {
+    "id": "common.previous_page",
+    "translation": "Previous page",
+    "description": "File: app/pages/AccessManagementPage.tsx:765"
   },
   {
     "id": "common.provide_comments",
@@ -2462,12 +2557,12 @@
   {
     "id": "common.record_not_found",
     "translation": "Record with id {id} does not exist",
-    "description": "File: app/backend.server/models/event.ts:822"
+    "description": "File: app/backend.server/models/event.ts:823"
   },
   {
     "id": "common.record_not_found_or_no_access",
     "translation": "Record with id {id} does not exist or you don't have access.",
-    "description": "File: app/backend.server/models/event.ts:1132"
+    "description": "File: app/backend.server/models/event.ts:1142"
   },
   {
     "id": "common.record_updated",
@@ -2487,12 +2582,17 @@
   {
     "id": "common.required_info",
     "translation": "Required information",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:130"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:135"
   },
   {
     "id": "common.required_information",
     "translation": "Required information",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:413"
+    "description": "Indicates required information on login form File: app/routes/$lang+/user+/accept-invite.tsx:292"
+  },
+  {
+    "id": "common.required_parens",
+    "translation": "(required)",
+    "description": "File: app/pages/AccessManagementPage.tsx:902"
   },
   {
     "id": "common.return",
@@ -2537,7 +2637,12 @@
   {
     "id": "common.role",
     "translation": "Role",
-    "description": "File: app/pages/AccessManagementPage.tsx:271"
+    "description": "File: app/pages/AccessManagementPage.tsx:450"
+  },
+  {
+    "id": "common.rows_per_page",
+    "translation": "Rows per page",
+    "description": "File: app/pages/AccessManagementPage.tsx:761"
   },
   {
     "id": "common.save",
@@ -2547,7 +2652,7 @@
   {
     "id": "common.save_changes",
     "translation": "Save changes",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sec.$disRecId+/_index.tsx:574"
+    "description": "File: app/pages/AccessManagementPage.tsx:817"
   },
   {
     "id": "common.save_draft",
@@ -2562,17 +2667,12 @@
   {
     "id": "common.savesubmit",
     "translation": "Save or submit",
-    "description": "Label for save submit action File: app/frontend/disaster-record/form.tsx:375"
+    "description": "Label for save submit action File: app/frontend/disaster-record/form.tsx:370"
   },
   {
     "id": "common.search",
     "translation": "Search",
-    "description": "File: app/pages/OrganizationManagementPage.tsx:167"
-  },
-  {
-    "id": "common.search_organization",
-    "translation": "Type organization name",
-    "description": "File: app/pages/AccessManagementPage.tsx:258"
+    "description": "File: app/frontend/components/list-page-filters.tsx:23"
   },
   {
     "id": "common.search_placeholder_dotdotdot",
@@ -2588,11 +2688,6 @@
     "id": "common.sector",
     "translation": "Sector",
     "description": "File: app/frontend/asset.tsx:48"
-  },
-  {
-    "id": "common.sector_name",
-    "translation": "Sector Name",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:289"
   },
   {
     "id": "common.sectors",
@@ -2642,7 +2737,7 @@
   {
     "id": "common.sign-in",
     "translation": "Sign-in",
-    "description": "File: app/routes/$lang+/user+/login.tsx:264"
+    "description": "File: app/routes/$lang+/user+/login.tsx:267"
   },
   {
     "id": "common.signin",
@@ -2667,12 +2762,12 @@
   {
     "id": "common.status",
     "translation": "Status",
-    "description": "File: app/pages/AccessManagementPage.tsx:352"
+    "description": "File: app/pages/AccessManagementPage.tsx:435"
   },
   {
     "id": "common.status_legend",
     "translation": "Status legend",
-    "description": "File: app/pages/AccessManagementPage.tsx:310"
+    "description": "File: app/frontend/disaster-event/DisasterEventsPage.tsx:814"
   },
   {
     "id": "common.store_for_future_editing",
@@ -2683,11 +2778,6 @@
     "id": "common.submit_for_validation",
     "translation": "Submit for validation",
     "description": "File: app/frontend/disaster-event/DisasterEventReviewStep.tsx:1221"
-  },
-  {
-    "id": "common.success",
-    "translation": "Success",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:194"
   },
   {
     "id": "common.successfully_saved",
@@ -2762,12 +2852,17 @@
   {
     "id": "common.type",
     "translation": "Type",
-    "description": "File: app/backend.server/models/losses.ts:356"
+    "description": "File: app/pages/SystemSettingsPage.tsx:279"
   },
   {
     "id": "common.unexpected_error",
-    "translation": "An unexpected error occurred",
-    "description": "File: app/routes/$lang+/admin+/country-accounts+/clone.$id.tsx:64"
+    "translation": "Unexpected error",
+    "description": "File: app/pages/AccessManagementPage.tsx:201"
+  },
+  {
+    "id": "common.unknown_error",
+    "translation": "Unknown error",
+    "description": "File: app/services/organizationService.ts:258"
   },
   {
     "id": "common.unknown_server_error",
@@ -2782,7 +2877,7 @@
   {
     "id": "common.unset",
     "translation": "Unset",
-    "description": "Label for unset or clear value action File: app/frontend/events/hazardeventform.tsx:614"
+    "description": "Label for unset or clear value action File: app/frontend/events/hazardeventform.tsx:607"
   },
   {
     "id": "common.unverified",
@@ -2797,7 +2892,7 @@
   {
     "id": "common.updated_at",
     "translation": "Updated at",
-    "description": "File: app/frontend/disaster-record/form-non-economic-losses.tsx:155"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:727"
   },
   {
     "id": "common.upload_and_import",
@@ -2822,17 +2917,22 @@
   {
     "id": "common.user_deleted_successfully",
     "translation": "User deleted successfully.",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/delete.$id.tsx:101"
+    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/delete.$id.tsx:70"
   },
   {
     "id": "common.user_no_country_accounts",
     "translation": "User has no country accounts.",
-    "description": "File: app/backend.server/models/event.ts:800"
+    "description": "File: app/backend.server/models/event.ts:801"
   },
   {
     "id": "common.user_no_instance_assigned",
     "translation": "User has no instance assigned to.",
-    "description": "File: app/backend.server/models/event.ts:1937"
+    "description": "File: app/backend.server/models/event.ts:1956"
+  },
+  {
+    "id": "common.users",
+    "translation": "Users",
+    "description": "File: app/pages/AccessManagementPage.tsx:550"
   },
   {
     "id": "common.uuid",
@@ -2907,7 +3007,7 @@
   {
     "id": "common.yes",
     "translation": "Yes",
-    "description": "File: app/frontend/components/delete-dialog.tsx:61"
+    "description": "File: app/pages/SystemSettingsPage.tsx:323"
   },
   {
     "id": "content_repeater.btn_clear",
@@ -2927,12 +3027,12 @@
   {
     "id": "content_repeater.file_upload_error",
     "translation": "An error occurred while processing the file upload.",
-    "description": "File: app/components/ContentRepeater/PreUploadFile.tsx:186"
+    "description": "File: app/components/ContentRepeater/PreUploadFile.tsx:201"
   },
   {
     "id": "content_repeater.file_upload_max_size_error",
     "translation": "An error occurred while processing the file upload, the file is more than {maxSizeMB}MB size limit",
-    "description": "{maxSizeMB} is replaced with the max file size in MB. File: app/components/ContentRepeater/PreUploadFile.tsx:69"
+    "description": "{maxSizeMB} is replaced with the max file size in MB. File: app/components/ContentRepeater/PreUploadFile.tsx:82"
   },
   {
     "id": "content_repeater.location_search_placeholder",
@@ -3037,7 +3137,7 @@
   {
     "id": "disaster_event.cycle_conflicts",
     "translation": "Conflicting events:",
-    "description": "File: app/routes/$lang+/disaster-event+/edit.$id.tsx:764"
+    "description": "File: app/routes/$lang+/disaster-event+/edit.$id.tsx:808"
   },
   {
     "id": "disaster_event.damages_subtotal_local_currency",
@@ -3752,7 +3852,7 @@
   {
     "id": "disaster_event.invalid_hazardous_event_reference",
     "translation": "Invalid hazardous event reference for this instance",
-    "description": "File: app/backend.server/models/event.ts:1989"
+    "description": "File: app/backend.server/models/event.ts:2008"
   },
   {
     "id": "disaster_event.linking_parameter",
@@ -3792,12 +3892,12 @@
   {
     "id": "disaster_event.no_permission_delete",
     "translation": "You don't have permission to delete this disaster event",
-    "description": "File: app/backend.server/models/event.ts:2387"
+    "description": "File: app/backend.server/models/event.ts:2409"
   },
   {
     "id": "disaster_event.no_permission_update",
     "translation": "You don't have permission to update this disaster event",
-    "description": "File: app/backend.server/models/event.ts:1962"
+    "description": "File: app/backend.server/models/event.ts:1981"
   },
   {
     "id": "disaster_event.non_economic_losses",
@@ -4142,22 +4242,22 @@
   {
     "id": "disaster_record.assessment_modes",
     "translation": "Assessments methodologies",
-    "description": "File: app/frontend/disaster-record/form.tsx:118"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:738"
   },
   {
     "id": "disaster_record.asset",
     "translation": "Asset",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:148"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:160"
   },
   {
     "id": "disaster_record.back",
     "translation": "Back to disaster record",
-    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:175"
+    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:170"
   },
   {
     "id": "disaster_record.checked_by",
     "translation": "Checked by",
-    "description": "File: app/frontend/disaster-record/form.tsx:145"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:684"
   },
   {
     "id": "disaster_record.count_header",
@@ -4182,7 +4282,7 @@
   {
     "id": "disaster_record.damages_sector_effects_path",
     "translation": "Damages: Sector effects: {path}",
-    "description": "Plural label for damages, showing the sector path. {path} is replaced with the full sector path. File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:132"
+    "description": "Plural label for damages, showing the sector path. {path} is replaced with the full sector path. File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:144"
   },
   {
     "id": "disaster_record.damages.add_label",
@@ -4192,12 +4292,12 @@
   {
     "id": "disaster_record.damages.add_new",
     "translation": "Add new damage",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:140"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:152"
   },
   {
     "id": "disaster_record.damages.amount_of_units",
     "translation": "Amount of units",
-    "description": "File: app/backend.server/models/damages.ts:295"
+    "description": "File: app/backend.server/models/damages.ts:303"
   },
   {
     "id": "disaster_record.damages.amount_of_units_with_unit",
@@ -4207,27 +4307,27 @@
   {
     "id": "disaster_record.damages.assets",
     "translation": "Assets",
-    "description": "File: app/backend.server/models/damages.ts:452"
+    "description": "File: app/backend.server/models/damages.ts:460"
   },
   {
     "id": "disaster_record.damages.comment",
     "translation": "Comment",
-    "description": "File: app/backend.server/models/damages.ts:416"
+    "description": "File: app/backend.server/models/damages.ts:424"
   },
   {
     "id": "disaster_record.damages.currency",
     "translation": "Currency",
-    "description": "File: app/backend.server/models/damages.ts:318"
+    "description": "File: app/backend.server/models/damages.ts:326"
   },
   {
     "id": "disaster_record.damages.duration_days",
     "translation": "Duration (days)",
-    "description": "File: app/backend.server/models/damages.ts:383"
+    "description": "File: app/backend.server/models/damages.ts:391"
   },
   {
     "id": "disaster_record.damages.duration_hours",
     "translation": "Duration (hours)",
-    "description": "File: app/backend.server/models/damages.ts:392"
+    "description": "File: app/backend.server/models/damages.ts:400"
   },
   {
     "id": "disaster_record.damages.edit_label",
@@ -4237,17 +4337,17 @@
   {
     "id": "disaster_record.damages.number_of_people_affected",
     "translation": "Number of people affected",
-    "description": "File: app/backend.server/models/damages.ts:408"
+    "description": "File: app/backend.server/models/damages.ts:416"
   },
   {
     "id": "disaster_record.damages.number_of_users_affected",
     "translation": "Number of users affected",
-    "description": "File: app/backend.server/models/damages.ts:400"
+    "description": "File: app/backend.server/models/damages.ts:408"
   },
   {
     "id": "disaster_record.damages.override",
     "translation": "Override",
-    "description": "File: app/backend.server/models/damages.ts:340"
+    "description": "File: app/backend.server/models/damages.ts:348"
   },
   {
     "id": "disaster_record.damages.partially_damaged_asset_name",
@@ -4257,17 +4357,17 @@
   {
     "id": "disaster_record.damages.total_damage_amount",
     "translation": "Total number of assets affected (partially damaged + totally destroyed)",
-    "description": "File: app/backend.server/models/damages.ts:471"
+    "description": "File: app/backend.server/models/damages.ts:479"
   },
   {
     "id": "disaster_record.damages.total_recovery",
     "translation": "Total recovery cost ({currency})",
-    "description": "File: app/backend.server/models/damages.ts:488"
+    "description": "File: app/backend.server/models/damages.ts:496"
   },
   {
     "id": "disaster_record.damages.total_recovery_cost",
     "translation": "Total recovery cost",
-    "description": "File: app/backend.server/models/damages.ts:367"
+    "description": "File: app/backend.server/models/damages.ts:375"
   },
   {
     "id": "disaster_record.damages.total_repair_cost",
@@ -4277,12 +4377,12 @@
   {
     "id": "disaster_record.damages.total_repair_or_replacement_cost",
     "translation": "Total {repairOrReplacement} cost",
-    "description": "File: app/backend.server/models/damages.ts:327"
+    "description": "File: app/backend.server/models/damages.ts:335"
   },
   {
     "id": "disaster_record.damages.total_repair_replacement",
     "translation": "Total damage in monetary terms (total repair + replacement cost) ({currency})",
-    "description": "File: app/backend.server/models/damages.ts:507"
+    "description": "File: app/backend.server/models/damages.ts:515"
   },
   {
     "id": "disaster_record.damages.totally_destroyed_asset_name",
@@ -4292,12 +4392,12 @@
   {
     "id": "disaster_record.damages.unit",
     "translation": "Unit",
-    "description": "File: app/backend.server/models/damages.ts:462"
+    "description": "File: app/backend.server/models/damages.ts:470"
   },
   {
     "id": "disaster_record.damages.unit_recovery_cost",
     "translation": "Unit recovery cost",
-    "description": "File: app/backend.server/models/damages.ts:348"
+    "description": "File: app/backend.server/models/damages.ts:356"
   },
   {
     "id": "disaster_record.damages.unit_repair_cost",
@@ -4307,17 +4407,17 @@
   {
     "id": "disaster_record.damages.unit_repair_or_replacement_cost",
     "translation": "Unit {repairOrReplacement} cost",
-    "description": "File: app/backend.server/models/damages.ts:304"
+    "description": "File: app/backend.server/models/damages.ts:312"
   },
   {
     "id": "disaster_record.data_collector",
     "translation": "Data collector",
-    "description": "File: app/frontend/disaster-record/form.tsx:154"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:677"
   },
   {
     "id": "disaster_record.disaster_records_non_economic_losses",
     "translation": "Disaster records: non-economic losses",
-    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:165"
+    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:160"
   },
   {
     "id": "disaster_record.disruption",
@@ -4357,7 +4457,7 @@
   {
     "id": "disaster_record.field_assessment_date",
     "translation": "Field assessment conducted",
-    "description": "Label for field assessment conducted date File: app/frontend/disaster-record/form.tsx:108"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:712"
   },
   {
     "id": "disaster_record.has_damage",
@@ -4377,12 +4477,12 @@
   {
     "id": "disaster_record.local_warning_instructions",
     "translation": "Local warning and local instructions (recommended actions)",
-    "description": "File: app/frontend/disaster-record/form.tsx:81"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:751"
   },
   {
     "id": "disaster_record.location_description",
     "translation": "Location description",
-    "description": "File: app/frontend/disaster-record/form.tsx:56"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:796"
   },
   {
     "id": "disaster_record.losses_cost",
@@ -4400,29 +4500,39 @@
     "description": "File: app/frontend/disaster-record/SectorEffectsTable.tsx:364"
   },
   {
+    "id": "disaster_record.no_noneco_losses",
+    "translation": "No non-economic losses recorded yet",
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:1012"
+  },
+  {
+    "id": "disaster_record.no_sector_effects",
+    "translation": "No sector effects recorded yet",
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:986"
+  },
+  {
     "id": "disaster_record.non_economic_losses.describe_effect_criteria",
     "translation": "Describe the effect of the non-economic losses to the selected criteria.",
-    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:263"
+    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:258"
   },
   {
     "id": "disaster_record.non_economic_losses.effects",
     "translation": "Effects on non-economic losses",
-    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:182"
+    "description": "File: app/routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:177"
   },
   {
     "id": "disaster_record.other_data_source",
     "translation": "Other data sources",
-    "description": "File: app/frontend/disaster-record/form.tsx:100"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:705"
   },
   {
     "id": "disaster_record.primary_data_source",
     "translation": "Primary data source",
-    "description": "File: app/frontend/disaster-record/form.tsx:90"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:698"
   },
   {
     "id": "disaster_record.recording_institution",
     "translation": "Recording institution",
-    "description": "File: app/frontend/disaster-record/form.tsx:126"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:670"
   },
   {
     "id": "disaster_record.recovery_cost",
@@ -4432,7 +4542,7 @@
   {
     "id": "disaster_record.validated_by",
     "translation": "Validated by",
-    "description": "File: app/frontend/disaster-record/form.tsx:136"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:691"
   },
   {
     "id": "disaster_records",
@@ -4447,7 +4557,12 @@
   {
     "id": "disaster_records.back_to_disaster_record",
     "translation": "Back to disaster record",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:126"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:138"
+  },
+  {
+    "id": "disaster_records.back_to_list",
+    "translation": "Back to Disaster records",
+    "description": "File: app/frontend/disaster-record/form.tsx:721"
   },
   {
     "id": "disaster_records.damages",
@@ -4467,7 +4582,7 @@
   {
     "id": "disaster_records.disaster_record_id",
     "translation": "Disaster record ID",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:140"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:152"
   },
   {
     "id": "disaster_records.disaster_records_sectors",
@@ -4482,77 +4597,77 @@
   {
     "id": "disaster_records.disruption.add_comments",
     "translation": "Add comments",
-    "description": "File: app/backend.server/models/disruption.ts:330"
+    "description": "File: app/backend.server/models/disruption.ts:338"
   },
   {
     "id": "disaster_records.disruption.comment",
     "translation": "Comment",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:157"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:169"
   },
   {
     "id": "disaster_records.disruption.currency",
     "translation": "Currency",
-    "description": "File: app/backend.server/models/disruption.ts:356"
+    "description": "File: app/backend.server/models/disruption.ts:364"
   },
   {
     "id": "disaster_records.disruption.duration_days",
     "translation": "Duration (days)",
-    "description": "File: app/backend.server/models/disruption.ts:296"
+    "description": "File: app/backend.server/models/disruption.ts:304"
   },
   {
     "id": "disaster_records.disruption.duration_days_must_be_gte_zero",
     "translation": "Duration (days) must be \u003e= 0",
-    "description": "File: app/backend.server/models/disruption.ts:417"
+    "description": "File: app/backend.server/models/disruption.ts:425"
   },
   {
     "id": "disaster_records.disruption.duration_hours",
     "translation": "Duration (hours)",
-    "description": "File: app/backend.server/models/disruption.ts:306"
+    "description": "File: app/backend.server/models/disruption.ts:314"
   },
   {
     "id": "disaster_records.disruption.duration_hours_must_be_gte_zero",
     "translation": "Duration (hours) must be \u003e= 0",
-    "description": "File: app/backend.server/models/disruption.ts:424"
+    "description": "File: app/backend.server/models/disruption.ts:432"
   },
   {
     "id": "disaster_records.disruption.number_of_people_affected",
     "translation": "Number of people affected",
-    "description": "File: app/backend.server/models/disruption.ts:322"
+    "description": "File: app/backend.server/models/disruption.ts:330"
   },
   {
     "id": "disaster_records.disruption.number_of_users_affected",
     "translation": "Number of users affected",
-    "description": "File: app/backend.server/models/disruption.ts:314"
+    "description": "File: app/backend.server/models/disruption.ts:322"
   },
   {
     "id": "disaster_records.disruption.response_cost",
     "translation": "Response cost",
-    "description": "File: app/backend.server/models/disruption.ts:347"
+    "description": "File: app/backend.server/models/disruption.ts:355"
   },
   {
     "id": "disaster_records.disruption.response_cost_must_be_gte_zero",
     "translation": "Response cost must be \u003e= 0",
-    "description": "File: app/backend.server/models/disruption.ts:438"
+    "description": "File: app/backend.server/models/disruption.ts:446"
   },
   {
     "id": "disaster_records.disruption.response_currency",
     "translation": "Response currency",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:166"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:178"
   },
   {
     "id": "disaster_records.disruption.response_operation",
     "translation": "Response operation",
-    "description": "File: app/backend.server/models/disruption.ts:339"
+    "description": "File: app/backend.server/models/disruption.ts:347"
   },
   {
     "id": "disaster_records.disruption.users_affected",
     "translation": "Users affected",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:153"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:165"
   },
   {
     "id": "disaster_records.disruption.users_affected_must_be_gte_zero",
     "translation": "Users affected must be \u003e= 0",
-    "description": "File: app/backend.server/models/disruption.ts:431"
+    "description": "File: app/backend.server/models/disruption.ts:439"
   },
   {
     "id": "disaster_records.disruptions",
@@ -4567,7 +4682,7 @@
   {
     "id": "disaster_records.disruptions.add_new",
     "translation": "Add new disruption",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:132"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:144"
   },
   {
     "id": "disaster_records.disruptions.edit_label",
@@ -4577,7 +4692,7 @@
   {
     "id": "disaster_records.disruptions.sector_effects",
     "translation": "Disruptions: Sector effects: {sectorFullPath}",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:125"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:137"
   },
   {
     "id": "disaster_records.disruptions.title",
@@ -4607,17 +4722,17 @@
   {
     "id": "disaster_records.losses.add_new",
     "translation": "Add new losses",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/losses+/_index.tsx:128"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/losses+/_index.tsx:140"
   },
   {
     "id": "disaster_records.losses.cost_currency",
     "translation": "Cost currency",
-    "description": "File: app/backend.server/models/losses.ts:324"
+    "description": "File: app/backend.server/models/losses.ts:332"
   },
   {
     "id": "disaster_records.losses.cost_per_unit",
     "translation": "Cost per unit",
-    "description": "File: app/backend.server/models/losses.ts:316"
+    "description": "File: app/backend.server/models/losses.ts:324"
   },
   {
     "id": "disaster_records.losses.edit_label",
@@ -4657,7 +4772,7 @@
   {
     "id": "disaster_records.losses.related_to",
     "translation": "Related To",
-    "description": "File: app/backend.server/models/losses.ts:370"
+    "description": "File: app/backend.server/models/losses.ts:378"
   },
   {
     "id": "disaster_records.losses.risk_and_vulnerabilities",
@@ -4667,7 +4782,7 @@
   {
     "id": "disaster_records.losses.sector_effects",
     "translation": "Losses: Sector effects: {sectorFullPath}",
-    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/losses+/_index.tsx:119"
+    "description": "File: app/routes/$lang+/disaster-record+/edit-sub.$disRecId+/losses+/_index.tsx:131"
   },
   {
     "id": "disaster_records.losses.select_type_first",
@@ -4677,7 +4792,7 @@
   {
     "id": "disaster_records.losses.total_cost",
     "translation": "Total cost",
-    "description": "File: app/backend.server/models/losses.ts:333"
+    "description": "File: app/backend.server/models/losses.ts:341"
   },
   {
     "id": "disaster_records.losses.type.access_difficultied",
@@ -4792,12 +4907,12 @@
   {
     "id": "disaster_records.losses.value",
     "translation": "Value",
-    "description": "File: app/backend.server/models/losses.ts:311"
+    "description": "File: app/backend.server/models/losses.ts:319"
   },
   {
     "id": "disaster_records.losses.value_unit",
     "translation": "Value Unit",
-    "description": "File: app/backend.server/models/losses.ts:301"
+    "description": "File: app/backend.server/models/losses.ts:309"
   },
   {
     "id": "disaster_records.private",
@@ -4937,12 +5052,12 @@
   {
     "id": "event.not_found",
     "translation": "No event found",
-    "description": "File: app/routes/$lang+/analytics+/content-picker-config.tsx:229"
+    "description": "File: app/routes/$lang+/analytics+/content-picker-config.tsx:236"
   },
   {
     "id": "event.parent",
     "translation": "Parent",
-    "description": "Label for parent event field File: app/frontend/events/hazardeventform.tsx:589"
+    "description": "Label for parent event field File: app/frontend/events/hazardeventform.tsx:582"
   },
   {
     "id": "events.cannot_reference_other_country",
@@ -4952,17 +5067,17 @@
   {
     "id": "events.cannot_set_self_as_parent",
     "translation": "Cannot set an event as its own parent",
-    "description": "File: app/backend.server/models/event.ts:841"
+    "description": "File: app/backend.server/models/event.ts:842"
   },
   {
     "id": "events.events_not_found",
     "translation": "One or both events could not be found",
-    "description": "File: app/backend.server/models/event.ts:1450"
+    "description": "File: app/backend.server/models/event.ts:1469"
   },
   {
     "id": "events.invalid_temporal_relationship",
     "translation": "Invalid temporal relationship between events",
-    "description": "File: app/backend.server/models/event.ts:918"
+    "description": "File: app/backend.server/models/event.ts:919"
   },
   {
     "id": "events.parent_event_not_found",
@@ -5177,7 +5292,7 @@
   {
     "id": "geographies.unknown_division",
     "translation": "Unknown division",
-    "description": "Unknown geographic division. File: app/routes/$lang+/analytics+/hazards.tsx:358"
+    "description": "Unknown geographic division. File: app/routes/$lang+/analytics+/hazards.tsx:366"
   },
   {
     "id": "geographies.update_division",
@@ -5215,11 +5330,6 @@
     "description": "File: app/components/AuditLogHistory.tsx:30"
   },
   {
-    "id": "hazardous_event.add_cause",
-    "translation": "Add hazardous event caused by this event",
-    "description": "Label for adding a hazardous event caused by another event File: app/frontend/events/hazardeventform.tsx:738"
-  },
-  {
     "id": "hazardous_event.add_new_event",
     "translation": "Add new event",
     "description": "File: app/routes/$lang+/_public+/hazardous-event+/_index.tsx:78"
@@ -5232,37 +5342,37 @@
   {
     "id": "hazardous_event.cannot_delete_linked_to_disaster",
     "translation": "Cannot delete hazard event because it is linked to one or more disaster events. Please delete the associated disaster events first.",
-    "description": "File: app/backend.server/models/event.ts:1743"
+    "description": "File: app/backend.server/models/event.ts:1762"
   },
   {
     "id": "hazardous_event.cannot_reference_other_tenant",
     "translation": "Cannot reference hazardous events from other country instances of DELTA",
-    "description": "File: app/backend.server/models/event.ts:1854"
+    "description": "File: app/backend.server/models/event.ts:1873"
   },
   {
     "id": "hazardous_event.caused_by",
     "translation": "Caused by",
-    "description": "Label for the 'Caused by' relationship File: app/frontend/events/hazardeventform.tsx:751"
+    "description": "File: app/frontend/events/HazardousEventReviewStep.tsx:840"
   },
   {
     "id": "hazardous_event.causing",
     "translation": "Causing",
-    "description": "Label for the list of events caused by this event File: app/frontend/events/hazardeventform.tsx:775"
+    "description": "File: app/frontend/events/HazardousEventReviewStep.tsx:860"
   },
   {
     "id": "hazardous_event.chains_explanation",
     "translation": "Composite event - chains explanation",
-    "description": "Label for chains explanation field File: app/frontend/events/hazardeventform.tsx:91"
+    "description": "Label for chains explanation field File: app/frontend/events/hazardeventform.tsx:84"
   },
   {
     "id": "hazardous_event.data_source",
     "translation": "Data source",
-    "description": "File: app/frontend/events/hazardeventform.tsx:174"
+    "description": "File: app/frontend/events/hazardeventform.tsx:167"
   },
   {
     "id": "hazardous_event.delete_cause_events_first",
     "translation": "Delete events that are caused by this event first",
-    "description": "File: app/backend.server/models/event.ts:1797"
+    "description": "File: app/backend.server/models/event.ts:1816"
   },
   {
     "id": "hazardous_event.filter.all_event_statuses",
@@ -5277,17 +5387,17 @@
   {
     "id": "hazardous_event.magnitude",
     "translation": "Magnitude",
-    "description": "Label for magnitude field File: app/frontend/events/hazardeventform.tsx:100"
+    "description": "Label for magnitude field File: app/frontend/events/hazardeventform.tsx:93"
   },
   {
     "id": "hazardous_event.national_specification",
     "translation": "National specification",
-    "description": "File: app/frontend/events/hazardeventform.tsx:55"
+    "description": "File: app/frontend/events/hazardeventform.tsx:48"
   },
   {
     "id": "hazardous_event.not_found",
     "translation": "Hazardous event not found",
-    "description": "File: app/backend.server/models/event.ts:1837"
+    "description": "File: app/backend.server/models/event.ts:1856"
   },
   {
     "id": "hazardous_event.not_linked",
@@ -5297,7 +5407,7 @@
   {
     "id": "hazardous_event.record_originator",
     "translation": "Record originator",
-    "description": "File: app/frontend/events/hazardeventform.tsx:129"
+    "description": "File: app/frontend/events/hazardeventform.tsx:122"
   },
   {
     "id": "hazardous_event.record_status",
@@ -5347,7 +5457,7 @@
   {
     "id": "hazardous_event.status",
     "translation": "Hazardous event Status",
-    "description": "File: app/frontend/events/hazardeventform.tsx:139"
+    "description": "File: app/frontend/events/hazardeventform.tsx:132"
   },
   {
     "id": "hazardous_event.status.forecasted",
@@ -5372,7 +5482,7 @@
   {
     "id": "hazardous_events",
     "translation": "Hazardous events",
-    "description": "File: app/frontend/events/hazardeventform.tsx:571"
+    "description": "File: app/frontend/events/hazardeventform.tsx:564"
   },
   {
     "id": "hazardous_events_count_in_instance",
@@ -5382,12 +5492,17 @@
   {
     "id": "hazardous_events.add",
     "translation": "Add hazardous event",
-    "description": "File: app/frontend/events/hazardeventform.tsx:576"
+    "description": "File: app/frontend/events/hazardeventform.tsx:569"
+  },
+  {
+    "id": "hazardous_events.back_to_list",
+    "translation": "Back to Hazardous events",
+    "description": "File: app/frontend/events/hazardeventform.tsx:701"
   },
   {
     "id": "hazardous_events.edit",
     "translation": "Edit hazardous event",
-    "description": "File: app/frontend/events/hazardeventform.tsx:572"
+    "description": "File: app/frontend/events/hazardeventform.tsx:565"
   },
   {
     "id": "hazardous_events.list",
@@ -5472,12 +5587,12 @@
   {
     "id": "hip.hazard",
     "translation": "Hazard",
-    "description": "File: app/frontend/disaster-record/form.tsx:205"
+    "description": "File: app/frontend/disaster-record/form.tsx:200"
   },
   {
     "id": "hip.hazard_classification",
     "translation": "Hazard classification",
-    "description": "File: app/frontend/disaster-record/form.tsx:634"
+    "description": "File: app/frontend/disaster-record/form.tsx:629"
   },
   {
     "id": "hip.hazard_cluster",
@@ -5537,27 +5652,27 @@
   {
     "id": "hip.unknown_cluster",
     "translation": "Unknown cluster",
-    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:350"
+    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:358"
   },
   {
     "id": "hip.unknown_hazard",
     "translation": "Unknown hazard",
-    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:346"
+    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:354"
   },
   {
     "id": "hip.unknown_type",
     "translation": "Unknown type",
-    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:354"
+    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:362"
   },
   {
     "id": "home",
     "translation": "Home",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:401"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:477"
   },
   {
     "id": "human_effects",
     "translation": "Human effects",
-    "description": "File: app/routes/$lang+/disaster-record+/$id.tsx:310"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:889"
   },
   {
     "id": "human_effects.above",
@@ -5582,7 +5697,7 @@
   {
     "id": "human_effects.affected_old_desinventar",
     "translation": "Affected (Old DesInventar)",
-    "description": "Human effects Affected (DesInventar is an older system used for tracking disaster data) File: app/routes/$lang+/disaster-record+/$id.tsx:326"
+    "description": "Human effects Affected (DesInventar is an older system used for tracking disaster data) File: app/routes/$lang+/disaster-record+/edit.$id.tsx:407"
   },
   {
     "id": "human_effects.age",
@@ -5677,7 +5792,12 @@
   {
     "id": "human_effects.deaths",
     "translation": "Deaths",
-    "description": "File: app/frontend/human_effects/defs.ts:40"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:583"
+  },
+  {
+    "id": "human_effects.directly_affected",
+    "translation": "Directly",
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:598"
   },
   {
     "id": "human_effects.directly_affected_old_desinventar",
@@ -5782,7 +5902,7 @@
   {
     "id": "human_effects.disaggregation_details",
     "translation": "Disaggregation details",
-    "description": "File: app/routes/$lang+/disaster-record+/$id.tsx:400"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:914"
   },
   {
     "id": "human_effects.disaggregations",
@@ -5792,7 +5912,7 @@
   {
     "id": "human_effects.displaced",
     "translation": "Displaced",
-    "description": "File: app/frontend/human_effects/defs.ts:56"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:614"
   },
   {
     "id": "human_effects.error.disaggregation_min_options",
@@ -5890,6 +6010,11 @@
     "description": "File: app/routes/$lang+/settings+/human-effects-dsg+/custom.tsx:202"
   },
   {
+    "id": "human_effects.indirectly_affected",
+    "translation": "Indirectly",
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:606"
+  },
+  {
     "id": "human_effects.indirectly_affected_old_desinventar",
     "translation": "Indirectly affected (Old DesInventar)",
     "description": "File: app/backend.server/models/human_effects/defs.ts:461"
@@ -5897,7 +6022,7 @@
   {
     "id": "human_effects.injured",
     "translation": "Injured",
-    "description": "File: app/frontend/human_effects/defs.ts:44"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:588"
   },
   {
     "id": "human_effects.long_term",
@@ -5922,12 +6047,12 @@
   {
     "id": "human_effects.men",
     "translation": "Men",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1105"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1119"
   },
   {
     "id": "human_effects.missing",
     "translation": "Missing",
-    "description": "File: app/frontend/human_effects/defs.ts:48"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:593"
   },
   {
     "id": "human_effects.missing_group_total",
@@ -5952,7 +6077,7 @@
   {
     "id": "human_effects.other_non_binary",
     "translation": "Other non-binary",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1119"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1133"
   },
   {
     "id": "human_effects.permanent",
@@ -6052,7 +6177,7 @@
   {
     "id": "human_effects.women",
     "translation": "Women",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1112"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1126"
   },
   {
     "id": "human_effects.you_have_unsaved_changes",
@@ -6096,23 +6221,18 @@
   },
   {
     "id": "meta.access_management",
-    "translation": "Access Management",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/_layout.tsx:21"
-  },
-  {
-    "id": "meta.adding_new_user",
-    "translation": "Adding New User",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/new.tsx:28"
+    "translation": "Access management",
+    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/_layout.tsx:70"
   },
   {
     "id": "meta.change_password",
     "translation": "Change password",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:281"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:286"
   },
   {
     "id": "meta.changing_password",
     "translation": "Changing password",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:80"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:85"
   },
   {
     "id": "meta.country_accounts_super_admin",
@@ -6122,22 +6242,17 @@
   {
     "id": "meta.create_your_account",
     "translation": "Create your account",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:34"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:37"
   },
   {
     "id": "meta.create_your_account_page",
     "translation": "Create your account page.",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:42"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:45"
   },
   {
     "id": "meta.disaster_events_analysis",
     "translation": "Disaster events analysis",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:408"
-  },
-  {
-    "id": "meta.edit_user",
-    "translation": "Edit User",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:34"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:422"
   },
   {
     "id": "meta.forgot_password",
@@ -6147,17 +6262,12 @@
   {
     "id": "meta.hazards_analysis",
     "translation": "Hazards analysis",
-    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:538"
-  },
-  {
-    "id": "meta.invite_user",
-    "translation": "Invite User",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/new.tsx:36"
+    "description": "File: app/routes/$lang+/analytics+/hazards.tsx:558"
   },
   {
     "id": "meta.login",
     "translation": "Login",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:336"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:337"
   },
   {
     "id": "meta.methodologies",
@@ -6177,7 +6287,7 @@
   {
     "id": "meta.sectors_analysis",
     "translation": "Sectors analysis",
-    "description": "File: app/routes/$lang+/analytics+/sectors.tsx:607"
+    "description": "File: app/routes/$lang+/analytics+/sectors.tsx:573"
   },
   {
     "id": "meta.sectors_disaster_records",
@@ -6192,7 +6302,7 @@
   {
     "id": "meta.sign_in_super_admin",
     "translation": "Sign-in - Super Admin",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:328"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:329"
   },
   {
     "id": "meta.super_admin_country_accounts_management",
@@ -6206,8 +6316,8 @@
   },
   {
     "id": "meta.system_settings",
-    "translation": "System Settings",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:125"
+    "translation": "System settings",
+    "description": "File: app/routes/$lang+/settings+/system.tsx:120"
   },
   {
     "id": "meta.technical_specifications",
@@ -6452,7 +6562,7 @@
   {
     "id": "non_economic_losses",
     "translation": "Non-economic losses",
-    "description": "File: app/routes/$lang+/disaster-record+/$id.tsx:495"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:1007"
   },
   {
     "id": "of",
@@ -6462,32 +6572,157 @@
   {
     "id": "organization_added",
     "translation": "Organization added",
-    "description": "File: app/routes/$lang+/settings+/organizations+/new.tsx:30"
+    "description": "File: app/routes/$lang+/settings+/organizations+/new.tsx:52"
   },
   {
     "id": "organization.delete_blocked_by_dependencies",
     "translation": "This organization cannot be deleted because it is still being used by one or more records. Remove those assignments first.",
-    "description": "File: app/services/organizationService.ts:191"
-  },
-  {
-    "id": "organizations",
-    "translation": "Organizations",
-    "description": "File: app/pages/OrganizationManagementPage.tsx:175"
+    "description": "File: app/services/organizationService.ts:238"
   },
   {
     "id": "organizations.add",
     "translation": "Add organization",
-    "description": "File: app/routes/$lang+/settings+/organizations+/new.tsx:48"
+    "description": "File: app/pages/OrganizationManagementPage.tsx:355"
   },
   {
-    "id": "organizations.add_new",
-    "translation": "Add new organization",
-    "description": "File: app/pages/OrganizationManagementPage.tsx:184"
+    "id": "organizations.clear_search",
+    "translation": "Clear search",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:488"
+  },
+  {
+    "id": "organizations.delete",
+    "translation": "Delete organization",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:542"
+  },
+  {
+    "id": "organizations.delete_for",
+    "translation": "Delete {name}",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:549"
+  },
+  {
+    "id": "organizations.delete_warning",
+    "translation": "will be deleted. This cannot be undone.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:770"
+  },
+  {
+    "id": "organizations.duplicate_name",
+    "translation": "An organization with this name already exists.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:264"
   },
   {
     "id": "organizations.edit",
     "translation": "Edit organization",
-    "description": "File: app/routes/$lang+/settings+/organizations+/edit.$id.tsx:73"
+    "description": "File: app/pages/OrganizationManagementPage.tsx:522"
+  },
+  {
+    "id": "organizations.edit_for",
+    "translation": "Edit {name}",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:529"
+  },
+  {
+    "id": "organizations.empty_search",
+    "translation": "No organizations match \"{search}\".",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:479"
+  },
+  {
+    "id": "organizations.empty_state",
+    "translation": "No organizations yet.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:496"
+  },
+  {
+    "id": "organizations.enter_name",
+    "translation": "Enter a name.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:252"
+  },
+  {
+    "id": "organizations.id_required",
+    "translation": "Organization id is required",
+    "description": "File: app/services/organizationService.ts:127"
+  },
+  {
+    "id": "organizations.in_use_body",
+    "translation": "has {users}. Move them to another organization in Access management, then delete it.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:757"
+  },
+  {
+    "id": "organizations.in_use_title",
+    "translation": "This organization is in use",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:712"
+  },
+  {
+    "id": "organizations.n_users",
+    "translation": "{count} users",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:399"
+  },
+  {
+    "id": "organizations.noun",
+    "translation": "organizations",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:572"
+  },
+  {
+    "id": "organizations.one_user",
+    "translation": "1 user",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:398"
+  },
+  {
+    "id": "organizations.pagination_showing",
+    "translation": "Showing {from}-{to} of {total} organizations",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:380"
+  },
+  {
+    "id": "organizations.pagination_showing_empty",
+    "translation": "Showing 0 of 0 organizations",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:376"
+  },
+  {
+    "id": "organizations.search_by_name",
+    "translation": "Search by name",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:365"
+  },
+  {
+    "id": "organizations.subtitle",
+    "translation": "The organizations people on this site belong to.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:433"
+  },
+  {
+    "id": "organizations.title",
+    "translation": "Organizations",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:351"
+  },
+  {
+    "id": "organizations.toast_added",
+    "translation": "{name} was added.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:118"
+  },
+  {
+    "id": "organizations.toast_deleted",
+    "translation": "{name} was deleted.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:139"
+  },
+  {
+    "id": "organizations.toast_saved",
+    "translation": "Changes saved.",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:130"
+  },
+  {
+    "id": "organizations.unable_to_create",
+    "translation": "Unable to create organization",
+    "description": "File: app/services/organizationService.ts:110"
+  },
+  {
+    "id": "organizations.unable_to_delete",
+    "translation": "Unable to delete organization",
+    "description": "File: app/services/organizationService.ts:199"
+  },
+  {
+    "id": "organizations.unable_to_update",
+    "translation": "Unable to update organization",
+    "description": "File: app/services/organizationService.ts:167"
+  },
+  {
+    "id": "organizations.users",
+    "translation": "Users",
+    "description": "File: app/pages/OrganizationManagementPage.tsx:339"
   },
   {
     "id": "page_not_found",
@@ -6520,14 +6755,9 @@
     "description": "Label for the creation date of a record File: app/frontend/events/hazardeventlist.tsx:179"
   },
   {
-    "id": "record.created_at",
-    "translation": "Created at",
-    "description": "Label for creation timestamp File: app/frontend/events/hazardeventform.tsx:813"
-  },
-  {
     "id": "record.data_source",
     "translation": "Data source",
-    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:748"
+    "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:762"
   },
   {
     "id": "record.delete_confirmation",
@@ -6620,11 +6850,6 @@
     "description": "Label for the last updated date of a record File: app/frontend/events/hazardeventlist.tsx:186"
   },
   {
-    "id": "record.updated_at",
-    "translation": "Updated at",
-    "description": "Label for last updated timestamp File: app/frontend/events/hazardeventform.tsx:823"
-  },
-  {
     "id": "record.uuid",
     "translation": "Record UUID",
     "description": "Record UUID (UUID is specific type of ID) File: app/routes/$lang+/disaster-record+/_index.tsx:80"
@@ -6652,7 +6877,7 @@
   {
     "id": "sector_effects",
     "translation": "Sector effects",
-    "description": "File: app/routes/$lang+/disaster-record+/$id.tsx:471"
+    "description": "File: app/frontend/disaster-record/DisasterRecordReviewStep.tsx:984"
   },
   {
     "id": "sector_effects.cost",
@@ -6697,7 +6922,7 @@
   {
     "id": "sectors.category",
     "translation": "Category",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:35"
+    "description": "File: app/pages/SectorsPage.tsx:120"
   },
   {
     "id": "sectors.id",
@@ -6722,7 +6947,7 @@
   {
     "id": "sectors.sector",
     "translation": "Sector",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:31"
+    "description": "File: app/pages/SectorsPage.tsx:116"
   },
   {
     "id": "sectors.select_sector",
@@ -6737,12 +6962,12 @@
   {
     "id": "sectors.sub_sector",
     "translation": "Sub-sector",
-    "description": "File: app/frontend/components/DisasterRecordsFilter.tsx:326"
+    "description": "File: app/pages/SectorsPage.tsx:118"
   },
   {
     "id": "sectors.type",
     "translation": "Type",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:29"
+    "description": "File: app/pages/SectorsPage.tsx:114"
   },
   {
     "id": "session.expired_message",
@@ -6780,147 +7005,392 @@
   {
     "id": "settings.access_mgmnt.account_activated",
     "translation": "Account activated",
-    "description": "File: app/pages/AccessManagementPage.tsx:319"
-  },
-  {
-    "id": "settings.access_mgmnt.account_activation_pending",
-    "translation": "Account activation pending",
-    "description": "File: app/pages/AccessManagementPage.tsx:330"
-  },
-  {
-    "id": "settings.access_mgmnt.add_user",
-    "translation": "Add user",
-    "description": "File: app/pages/AccessManagementPage.tsx:217"
+    "description": "File: app/services/accessManagementService.ts:364"
   },
   {
     "id": "settings.access_mgmnt.added_by",
     "translation": "Added by",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:203"
+    "description": "File: app/pages/AccessManagementPage.tsx:874"
   },
   {
-    "id": "settings.access_mgmnt.current_user_count",
-    "translation": "Currently there are [{totalUsers}] users in the system.",
-    "description": "File: app/pages/AccessManagementPage.tsx:231"
+    "id": "settings.access_mgmnt.all_roles",
+    "translation": "All roles",
+    "description": "File: app/pages/AccessManagementPage.tsx:518"
+  },
+  {
+    "id": "settings.access_mgmnt.clear_filters",
+    "translation": "Clear filters",
+    "description": "File: app/pages/AccessManagementPage.tsx:532"
   },
   {
     "id": "settings.access_mgmnt.date_added",
     "translation": "Date added",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:191"
+    "description": "File: app/pages/AccessManagementPage.tsx:455"
+  },
+  {
+    "id": "settings.access_mgmnt.delete_failed",
+    "translation": "Failed to delete user. Please try again.",
+    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/delete.$id.tsx:89"
   },
   {
     "id": "settings.access_mgmnt.delete_user",
-    "translation": "Delete User",
-    "description": "File: app/pages/AccessManagementPage.tsx:166"
+    "translation": "Delete user",
+    "description": "File: app/pages/AccessManagementPage.tsx:700"
   },
   {
-    "id": "settings.access_mgmnt.delete_user_confirmation",
-    "translation": "This data cannot be recovered after being deleted.",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/delete.$id.tsx:142"
+    "id": "settings.access_mgmnt.delete_user_name",
+    "translation": "Delete {name}",
+    "description": "File: app/pages/AccessManagementPage.tsx:707"
   },
   {
-    "id": "settings.access_mgmnt.delete_user_title",
-    "translation": "Delete User",
+    "id": "settings.access_mgmnt.delete_warning",
+    "translation": "will lose access to DELTA. This cannot be undone.",
+    "description": "File: app/pages/AccessManagementPage.tsx:1008"
+  },
+  {
+    "id": "settings.access_mgmnt.edit_user",
+    "translation": "Edit user",
+    "description": "File: app/pages/AccessManagementPage.tsx:680"
+  },
+  {
+    "id": "settings.access_mgmnt.edit_user_name",
+    "translation": "Edit {name}",
+    "description": "File: app/pages/AccessManagementPage.tsx:687"
+  },
+  {
+    "id": "settings.access_mgmnt.error_email_invalid",
+    "translation": "Enter an email address, for example name@organization.org.",
+    "description": "File: app/pages/AccessManagementPage.tsx:318"
+  },
+  {
+    "id": "settings.access_mgmnt.error_email_required",
+    "translation": "Enter an email address.",
+    "description": "File: app/pages/AccessManagementPage.tsx:313"
+  },
+  {
+    "id": "settings.access_mgmnt.error_role_required",
+    "translation": "Select a role.",
+    "description": "File: app/pages/AccessManagementPage.tsx:326"
+  },
+  {
+    "id": "settings.access_mgmnt.invite_user",
+    "translation": "Invite user",
+    "description": "File: app/pages/AccessManagementPage.tsx:490"
+  },
+  {
+    "id": "settings.access_mgmnt.main_admin",
+    "translation": "Main admin",
+    "description": "File: app/pages/AccessManagementPage.tsx:624"
+  },
+  {
+    "id": "settings.access_mgmnt.main_admin_locked_tooltip",
+    "translation": "The main admin can't be edited or deleted, so the site always has an admin.",
+    "description": "File: app/pages/AccessManagementPage.tsx:397"
+  },
+  {
+    "id": "settings.access_mgmnt.missing_user_id",
+    "translation": "Missing user ID",
     "description": "File: app/routes/$lang+/settings+/access-mgmnt+/delete.$id.tsx:30"
   },
   {
-    "id": "settings.access_mgmnt.selected_role",
-    "translation": "You have selected [{role}]",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/new.tsx:200"
+    "id": "settings.access_mgmnt.no_matching_users",
+    "translation": "No users match these filters.",
+    "description": "File: app/pages/AccessManagementPage.tsx:568"
+  },
+  {
+    "id": "settings.access_mgmnt.no_organization",
+    "translation": "No organization",
+    "description": "File: app/pages/AccessManagementPage.tsx:923"
+  },
+  {
+    "id": "settings.access_mgmnt.no_users",
+    "translation": "No users found.",
+    "description": "File: app/pages/AccessManagementPage.tsx:572"
+  },
+  {
+    "id": "settings.access_mgmnt.resend_invitation",
+    "translation": "Resend invitation",
+    "description": "File: app/pages/AccessManagementPage.tsx:644"
+  },
+  {
+    "id": "settings.access_mgmnt.resend_invitation_to",
+    "translation": "Resend invitation to {name}",
+    "description": "File: app/pages/AccessManagementPage.tsx:651"
+  },
+  {
+    "id": "settings.access_mgmnt.search_placeholder",
+    "translation": "Search by name, email or organization",
+    "description": "File: app/pages/AccessManagementPage.tsx:501"
+  },
+  {
+    "id": "settings.access_mgmnt.select_organization",
+    "translation": "Select an organization",
+    "description": "File: app/pages/AccessManagementPage.tsx:919"
+  },
+  {
+    "id": "settings.access_mgmnt.select_role",
+    "translation": "Select a role",
+    "description": "File: app/pages/AccessManagementPage.tsx:940"
+  },
+  {
+    "id": "settings.access_mgmnt.send_invitation",
+    "translation": "Send invitation",
+    "description": "File: app/pages/AccessManagementPage.tsx:821"
+  },
+  {
+    "id": "settings.access_mgmnt.showing_users_range",
+    "translation": "Showing {from}-{to} of {total} users",
+    "description": "File: app/pages/AccessManagementPage.tsx:742"
+  },
+  {
+    "id": "settings.access_mgmnt.showing_zero_users",
+    "translation": "Showing 0 of 0 users",
+    "description": "File: app/pages/AccessManagementPage.tsx:738"
+  },
+  {
+    "id": "settings.access_mgmnt.status_active",
+    "translation": "Active",
+    "description": "File: app/pages/AccessManagementPage.tsx:602"
+  },
+  {
+    "id": "settings.access_mgmnt.status_pending",
+    "translation": "Invitation pending",
+    "description": "File: app/pages/AccessManagementPage.tsx:598"
+  },
+  {
+    "id": "settings.access_mgmnt.subtitle",
+    "translation": "Invite people and set what they can do on this site.",
+    "description": "File: app/pages/AccessManagementPage.tsx:482"
   },
   {
     "id": "settings.access_mgmnt.system_admin",
     "translation": "System Admin",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:209"
+    "description": "File: app/pages/AccessManagementPage.tsx:880"
+  },
+  {
+    "id": "settings.access_mgmnt.toast_deleted",
+    "translation": "{name} was deleted.",
+    "description": "File: app/pages/AccessManagementPage.tsx:170"
+  },
+  {
+    "id": "settings.access_mgmnt.toast_invited",
+    "translation": "Invitation sent to {email}.",
+    "description": "File: app/pages/AccessManagementPage.tsx:146"
+  },
+  {
+    "id": "settings.access_mgmnt.toast_resent",
+    "translation": "Invitation sent again to {email}.",
+    "description": "File: app/pages/AccessManagementPage.tsx:181"
+  },
+  {
+    "id": "settings.access_mgmnt.toast_saved",
+    "translation": "Changes saved for {name}.",
+    "description": "File: app/pages/AccessManagementPage.tsx:158"
+  },
+  {
+    "id": "settings.access_mgmnt.unauthorized_no_tenant",
+    "translation": "Unauthorized - no tenant context",
+    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/delete.$id.tsx:45"
   },
   {
     "id": "settings.access_mgmnt.user_added_successfully",
     "translation": "User has been successfully added!",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/new.tsx:90"
+    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/new.tsx:71"
   },
   {
-    "id": "settings.sectors.table_view",
-    "translation": "Table view",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:270"
+    "id": "settings.access_mgmnt.users_noun",
+    "translation": "users",
+    "description": "File: app/pages/AccessManagementPage.tsx:732"
   },
   {
-    "id": "settings.sectors.tree_view",
-    "translation": "Tree View",
-    "description": "File: app/routes/$lang+/settings+/sectors.tsx:212"
+    "id": "settings.sectors.collapse_all",
+    "translation": "Collapse all",
+    "description": "File: app/pages/SectorsPage.tsx:181"
   },
   {
-    "id": "settings.system.2fa_totp_issuer_name",
-    "translation": "2FA/TOTP Issuer Name",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:308"
+    "id": "settings.sectors.count_plural",
+    "translation": "{count} sectors",
+    "description": "File: app/pages/SectorsPage.tsx:50"
+  },
+  {
+    "id": "settings.sectors.count_search_plural",
+    "translation": "{count} sectors match your search",
+    "description": "File: app/pages/SectorsPage.tsx:33"
+  },
+  {
+    "id": "settings.sectors.count_search_singular",
+    "translation": "{count} sector matches your search",
+    "description": "File: app/pages/SectorsPage.tsx:26"
+  },
+  {
+    "id": "settings.sectors.count_singular",
+    "translation": "{count} sector",
+    "description": "File: app/pages/SectorsPage.tsx:43"
+  },
+  {
+    "id": "settings.sectors.empty_catalog",
+    "translation": "No sectors available.",
+    "description": "File: app/pages/SectorsPage.tsx:134"
+  },
+  {
+    "id": "settings.sectors.empty_search",
+    "translation": "No sectors match \"{query}\".",
+    "description": "File: app/pages/SectorsPage.tsx:127"
+  },
+  {
+    "id": "settings.sectors.expand_all",
+    "translation": "Expand all",
+    "description": "File: app/pages/SectorsPage.tsx:171"
+  },
+  {
+    "id": "settings.sectors.search_placeholder",
+    "translation": "Search sectors",
+    "description": "File: app/pages/SectorsPage.tsx:98"
+  },
+  {
+    "id": "settings.sectors.subtitle",
+    "translation": "The sectors used to classify losses and damages. The list is the same for every country and cannot be changed here.",
+    "description": "File: app/pages/SectorsPage.tsx:149"
   },
   {
     "id": "settings.system.application_url",
     "translation": "Application URL",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:300"
+    "description": "File: app/pages/SystemSettingsPage.tsx:258"
+  },
+  {
+    "id": "settings.system.authenticator_name",
+    "translation": "Name shown in authenticator apps",
+    "description": "File: app/pages/SystemSettingsPage.tsx:265"
+  },
+  {
+    "id": "settings.system.changes_next_signin",
+    "translation": "Changes apply the next time you sign in.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:498"
   },
   {
     "id": "settings.system.delta_resilience_software_application_version",
     "translation": "DELTA Resilience version",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:341"
+    "description": "File: app/pages/SystemSettingsPage.tsx:332"
   },
   {
-    "id": "settings.system.edit_settings",
-    "translation": "Edit Settings",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:229"
+    "id": "settings.system.edit_instance_settings",
+    "translation": "Edit instance settings",
+    "description": "File: app/pages/SystemSettingsPage.tsx:414"
+  },
+  {
+    "id": "settings.system.error_instance_name_max_length",
+    "translation": "Instance name must be {max} characters or fewer.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:203"
+  },
+  {
+    "id": "settings.system.error_instance_name_required",
+    "translation": "Enter an instance name.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:198"
+  },
+  {
+    "id": "settings.system.error_language_required",
+    "translation": "Select a language.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:213"
+  },
+  {
+    "id": "settings.system.group_country",
+    "translation": "Country",
+    "description": "File: app/pages/SystemSettingsPage.tsx:377"
+  },
+  {
+    "id": "settings.system.group_country_subtitle",
+    "translation": "Set when the instance was created. Contact UNDRR to change it.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:381"
+  },
+  {
+    "id": "settings.system.group_email",
+    "translation": "Email",
+    "description": "File: app/pages/SystemSettingsPage.tsx:389"
+  },
+  {
+    "id": "settings.system.group_email_subtitle",
+    "translation": "Set on the server. How DELTA sends invitations and password emails.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:393"
+  },
+  {
+    "id": "settings.system.group_instance",
+    "translation": "Instance",
+    "description": "File: app/pages/SystemSettingsPage.tsx:363"
   },
   {
     "id": "settings.system.host",
     "translation": "Host",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:365"
-  },
-  {
-    "id": "settings.system.instance_configuration",
-    "translation": "Instance configuration",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:290"
+    "description": "File: app/pages/SystemSettingsPage.tsx:306"
   },
   {
     "id": "settings.system.instance_name",
-    "translation": "Instance Name",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:296"
+    "translation": "Instance name",
+    "description": "File: app/pages/SystemSettingsPage.tsx:247"
+  },
+  {
+    "id": "settings.system.instance_name_help",
+    "translation": "Shown in the site selector and in emails.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:467"
+  },
+  {
+    "id": "settings.system.language_help",
+    "translation": "The default language for everyone on this instance.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:490"
+  },
+  {
+    "id": "settings.system.not_set",
+    "translation": "Not set",
+    "description": "File: app/pages/SystemSettingsPage.tsx:240"
   },
   {
     "id": "settings.system.port",
     "translation": "Port",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:369"
+    "description": "File: app/pages/SystemSettingsPage.tsx:310"
   },
   {
-    "id": "settings.system.secure",
-    "translation": "Secure",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:373"
+    "id": "settings.system.save_failed",
+    "translation": "Could not save settings. Please try again.",
+    "description": "File: app/routes/$lang+/settings+/system.tsx:102"
+  },
+  {
+    "id": "settings.system.secure_connection",
+    "translation": "Secure connection",
+    "description": "File: app/pages/SystemSettingsPage.tsx:318"
+  },
+  {
+    "id": "settings.system.select_language",
+    "translation": "Select a language",
+    "description": "File: app/pages/SystemSettingsPage.tsx:486"
   },
   {
     "id": "settings.system.software",
     "translation": "Software",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:336"
+    "description": "File: app/pages/SystemSettingsPage.tsx:401"
   },
   {
-    "id": "settings.system.system_email_routing_configuration",
-    "translation": "Email routing",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:354"
+    "id": "settings.system.subtitle",
+    "translation": "How this instance of DELTA Resilience is set up.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:354"
+  },
+  {
+    "id": "settings.system.toast_saved",
+    "translation": "Settings saved. They apply the next time you sign in.",
+    "description": "File: app/pages/SystemSettingsPage.tsx:151"
   },
   {
     "id": "settings.system.transport",
     "translation": "Transport",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:360"
-  },
-  {
-    "id": "settings.system.updated_successfully",
-    "translation": "System settings updated successfully. Changes will take effect after you login again.",
-    "description": "File: app/routes/$lang+/settings+/system.tsx:195"
+    "description": "File: app/pages/SystemSettingsPage.tsx:300"
   },
   {
     "id": "sign_in",
     "translation": "Sign in",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:420"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:496"
   },
   {
     "id": "spatial_footprint",
     "translation": "Spatial footprint",
-    "description": "File: app/backend.server/models/damages.ts:531"
+    "description": "File: app/backend.server/models/damages.ts:539"
   },
   {
     "id": "spatial_footprint.define_specific_geographic_area",
@@ -7160,22 +7630,22 @@
   {
     "id": "user_change_password.current_password_incorrect",
     "translation": "Current password is incorrect",
-    "description": "File: app/backend.server/models/user/password.ts:303"
+    "description": "File: app/backend.server/models/user/password.ts:352"
   },
   {
     "id": "user_change_password.current_password_required",
     "translation": "Current password is required",
-    "description": "File: app/backend.server/models/user/password.ts:217"
+    "description": "File: app/backend.server/models/user/password.ts:266"
   },
   {
     "id": "user_change_password.new_password_required",
     "translation": "New password is required",
-    "description": "File: app/backend.server/models/user/password.ts:226"
+    "description": "File: app/backend.server/models/user/password.ts:275"
   },
   {
     "id": "user_change_password.user_not_found",
     "translation": "Application error. User not found",
-    "description": "File: app/backend.server/models/user/password.ts:241"
+    "description": "File: app/backend.server/models/user/password.ts:290"
   },
   {
     "id": "user_forgot_password.email_sending_failure",
@@ -7215,12 +7685,12 @@
   {
     "id": "user_invite.admin_email_html",
     "translation": "\u003cp\u003eYou have been invited to join the DELTA Resilience {siteName} system as \n{role} user for the country {countryName} {countryAccountType} instance.\n\u003c/p\u003e\n\u003cp\u003e Click on the link below to create your account.\u003c/p\u003e\n\u003cp\u003e\n\u003ca href=\"{inviteURL}\" style=\"display: inline-block; padding: 10px 20px; font-size: 16px; color: #ffffff; background-color: #007BFF; text-decoration: none; border-radius: 5px;\"\u003e\nSet up account\n\u003c/a\u003e\n\u003c/p\u003e\n\u003cp\u003e \u003ca href=\"{inviteURL}\"\u003e {inviteURL} \u003c/a\u003e\u003c/p\u003e",
-    "description": "File: app/backend.server/models/user/invite.ts:43"
+    "description": "File: app/backend.server/models/user/invite.ts:44"
   },
   {
     "id": "user_invite.admin_email_text",
     "translation": "You have been invited to join the DELTA Resilience {siteName} system as \n{role} user for the country {countryName} {countryAccountType} instance.\nCopy and paste the following link into your browser url to create your account:\n{inviteURL}",
-    "description": "File: app/backend.server/models/user/invite.ts:68"
+    "description": "File: app/backend.server/models/user/invite.ts:69"
   },
   {
     "id": "user_invite.existing_email_html",
@@ -7265,122 +7735,112 @@
   {
     "id": "user_login.email_address",
     "translation": "Email address",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:486"
+    "description": "File: app/pages/AccessManagementPage.tsx:889"
   },
   {
     "id": "user_login.email_or_password_do_not_match",
     "translation": "Email or password do not match",
-    "description": "File: app/routes/$lang+/user+/login.tsx:111"
+    "description": "File: app/routes/$lang+/user+/login.tsx:109"
   },
   {
     "id": "user_login.enter_your_email",
     "translation": "Enter your email",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:501"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:481"
   },
   {
     "id": "user_login.enter_your_password",
     "translation": "Enter your password",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:550"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:530"
   },
   {
     "id": "user_login.forgot_password",
     "translation": "Forgot password?",
-    "description": "File: app/routes/$lang+/user+/login.tsx:422"
+    "description": "File: app/routes/$lang+/user+/login.tsx:425"
   },
   {
     "id": "user_login.intro_sso_only",
     "translation": "Use your organization's Single Sign-On to access your account.",
-    "description": "File: app/routes/$lang+/user+/login.tsx:454"
+    "description": "File: app/routes/$lang+/user+/login.tsx:457"
   },
   {
     "id": "user_login.password",
     "translation": "Password",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:519"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:499"
   },
   {
     "id": "user_login.sign_in",
     "translation": "Sign in",
-    "description": "File: app/routes/$lang+/admin+/login.tsx:567"
+    "description": "File: app/routes/$lang+/admin+/login.tsx:547"
   },
   {
     "id": "user_login.sign_in_to_continue",
     "translation": "Sign in to your account to continue",
-    "description": "File: app/routes/$lang+/user+/login.tsx:324"
+    "description": "File: app/routes/$lang+/user+/login.tsx:327"
   },
   {
     "id": "user_login.sign_in_with_azure_b2c_sso",
     "translation": "Sign in with Azure B2C SSO",
-    "description": "File: app/routes/$lang+/user+/login.tsx:461"
+    "description": "File: app/routes/$lang+/user+/login.tsx:464"
   },
   {
     "id": "user_login.welcome_back",
     "translation": "Welcome back",
-    "description": "File: app/routes/$lang+/user+/login.tsx:318"
+    "description": "File: app/routes/$lang+/user+/login.tsx:321"
   },
   {
     "id": "user_password.password_insufficient_character_classes",
     "translation": "Must include two of the followings: uppercase, lowercase , numbers letters, special characters",
-    "description": "File: app/backend.server/models/user/password.ts:132"
+    "description": "File: app/backend.server/models/user/password.ts:158"
   },
   {
     "id": "user_password.password_same_as_current",
     "translation": "Password cannot be the same as the current password.",
-    "description": "File: app/backend.server/models/user/password.ts:277"
+    "description": "File: app/backend.server/models/user/password.ts:326"
   },
   {
     "id": "user_password.password_same_as_email",
     "translation": "Password cannot be as email. Please choose a different password.",
-    "description": "File: app/backend.server/models/user/password.ts:146"
+    "description": "File: app/backend.server/models/user/password.ts:172"
   },
   {
     "id": "user_password.password_too_short",
     "translation": "Minimum password length is 12",
-    "description": "File: app/backend.server/models/user/password.ts:119"
+    "description": "File: app/backend.server/models/user/password.ts:145"
   },
   {
     "id": "user_password.passwords_do_not_match",
     "translation": "New passwords do not match.",
-    "description": "File: app/backend.server/models/user/password.ts:156"
+    "description": "File: app/backend.server/models/user/password.ts:182"
   },
   {
     "id": "user_reset_password.confirm_password_required",
     "translation": "Confirm password is required",
-    "description": "File: app/backend.server/models/user/password.ts:107"
+    "description": "File: app/backend.server/models/user/password.ts:133"
   },
   {
     "id": "user_reset_password.invalid_token",
     "translation": "Invalid or expired token",
-    "description": "File: app/backend.server/models/user/password.ts:79"
+    "description": "File: app/backend.server/models/user/password.ts:91"
   },
   {
     "id": "user_reset_password.password_change_confirmation_email_html",
     "translation": "\u003cp\u003eYour password has been successfully changed. If you did not request this change, please contact your admin.\u003c/p\u003e",
-    "description": "File: app/backend.server/models/user/password.ts:185"
+    "description": "File: app/backend.server/models/user/password.ts:234"
   },
   {
     "id": "user_reset_password.password_change_confirmation_email_subject",
     "translation": "Password change",
-    "description": "File: app/backend.server/models/user/password.ts:176"
+    "description": "File: app/backend.server/models/user/password.ts:225"
   },
   {
     "id": "user_reset_password.password_change_confirmation_email_text",
     "translation": "Your password has been successfully changed. If you did not request this change, please contact your admin.",
-    "description": "File: app/backend.server/models/user/password.ts:180"
+    "description": "File: app/backend.server/models/user/password.ts:229"
   },
   {
     "id": "user_reset_password.password_required",
     "translation": "Password is required",
-    "description": "File: app/backend.server/models/user/password.ts:98"
-  },
-  {
-    "id": "user_reset_password.token_expired",
-    "translation": "Token has expired",
-    "description": "File: app/backend.server/models/user/password.ts:89"
-  },
-  {
-    "id": "user_reset_password.user_not_found",
-    "translation": "User not found",
-    "description": "File: app/backend.server/models/user/password.ts:68"
+    "description": "File: app/backend.server/models/user/password.ts:124"
   },
   {
     "id": "user_select_instance.instance_required",
@@ -7425,17 +7885,12 @@
   {
     "id": "user.confirm_password_required",
     "translation": "Confirm password",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:222"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:227"
   },
   {
     "id": "user.current_password_required",
     "translation": "Current password",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:142"
-  },
-  {
-    "id": "user.delete_user",
-    "translation": "Delete user",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/delete.$id.tsx:162"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:147"
   },
   {
     "id": "user.disable_totp",
@@ -7451,11 +7906,6 @@
     "id": "user.disable_totp_description",
     "translation": "Enter your TOTP code to confirm disabling two-factor authentication",
     "description": "File: app/routes/$lang+/user+/totp-disable.tsx:108"
-  },
-  {
-    "id": "user.edit_user",
-    "translation": "Edit User",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:152"
   },
   {
     "id": "user.email_status",
@@ -7475,7 +7925,7 @@
   {
     "id": "user.enter_current_and_new_password",
     "translation": "Please enter current and new password in the input field below.",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:122"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:127"
   },
   {
     "id": "user.generated_code",
@@ -7485,187 +7935,192 @@
   {
     "id": "user.new_password_required",
     "translation": "New password",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:182"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:187"
   },
   {
     "id": "user.password_changed",
     "translation": "Password changed.",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:60"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:62"
   },
   {
     "id": "user.password_requirements.at_least_12_characters_long",
     "translation": "At least 12 characters long",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:262"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:267"
   },
   {
     "id": "user.password_requirements.cannot_be_same_as_username",
     "translation": "Cannot be the same as the username",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:273"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:278"
   },
   {
     "id": "user.password_requirements.lowercase_letters",
     "translation": "Lowercase letters",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:267"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:272"
   },
   {
     "id": "user.password_requirements.must_be_different_from_default",
     "translation": "Must be different from the default password",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:272"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:277"
   },
   {
     "id": "user.password_requirements.must_include_two_of_following",
     "translation": "Must include two of the following:",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:264"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:269"
   },
   {
     "id": "user.password_requirements.numbers",
     "translation": "Numbers",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:268"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:273"
   },
   {
     "id": "user.password_requirements.should_not_be_simple_or_common",
     "translation": "Should not be a simple or commonly used password",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:274"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:279"
   },
   {
     "id": "user.password_requirements.special_characters",
     "translation": "Special characters",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:269"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:274"
   },
   {
     "id": "user.password_requirements.uppercase_letters",
     "translation": "Uppercase letters",
-    "description": "File: app/routes/$lang+/user+/change-password.tsx:266"
+    "description": "File: app/routes/$lang+/user+/change-password.tsx:271"
   },
   {
     "id": "user.permission.activate_country_account.label",
     "translation": "Activate country account",
-    "description": "File: app/frontend/user/roles.ts:238"
+    "description": "File: app/frontend/user/roles.ts:247"
   },
   {
     "id": "user.permission.add_country_account.label",
     "translation": "Add country account",
-    "description": "File: app/frontend/user/roles.ts:310"
+    "description": "File: app/frontend/user/roles.ts:319"
   },
   {
     "id": "user.permission.add_fictitious_country.label",
     "translation": "Add fictitious country",
-    "description": "File: app/frontend/user/roles.ts:262"
+    "description": "File: app/frontend/user/roles.ts:271"
   },
   {
     "id": "user.permission.clone_country_account.label",
     "translation": "Clone country account",
-    "description": "File: app/frontend/user/roles.ts:294"
+    "description": "File: app/frontend/user/roles.ts:303"
   },
   {
     "id": "user.permission.delete_country_account.label",
     "translation": "Delete country account",
-    "description": "File: app/frontend/user/roles.ts:286"
+    "description": "File: app/frontend/user/roles.ts:295"
   },
   {
     "id": "user.permission.delete_disaster_event.label",
     "translation": "Delete disaster event",
-    "description": "File: app/frontend/user/roles.ts:165"
+    "description": "File: app/frontend/user/roles.ts:166"
   },
   {
     "id": "user.permission.delete_fictitious_country.label",
     "translation": "Delete fictitious country",
-    "description": "File: app/frontend/user/roles.ts:278"
+    "description": "File: app/frontend/user/roles.ts:287"
   },
   {
     "id": "user.permission.delete_validated_data.label",
     "translation": "Delete validated data records",
-    "description": "File: app/frontend/user/roles.ts:213"
+    "description": "File: app/frontend/user/roles.ts:214"
   },
   {
     "id": "user.permission.disaster_event_list.label",
     "translation": "Disaster event list",
-    "description": "File: app/frontend/user/roles.ts:157"
+    "description": "File: app/frontend/user/roles.ts:158"
   },
   {
     "id": "user.permission.edit_api_keys.label",
     "translation": "Edit API Keys",
-    "description": "File: app/frontend/user/roles.ts:141"
+    "description": "File: app/frontend/user/roles.ts:142"
   },
   {
     "id": "user.permission.edit_country_account.label",
     "translation": "Edit country account",
-    "description": "File: app/frontend/user/roles.ts:318"
+    "description": "File: app/frontend/user/roles.ts:327"
   },
   {
     "id": "user.permission.edit_data.label",
     "translation": "Edit data",
-    "description": "File: app/frontend/user/roles.ts:181"
+    "description": "File: app/frontend/user/roles.ts:182"
   },
   {
     "id": "user.permission.edit_disaster_event.label",
     "translation": "Edit disaster event",
-    "description": "File: app/frontend/user/roles.ts:173"
+    "description": "File: app/frontend/user/roles.ts:174"
   },
   {
     "id": "user.permission.edit_fictitious_country.label",
     "translation": "Edit fictitious country",
-    "description": "File: app/frontend/user/roles.ts:270"
+    "description": "File: app/frontend/user/roles.ts:279"
   },
   {
     "id": "user.permission.edit_human_effects_custom_dsg.label",
     "translation": "Edit custom disaggregations for human effects",
-    "description": "File: app/frontend/user/roles.ts:197"
+    "description": "File: app/frontend/user/roles.ts:198"
   },
   {
     "id": "user.permission.edit_users.label",
     "translation": "Edit other user details",
-    "description": "File: app/frontend/user/roles.ts:125"
+    "description": "File: app/frontend/user/roles.ts:126"
   },
   {
     "id": "user.permission.invite_users.label",
     "translation": "Invite users",
-    "description": "File: app/frontend/user/roles.ts:133"
+    "description": "File: app/frontend/user/roles.ts:134"
   },
   {
     "id": "user.permission.manage_country_settings.label",
     "translation": "Manage country settings",
-    "description": "File: app/frontend/user/roles.ts:221"
+    "description": "File: app/frontend/user/roles.ts:222"
   },
   {
     "id": "user.permission.manage_organizations.label",
     "translation": "Manage organizations",
-    "description": "File: app/frontend/user/roles.ts:229"
+    "description": "File: app/frontend/user/roles.ts:230"
+  },
+  {
+    "id": "user.permission.manage_sector_settings.label",
+    "translation": "Manage sector settings",
+    "description": "File: app/frontend/user/roles.ts:238"
   },
   {
     "id": "user.permission.modify_country_account.label",
     "translation": "Modify country account",
-    "description": "File: app/frontend/user/roles.ts:246"
+    "description": "File: app/frontend/user/roles.ts:255"
   },
   {
     "id": "user.permission.validate_data.label",
     "translation": "Validate data records",
-    "description": "File: app/frontend/user/roles.ts:205"
+    "description": "File: app/frontend/user/roles.ts:206"
   },
   {
     "id": "user.permission.view_api_docs.label",
     "translation": "View API Docs",
-    "description": "File: app/frontend/user/roles.ts:189"
+    "description": "File: app/frontend/user/roles.ts:190"
   },
   {
     "id": "user.permission.view_country_accounts.label",
     "translation": "View country accounts",
-    "description": "File: app/frontend/user/roles.ts:302"
+    "description": "File: app/frontend/user/roles.ts:311"
   },
   {
     "id": "user.permission.view_data.label",
     "translation": "View data",
-    "description": "File: app/frontend/user/roles.ts:149"
+    "description": "File: app/frontend/user/roles.ts:150"
   },
   {
     "id": "user.permission.view_fictitious_countries.label",
     "translation": "View fictitious countries",
-    "description": "File: app/frontend/user/roles.ts:254"
+    "description": "File: app/frontend/user/roles.ts:263"
   },
   {
     "id": "user.permission.view_users.label",
     "translation": "View users",
-    "description": "File: app/frontend/user/roles.ts:117"
+    "description": "File: app/frontend/user/roles.ts:118"
   },
   {
     "id": "user.role.admin.desc",
@@ -7676,11 +8131,6 @@
     "id": "user.role.admin.label",
     "translation": "Admin",
     "description": "File: app/frontend/user/roles.ts:54"
-  },
-  {
-    "id": "user.role.can_do",
-    "translation": "A {label} is able to:",
-    "description": "File: app/routes/$lang+/settings+/access-mgmnt+/new.tsx:214"
   },
   {
     "id": "user.role.data_collector.desc",
@@ -7795,27 +8245,27 @@
   {
     "id": "users.confirm_password",
     "translation": "Confirm password",
-    "description": "File: app/routes/$lang+/user+/reset-password.tsx:158"
+    "description": "File: app/routes/$lang+/user+/reset-password.tsx:175"
   },
   {
     "id": "users.confirm_password_placeholder",
     "translation": "Confirm password",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:336"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:412"
   },
   {
     "id": "users.create_account_fill_details",
     "translation": "Create your account by filling in the required details.",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:215"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:283"
   },
   {
     "id": "users.create_your_account_heading",
     "translation": "Create your account",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:208"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:276"
   },
   {
     "id": "users.enter_new_password_below",
     "translation": "Please enter new password in the input field below.",
-    "description": "File: app/routes/$lang+/user+/reset-password.tsx:110"
+    "description": "File: app/routes/$lang+/user+/reset-password.tsx:131"
   },
   {
     "id": "users.enter_totp_generated_code",
@@ -7825,12 +8275,12 @@
   {
     "id": "users.first_name_placeholder",
     "translation": "First name",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:262"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:338"
   },
   {
     "id": "users.last_name_placeholder",
     "translation": "Last name",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:285"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:361"
   },
   {
     "id": "users.login_with_totp",
@@ -7840,72 +8290,72 @@
   {
     "id": "users.new_password",
     "translation": "New password",
-    "description": "File: app/routes/$lang+/user+/reset-password.tsx:133"
+    "description": "File: app/routes/$lang+/user+/reset-password.tsx:150"
   },
   {
     "id": "users.password_changed_successfully",
     "translation": "Password changed successfully!",
-    "description": "File: app/routes/$lang+/user+/reset-password.tsx:75"
+    "description": "File: app/routes/$lang+/user+/reset-password.tsx:96"
   },
   {
     "id": "users.password.lowercase",
     "translation": "Lowercase letters",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:374"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:450"
   },
   {
     "id": "users.password.min_characters",
     "translation": "At least {min} characters long",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:365"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:441"
   },
   {
     "id": "users.password.not_common",
     "translation": "Should not be a simple password",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:380"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:456"
   },
   {
     "id": "users.password.not_username",
     "translation": "Cannot be the same as the username",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:379"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:455"
   },
   {
     "id": "users.password.numbers",
     "translation": "Numbers",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:375"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:451"
   },
   {
     "id": "users.password.special_characters",
     "translation": "Special characters",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:376"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:452"
   },
   {
     "id": "users.password.two_conditions",
     "translation": "Must include two of the following:",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:371"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:447"
   },
   {
     "id": "users.password.uppercase",
     "translation": "Uppercase letters",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:373"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:449"
   },
   {
     "id": "users.recover_account",
     "translation": "Recover account",
-    "description": "File: app/routes/$lang+/user+/reset-password.tsx:210"
+    "description": "File: app/routes/$lang+/user+/reset-password.tsx:227"
   },
   {
     "id": "users.required_information",
     "translation": "Required information",
-    "description": "File: app/routes/$lang+/user+/reset-password.tsx:118"
+    "description": "File: app/routes/$lang+/user+/reset-password.tsx:139"
   },
   {
     "id": "users.reset_your_password",
     "translation": "Reset your password",
-    "description": "File: app/routes/$lang+/user+/reset-password.tsx:103"
+    "description": "File: app/routes/$lang+/user+/reset-password.tsx:124"
   },
   {
     "id": "users.setup_account",
     "translation": "Set up account",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:387"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:463"
   },
   {
     "id": "users.totp_generated_code",
@@ -7925,6 +8375,6 @@
   {
     "id": "your_account_has_been_set_up_successfully.",
     "translation": "Your account has been set up successfully. You can sign in now",
-    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:171"
+    "description": "File: app/routes/$lang+/user+/accept-invite.tsx:231"
   }
 ]

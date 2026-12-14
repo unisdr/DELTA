@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NoOpLogger } from "~/shared/logging/NoOpLogger";
-import { ConcurrentModificationError, ConflictError } from "~/shared/errors";
+import {
+	AuthorizationError,
+	ConcurrentModificationError,
+	ConflictError,
+	ValidationError,
+} from "~/shared/errors";
 
 import {
 	WorkflowInstance,
@@ -14,7 +19,14 @@ import type {
 	INotificationPort,
 	WorkflowActionNotification,
 } from "../ports/INotificationPort";
-import { WorkflowInstanceNotFoundError } from "../errors/WorkflowInstanceErrors";
+import type {
+	AuditLogEntry,
+	IAuditLogPort,
+} from "~/domains/shared/audit-log/application/ports/IAuditLogPort";
+import {
+	WorkflowInstanceCorruptedError,
+	WorkflowInstanceNotFoundError,
+} from "../errors/WorkflowInstanceErrors";
 
 import { ProcessWorkflowActionUseCase } from "./ProcessWorkflowAction";
 import type { ProcessWorkflowActionCommand } from "./ProcessWorkflowAction";
@@ -51,6 +63,17 @@ function makeNotificationPort(
 	return {
 		notify: notifyImpl
 			? vi.fn().mockImplementation(notifyImpl)
+			: vi.fn().mockResolvedValue(undefined),
+	};
+}
+
+/** Recording IAuditLogPort double (ca-shared-audit-log). Defaults to a resolved no-op. */
+function makeAuditLogPort(
+	recordImpl?: (entry: AuditLogEntry) => Promise<void>,
+): Pick<IAuditLogPort, "record"> {
+	return {
+		record: recordImpl
+			? vi.fn().mockImplementation(recordImpl)
 			: vi.fn().mockResolvedValue(undefined),
 	};
 }
@@ -123,9 +146,8 @@ interface BuildInstanceOptions {
 	updatedAt?: Date;
 }
 
-/** `??` would treat an explicit `null` override the same as "not passed" and
- * fall back to the status default — checking `undefined` specifically lets a
- * scenario force a field to `null` against its status default if it ever needs to. */
+/** Checks `undefined` specifically (not `??`), so an explicit `null` override isn't confused
+ * with "not passed" — lets a scenario force a field to `null` against its status default. */
 function withDefault<T>(
 	value: T | null | undefined,
 	fallback: T | null,
@@ -255,12 +277,17 @@ describe("ProcessWorkflowActionUseCase — action to entity-method mapping", () 
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "submit-validation",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-1",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
 		};
 
 		const dto = await useCase.execute(command);
@@ -293,12 +320,17 @@ describe("ProcessWorkflowActionUseCase — action to entity-method mapping", () 
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "submit-validation",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-1",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
 		};
 
 		await useCase.execute(command);
@@ -316,10 +348,12 @@ describe("ProcessWorkflowActionUseCase — action to entity-method mapping", () 
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: false,
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-2",
@@ -343,10 +377,12 @@ describe("ProcessWorkflowActionUseCase — action to entity-method mapping", () 
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: true,
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-3",
@@ -396,9 +432,11 @@ describe("ProcessWorkflowActionUseCase — action to entity-method mapping", () 
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "publish",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-4",
@@ -427,12 +465,15 @@ describe("ProcessWorkflowActionUseCase — action to entity-method mapping", () 
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "return",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-5",
+			rejectionComments: "Please revise the start date",
 		};
 
 		await useCase.execute(command);
@@ -448,6 +489,194 @@ describe("ProcessWorkflowActionUseCase — action to entity-method mapping", () 
 			}),
 		);
 	});
+
+	it("return with assigneeUserIds still calls requestRevision() from SUBMITTED — identical transition, only the notification payload differs", async () => {
+		const instance = buildInstance({ status: "SUBMITTED" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "return",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "user-5",
+			rejectionComments: "Please revise the start date",
+			assigneeUserIds: ["assignee-1"],
+		};
+
+		await useCase.execute(command);
+
+		const updateArgs = vi.mocked(repo.update).mock.calls[0];
+		expect(updateArgs[0].status).toBe("REVISION_REQUESTED");
+	});
+});
+
+describe("ProcessWorkflowActionUseCase — submit-validation requires a validator (SOLID review, DIP finding)", () => {
+	it("rejects with ValidationError when validatorUserIds is empty, without reading the repository", async () => {
+		const repo = makeRepository(buildInstance({ status: "DRAFT" }));
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "submit-validation",
+			tenantId: "tenant-1",
+			entityId: "entity-1",
+			entityType: "HE",
+			actingUserId: "user-1",
+			validatorUserIds: [],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
+		};
+
+		await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+			ValidationError,
+		);
+		// Exact message, not just the error type (test-quality-auditor finding) -- this text
+		// reaches the end user via the ADR-003 error envelope.
+		await expect(useCase.execute(command)).rejects.toThrow(
+			"At least one validator must be selected for submit-validation",
+		);
+		expect(repo.findByEntity).not.toHaveBeenCalled();
+		expect(repo.update).not.toHaveBeenCalled();
+		expect(notificationPort.notify).not.toHaveBeenCalled();
+	});
+});
+
+describe("ProcessWorkflowActionUseCase — tenantId must not be empty (code review finding)", () => {
+	it.each([
+		"",
+		"   ",
+		12345 as unknown as string,
+		undefined as unknown as string,
+	])(
+		"rejects with ValidationError for tenantId = %j, without reading the repository",
+		async (tenantId) => {
+			const repo = makeRepository(buildInstance({ status: "DRAFT" }));
+			const notificationPort = makeNotificationPort();
+			const useCase = new ProcessWorkflowActionUseCase(
+				new NoOpLogger(),
+				repo,
+				notificationPort,
+				makeAuditLogPort(),
+			);
+			const command: ProcessWorkflowActionCommand = {
+				action: "publish",
+				tenantId,
+				entityId: "entity-1",
+				entityType: "HE",
+				actingUserId: "user-1",
+			};
+
+			await expect(useCase.execute(command)).rejects.toThrow(
+				new ValidationError("tenantId must not be empty"),
+			);
+			expect(repo.findByEntity).not.toHaveBeenCalled();
+			expect(repo.update).not.toHaveBeenCalled();
+			expect(notificationPort.notify).not.toHaveBeenCalled();
+		},
+	);
+});
+
+describe("ProcessWorkflowActionUseCase — direct-validate/direct-publish require the admin role (code review finding, researched -- authorization is a business rule, not a presentation concern)", () => {
+	it.each(["direct-validate", "direct-publish"] as const)(
+		"rejects %s with AuthorizationError when actingUserRole is not admin, without reading the repository",
+		async (action) => {
+			const repo = makeRepository(buildInstance({ status: "DRAFT" }));
+			const notificationPort = makeNotificationPort();
+			const useCase = new ProcessWorkflowActionUseCase(
+				new NoOpLogger(),
+				repo,
+				notificationPort,
+				makeAuditLogPort(),
+			);
+			const command: ProcessWorkflowActionCommand = {
+				action,
+				tenantId: "tenant-1",
+				entityId: "entity-1",
+				entityType: "HE",
+				actingUserId: "user-1",
+				actingUserRole: "data-collector",
+			};
+
+			await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+				AuthorizationError,
+			);
+			// Exact message, not just the error type (test-quality-auditor finding).
+			await expect(useCase.execute(command)).rejects.toThrow(
+				`${action} requires the admin role`,
+			);
+			expect(repo.findByEntity).not.toHaveBeenCalled();
+			expect(repo.update).not.toHaveBeenCalled();
+			expect(notificationPort.notify).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each(["direct-validate", "direct-publish"] as const)(
+		"rejects %s with AuthorizationError when actingUserRole is undefined",
+		async (action) => {
+			const repo = makeRepository(buildInstance({ status: "DRAFT" }));
+			const notificationPort = makeNotificationPort();
+			const useCase = new ProcessWorkflowActionUseCase(
+				new NoOpLogger(),
+				repo,
+				notificationPort,
+				makeAuditLogPort(),
+			);
+			const command: ProcessWorkflowActionCommand = {
+				action,
+				tenantId: "tenant-1",
+				entityId: "entity-1",
+				entityType: "HE",
+				actingUserId: "user-1",
+				actingUserRole: undefined,
+			};
+
+			await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+				AuthorizationError,
+			);
+		},
+	);
+});
+
+describe("ProcessWorkflowActionUseCase — submit-draft requires an edit-capable role (design.md Decision 26)", () => {
+	it.each(["data-viewer", undefined])(
+		"submit-draft is rejected with AuthorizationError when actingUserRole is %s, before findByEntity is called",
+		async (role) => {
+			const repo = makeRepository(buildInstance({ status: "DRAFT" }));
+			const notificationPort = makeNotificationPort();
+			const useCase = new ProcessWorkflowActionUseCase(
+				new NoOpLogger(),
+				repo,
+				notificationPort,
+				makeAuditLogPort(),
+			);
+			const command: ProcessWorkflowActionCommand = {
+				action: "submit-draft",
+				tenantId: "tenant-1",
+				entityId: "entity-1",
+				entityType: "HE",
+				actingUserId: "user-1",
+				actingUserRole: role,
+			};
+
+			await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+				AuthorizationError,
+			);
+			expect(repo.findByEntity).not.toHaveBeenCalled();
+			expect(repo.update).not.toHaveBeenCalled();
+			expect(notificationPort.notify).not.toHaveBeenCalled();
+		},
+	);
 });
 
 // ---------------------------------------------------------------------------
@@ -463,17 +692,18 @@ describe("ProcessWorkflowActionUseCase — ConflictError propagation", () => {
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "publish",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-6",
 		};
 
-		// Capture the exact error the entity method throws, so we can prove
-		// execute() propagates that same instance rather than
-		// catching and re-throwing a new one.
+		// Capture the exact error thrown, to prove execute() propagates that same instance
+		// rather than catching and re-throwing a new one.
 		const realPublish = WorkflowInstance.prototype.publish;
 		let thrown: unknown;
 		vi.spyOn(WorkflowInstance.prototype, "publish").mockImplementation(
@@ -487,9 +717,8 @@ describe("ProcessWorkflowActionUseCase — ConflictError propagation", () => {
 			},
 		);
 
-		// Single call, captured via try/catch (not two separate rejects.* chains,
-		// which would each invoke execute() — and the mock — independently,
-		// making a same-instance comparison meaningless across two calls).
+		// Single call via try/catch, not two separate rejects.* chains — each would invoke
+		// execute() (and the mock) independently, making a same-instance comparison meaningless.
 		let caught: unknown;
 		try {
 			await useCase.execute(command);
@@ -511,10 +740,12 @@ describe("ProcessWorkflowActionUseCase — ConflictError propagation", () => {
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: true,
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-7",
@@ -542,12 +773,17 @@ describe("ProcessWorkflowActionUseCase — not-found and update-error propagatio
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "submit-validation",
+			tenantId: "tenant-1",
 			entityId: "missing-entity",
 			entityType: "HE",
 			actingUserId: "user-8",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
 		};
 
 		await expect(useCase.execute(command)).rejects.toBeInstanceOf(
@@ -566,12 +802,17 @@ describe("ProcessWorkflowActionUseCase — not-found and update-error propagatio
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "submit-validation",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-9",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
 		};
 
 		await expect(useCase.execute(command)).rejects.toBe(dbError);
@@ -592,10 +833,12 @@ describe("ProcessWorkflowActionUseCase — notification", () => {
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: false,
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-10",
@@ -625,10 +868,12 @@ describe("ProcessWorkflowActionUseCase — notification", () => {
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: true,
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-11",
@@ -664,26 +909,27 @@ describe("ProcessWorkflowActionUseCase — notification", () => {
 			logger,
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: false,
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-12",
 		};
 
-		// Awaiting without a catch is itself the assertion that execute()'s
-		// promise does not reject: if notify()'s rejection propagated instead
-		// of being swallowed, this await would throw and fail the test.
+		// Awaiting without a catch is itself the assertion that execute()'s promise doesn't
+		// reject — if notify()'s rejection propagated instead of being swallowed, this await
+		// would throw.
 		const dto = await useCase.execute(command);
 		const updateArgs = vi.mocked(repo.update).mock.calls[0];
 
 		expect(dto.status).toBe(updateArgs[0].status);
 		expect(dto.updatedAt).toBe(updateArgs[0].updatedAt.toISOString());
-		// WARN, not ERROR: a swallowed, tolerated degradation (ADR-004), not a broken system.
-		// Full record, not just "was called" — this log line is the only record
-		// of a swallowed notify() failure (DEF-023, no retry mechanism).
+		// WARN not ERROR: a tolerated degradation (ADR-004), not a broken system. Full record
+		// (not just "was called") since this is the only trace of the swallowed failure (DEF-023).
 		expect(warnSpy).toHaveBeenCalledWith(
 			expect.objectContaining({
 				msg: "workflow_action.notify_failed",
@@ -708,9 +954,11 @@ describe("ProcessWorkflowActionUseCase — notification", () => {
 			logger,
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "publish",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-15",
@@ -750,10 +998,12 @@ describe("ProcessWorkflowActionUseCase — notification", () => {
 			logger,
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: false,
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-14",
@@ -796,12 +1046,17 @@ describe("ProcessWorkflowActionUseCase — DTO and notify() reflect update()'s r
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 		const command: ProcessWorkflowActionCommand = {
 			action: "submit-validation",
+			tenantId: "tenant-1",
 			entityId: instance.entityId,
 			entityType: instance.entityType,
 			actingUserId: "user-13",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
 		};
 
 		const dto = await useCase.execute(command);
@@ -843,6 +1098,7 @@ describe("ProcessWorkflowActionUseCase — concurrent callers race at the reposi
 			new NoOpLogger(),
 			repo,
 			notificationPort,
+			makeAuditLogPort(),
 		);
 
 		// (a) Arm the gate, then start A's stale 'return' call. Its update() call will block on
@@ -850,14 +1106,15 @@ describe("ProcessWorkflowActionUseCase — concurrent callers race at the reposi
 		const aEntered = gateNextUpdate();
 		const aCommand: ProcessWorkflowActionCommand = {
 			action: "return",
+			tenantId: "tenant-1",
 			entityId: "entity-concurrent",
 			entityType: "HE",
 			actingUserId: "user-a",
+			rejectionComments: "Please revise the start date",
 		};
 		const aPromise = useCase.execute(aCommand);
-		// Race against aPromise itself: if A's execute() rejects before ever
-		// reaching update() (e.g. a ConflictError from a wrong invariant above),
-		// this fails fast instead of hanging until aEntered's gate times out.
+		// Races against aPromise itself: if A's execute() rejects before reaching update() (e.g.
+		// a ConflictError from a bad invariant), this fails fast instead of hanging on the gate.
 		await Promise.race([aEntered, aPromise]);
 
 		// (b) Only now run B's call to completion — validate()+approve() composed into one
@@ -865,6 +1122,7 @@ describe("ProcessWorkflowActionUseCase — concurrent callers race at the reposi
 		const bCommand: ProcessWorkflowActionCommand = {
 			action: "validate",
 			alsoApprove: true,
+			tenantId: "tenant-1",
 			entityId: "entity-concurrent",
 			entityType: "HE",
 			actingUserId: "user-b",
@@ -891,5 +1149,787 @@ describe("ProcessWorkflowActionUseCase — concurrent callers race at the reposi
 		expect(notificationPort.notify).toHaveBeenCalledTimes(1);
 		expect(notifications[0].toStatus).toBe("APPROVED");
 		expect(notifications[0].action).toBe("validate");
+	});
+
+	it("two admins racing direct-publish on the same DRAFT event: the stale caller rejects with ConcurrentModificationError, the winner's PUBLISHED state is not overwritten", async () => {
+		const initial = buildInstance({
+			status: "DRAFT",
+			entityId: "entity-concurrent-publish",
+			entityType: "HE",
+		});
+		const {
+			repo,
+			getCurrentStatus,
+			getThrownConcurrencyError,
+			gateNextUpdate,
+			releaseGatedUpdate,
+		} = makeConcurrencyRepository(initial);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+
+		const aEntered = gateNextUpdate();
+		const aCommand: ProcessWorkflowActionCommand = {
+			action: "direct-publish",
+			tenantId: "tenant-1",
+			entityId: "entity-concurrent-publish",
+			entityType: "HE",
+			actingUserId: "admin-a",
+			actingUserRole: "admin",
+		};
+		const aPromise = useCase.execute(aCommand);
+		await Promise.race([aEntered, aPromise]);
+
+		const bCommand: ProcessWorkflowActionCommand = {
+			action: "direct-publish",
+			tenantId: "tenant-1",
+			entityId: "entity-concurrent-publish",
+			entityType: "HE",
+			actingUserId: "admin-b",
+			actingUserRole: "admin",
+		};
+		const bDto = await useCase.execute(bCommand);
+
+		releaseGatedUpdate();
+		let aError: unknown;
+		try {
+			await aPromise;
+		} catch (err) {
+			aError = err;
+		}
+
+		expect(aError).toBeInstanceOf(ConcurrentModificationError);
+		expect(aError).toBe(getThrownConcurrencyError());
+		expect(getCurrentStatus()).toBe("PUBLISHED");
+		expect(bDto.status).toBe("PUBLISHED");
+		expect(bDto.publishedByUserId).toBe("admin-b");
+	});
+});
+
+// ---------------------------------------------------------------------------
+// 2.1 (ADDED requirement) — action-specific notification-payload pass-through
+// ---------------------------------------------------------------------------
+
+describe("ProcessWorkflowActionUseCase — notification payload action-specific field pass-through", () => {
+	it("submit-validation's command fields reach the notification payload unmodified", async () => {
+		const instance = buildInstance({ status: "DRAFT" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "submit-validation",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "user-1",
+			validatorUserIds: ["v1", "v2"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
+		};
+
+		await useCase.execute(command);
+
+		const notification = vi.mocked(notificationPort.notify).mock.calls[0][0];
+		if (notification.action !== "submit-validation") {
+			throw new Error("expected a submit-validation notification");
+		}
+		expect(notification.validatorUserIds).toEqual(["v1", "v2"]);
+		expect(notification.recordDisplayName).toBe("Flood");
+		expect(notification.recordDate).toBe("2026-10-01");
+	});
+
+	it("return's rejectionComments and assigneeUserIds reach the notification payload unmodified, alongside the saved instance's submittedByUserId", async () => {
+		const instance = buildInstance({
+			status: "SUBMITTED",
+			submittedByUserId: "submitter-1",
+		});
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "return",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "user-5",
+			rejectionComments: "Fix the location",
+			assigneeUserIds: ["assignee-1", "assignee-2"],
+		};
+
+		await useCase.execute(command);
+
+		const notification = vi.mocked(notificationPort.notify).mock.calls[0][0];
+		if (notification.action !== "return") {
+			throw new Error("expected a return notification");
+		}
+		expect(notification.rejectionComments).toBe("Fix the location");
+		expect(notification.assigneeUserIds).toEqual(["assignee-1", "assignee-2"]);
+		expect(notification.submittedByUserId).toBe("submitter-1");
+	});
+
+	it("return without assigneeUserIds omits the field from the notification payload", async () => {
+		const instance = buildInstance({
+			status: "SUBMITTED",
+			submittedByUserId: "submitter-1",
+		});
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "return",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "user-5",
+			rejectionComments: "Fix the location",
+		};
+
+		await useCase.execute(command);
+
+		const notification = vi.mocked(notificationPort.notify).mock.calls[0][0];
+		if (notification.action !== "return") {
+			throw new Error("expected a return notification");
+		}
+		expect(notification.rejectionComments).toBe("Fix the location");
+		// toBeUndefined() alone passes whether the key is absent or present-as-undefined —
+		// `in` is what actually proves the conditional spread (ProcessWorkflowAction.ts)
+		// omits the key entirely rather than setting it to undefined.
+		expect("assigneeUserIds" in notification).toBe(false);
+		expect(notification.submittedByUserId).toBe("submitter-1");
+	});
+
+	it("validate and publish notification payloads never carry the five action-specific fields", async () => {
+		const instance = buildInstance({
+			status: "APPROVED",
+			submittedByUserId: "submitter-2",
+		});
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "publish",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "user-4",
+		};
+
+		await useCase.execute(command);
+
+		const notification = vi.mocked(notificationPort.notify).mock.calls[0][0];
+		// "publish"'s branch declares none of these fields (ISP finding) — `in` checks the
+		// object directly since the type doesn't admit accessing them as properties.
+		expect("validatorUserIds" in notification).toBe(false);
+		expect("recordDisplayName" in notification).toBe(false);
+		expect("recordDate" in notification).toBe(false);
+		expect("rejectionComments" in notification).toBe(false);
+		expect("assigneeUserIds" in notification).toBe(false);
+		expect(notification.submittedByUserId).toBe("submitter-2");
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Section 4 — submit-draft, direct-validate, direct-publish (design.md Decision 5/6)
+// ---------------------------------------------------------------------------
+
+describe("ProcessWorkflowActionUseCase — submit-draft/direct-validate/direct-publish mapping", () => {
+	it("submit-draft calls resetToDraft from any status (PUBLISHED here)", async () => {
+		const instance = buildInstance({ status: "PUBLISHED" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "submit-draft",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "user-1",
+			actingUserRole: "data-collector",
+		};
+
+		await useCase.execute(command);
+
+		expect(repo.update).toHaveBeenCalledOnce();
+		const updateArgs = vi.mocked(repo.update).mock.calls[0];
+		expect(updateArgs[0].status).toBe("DRAFT");
+		expect(updateArgs[0].submittedByUserId).toBeNull();
+		expect(updateArgs[0].validatedByUserId).toBeNull();
+		expect(updateArgs[0].approvedByUserId).toBeNull();
+		expect(updateArgs[0].publishedByUserId).toBeNull();
+	});
+
+	it("direct-validate calls directValidate from DRAFT", async () => {
+		const instance = buildInstance({ status: "DRAFT" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "direct-validate",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "admin-1",
+			actingUserRole: "admin",
+		};
+
+		const dto = await useCase.execute(command);
+
+		const updateArgs = vi.mocked(repo.update).mock.calls[0];
+		expect(updateArgs[0].status).toBe("APPROVED");
+		expect(updateArgs[0].validatedByUserId).toBe("admin-1");
+		expect(dto.status).toBe("APPROVED");
+	});
+
+	it("direct-publish calls directPublish from REVISION_REQUESTED", async () => {
+		const instance = buildInstance({ status: "REVISION_REQUESTED" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "direct-publish",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "admin-1",
+			actingUserRole: "admin",
+		};
+
+		const dto = await useCase.execute(command);
+
+		const updateArgs = vi.mocked(repo.update).mock.calls[0];
+		expect(updateArgs[0].status).toBe("PUBLISHED");
+		expect(updateArgs[0].validatedByUserId).toBe("admin-1");
+		expect(updateArgs[0].publishedByUserId).toBe("admin-1");
+		expect(dto.status).toBe("PUBLISHED");
+	});
+
+	it("direct-validate from a disallowed status (SUBMITTED) propagates ConflictError without updating", async () => {
+		const instance = buildInstance({ status: "SUBMITTED" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "direct-validate",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "admin-1",
+			actingUserRole: "admin",
+		};
+
+		await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+			ConflictError,
+		);
+		expect(repo.update).not.toHaveBeenCalled();
+	});
+
+	it("a successful submit-draft does not call notify", async () => {
+		const instance = buildInstance({ status: "APPROVED" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "submit-draft",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "user-1",
+			actingUserRole: "data-collector",
+		};
+
+		await useCase.execute(command);
+
+		expect(notificationPort.notify).not.toHaveBeenCalled();
+	});
+
+	it("a successful direct-validate does not call notify", async () => {
+		const instance = buildInstance({ status: "DRAFT" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "direct-validate",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "admin-1",
+			actingUserRole: "admin",
+		};
+
+		await useCase.execute(command);
+
+		expect(notificationPort.notify).not.toHaveBeenCalled();
+	});
+
+	it("a successful direct-publish does not call notify", async () => {
+		const instance = buildInstance({ status: "DRAFT" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			makeAuditLogPort(),
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "direct-publish",
+			tenantId: "tenant-1",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			actingUserId: "admin-1",
+			actingUserRole: "admin",
+		};
+
+		await useCase.execute(command);
+
+		expect(notificationPort.notify).not.toHaveBeenCalled();
+	});
+
+	it.each(["submit-draft", "direct-validate", "direct-publish"] as const)(
+		"%s still logs one INFO line reflecting fromStatus/toStatus",
+		async (action) => {
+			const fromStatus = action === "submit-draft" ? "APPROVED" : "DRAFT";
+			const instance = buildInstance({ status: fromStatus });
+			const repo = makeRepository(instance);
+			const notificationPort = makeNotificationPort();
+			const logger = new NoOpLogger();
+			const infoSpy = vi.spyOn(logger, "info");
+			const useCase = new ProcessWorkflowActionUseCase(
+				logger,
+				repo,
+				notificationPort,
+				makeAuditLogPort(),
+			);
+			const command = {
+				action,
+				tenantId: "tenant-1",
+				entityId: instance.entityId,
+				entityType: instance.entityType,
+				actingUserId: "user-1",
+				// Harmless on submit-draft (ignored there) -- avoids a per-branch command shape
+				// just to satisfy direct-validate/direct-publish's own required field.
+				actingUserRole: "admin",
+			} as ProcessWorkflowActionCommand;
+
+			await useCase.execute(command);
+
+			expect(infoSpy).toHaveBeenCalledWith(
+				expect.objectContaining({
+					msg: "workflow_action.processed",
+					action,
+					fromStatus,
+				}),
+			);
+		},
+	);
+});
+
+// ca-shared-audit-log — audit-log write hook
+
+describe("ProcessWorkflowActionUseCase — audit log write (ca-shared-audit-log)", () => {
+	const casesByAction: Record<
+		ProcessWorkflowActionCommand["action"],
+		{ fromStatus: Status; command: ProcessWorkflowActionCommand }
+	> = {
+		"submit-validation": {
+			fromStatus: "DRAFT",
+			command: {
+				action: "submit-validation",
+				entityId: "entity-1",
+				entityType: "HE",
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+				validatorUserIds: ["validator-1"],
+				recordDisplayName: "Flood",
+				recordDate: "2026-10-01",
+			},
+		},
+		validate: {
+			fromStatus: "SUBMITTED",
+			command: {
+				action: "validate",
+				alsoApprove: false,
+				entityId: "entity-1",
+				entityType: "HE",
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+			},
+		},
+		publish: {
+			fromStatus: "APPROVED",
+			command: {
+				action: "publish",
+				entityId: "entity-1",
+				entityType: "HE",
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+			},
+		},
+		return: {
+			fromStatus: "SUBMITTED",
+			command: {
+				action: "return",
+				entityId: "entity-1",
+				entityType: "HE",
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+				rejectionComments: "Please revise",
+			},
+		},
+		"submit-draft": {
+			fromStatus: "PUBLISHED",
+			command: {
+				action: "submit-draft",
+				entityId: "entity-1",
+				entityType: "HE",
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+				actingUserRole: "data-collector",
+			},
+		},
+		"direct-validate": {
+			fromStatus: "DRAFT",
+			command: {
+				action: "direct-validate",
+				entityId: "entity-1",
+				entityType: "HE",
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+				actingUserRole: "admin",
+			},
+		},
+		"direct-publish": {
+			fromStatus: "REVISION_REQUESTED",
+			command: {
+				action: "direct-publish",
+				entityId: "entity-1",
+				entityType: "HE",
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+				actingUserRole: "admin",
+			},
+		},
+	};
+
+	it.each(Object.keys(casesByAction) as (keyof typeof casesByAction)[])(
+		"%s writes one audit_logs-shaped record() call with the right tableName/recordId/action/oldValues.status/newValues.status/countryAccountsId",
+		async (action) => {
+			const { fromStatus, command } = casesByAction[action];
+			const instance = buildInstance({
+				status: fromStatus,
+				entityId: "entity-1",
+				entityType: "HE",
+			});
+			const repo = makeRepository(instance);
+			const notificationPort = makeNotificationPort();
+			const auditLogPort = makeAuditLogPort();
+			const useCase = new ProcessWorkflowActionUseCase(
+				new NoOpLogger(),
+				repo,
+				notificationPort,
+				auditLogPort,
+			);
+
+			const dto = await useCase.execute(command);
+
+			expect(auditLogPort.record).toHaveBeenCalledTimes(1);
+			expect(auditLogPort.record).toHaveBeenCalledWith({
+				tableName: "hazardous_event",
+				recordId: "entity-1",
+				userId: "user-1",
+				action,
+				oldValues: { status: fromStatus },
+				newValues: { status: dto.status },
+				countryAccountsId: "tenant-1",
+			});
+		},
+	);
+
+	it("validate with alsoApprove: true writes one row reflecting the final APPROVED status, not two", async () => {
+		const instance = buildInstance({ status: "SUBMITTED" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const auditLogPort = makeAuditLogPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			auditLogPort,
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "validate",
+			alsoApprove: true,
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			tenantId: "tenant-1",
+			actingUserId: "user-1",
+		};
+
+		await useCase.execute(command);
+
+		expect(auditLogPort.record).toHaveBeenCalledTimes(1);
+		expect(auditLogPort.record).toHaveBeenCalledWith(
+			expect.objectContaining({ newValues: { status: "APPROVED" } }),
+		);
+	});
+
+	it("a failed workflowRepository.update() call results in no audit-port call", async () => {
+		const instance = buildInstance({ status: "DRAFT" });
+		const dbError = new Error("boom-update");
+		const repo = makeRepository(instance, () => Promise.reject(dbError));
+		const notificationPort = makeNotificationPort();
+		const auditLogPort = makeAuditLogPort();
+		const useCase = new ProcessWorkflowActionUseCase(
+			new NoOpLogger(),
+			repo,
+			notificationPort,
+			auditLogPort,
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "submit-validation",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			tenantId: "tenant-1",
+			actingUserId: "user-1",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
+		};
+
+		await expect(useCase.execute(command)).rejects.toBe(dbError);
+
+		expect(auditLogPort.record).not.toHaveBeenCalled();
+	});
+
+	it("a successful update followed by the audit port's record() rejecting still lets execute() resolve with the saved DTO, logging WARN independent of notify()'s own handling", async () => {
+		const instance = buildInstance({ status: "DRAFT" });
+		const repo = makeRepository(instance);
+		const notificationPort = makeNotificationPort();
+		const auditError = new Error("audit-write-unavailable");
+		const auditLogPort = makeAuditLogPort(() => Promise.reject(auditError));
+		const logger = new NoOpLogger();
+		const warnSpy = vi.spyOn(logger, "warn");
+		const useCase = new ProcessWorkflowActionUseCase(
+			logger,
+			repo,
+			notificationPort,
+			auditLogPort,
+		);
+		const command: ProcessWorkflowActionCommand = {
+			action: "submit-validation",
+			entityId: instance.entityId,
+			entityType: instance.entityType,
+			tenantId: "tenant-1",
+			actingUserId: "user-1",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
+		};
+
+		const dto = await useCase.execute(command);
+
+		expect(dto.status).toBe("SUBMITTED");
+		expect(notificationPort.notify).toHaveBeenCalledOnce();
+		expect(warnSpy).toHaveBeenCalledWith(
+			expect.objectContaining({
+				msg: "workflow_action.audit_write_failed",
+				err: auditError,
+			}),
+		);
+	});
+
+	it.each(["DE", "DR"] as const)(
+		"a %s transition succeeds with no audit-port call, logging the skip at WARN",
+		async (entityType) => {
+			const instance = buildInstance({
+				status: "DRAFT",
+				entityId: "entity-1",
+				entityType,
+			});
+			const repo = makeRepository(instance);
+			const notificationPort = makeNotificationPort();
+			const auditLogPort = makeAuditLogPort();
+			const logger = new NoOpLogger();
+			const warnSpy = vi.spyOn(logger, "warn");
+			const useCase = new ProcessWorkflowActionUseCase(
+				logger,
+				repo,
+				notificationPort,
+				auditLogPort,
+			);
+			const command: ProcessWorkflowActionCommand = {
+				action: "direct-validate",
+				entityId: instance.entityId,
+				entityType,
+				tenantId: "tenant-1",
+				actingUserId: "user-1",
+				actingUserRole: "admin",
+			};
+
+			const dto = await useCase.execute(command);
+
+			expect(dto).toBeDefined();
+			expect(auditLogPort.record).not.toHaveBeenCalled();
+			expect(warnSpy).toHaveBeenCalledWith(
+				expect.objectContaining({
+					msg: "workflow_action.audit_write_skipped_unmapped_entity_type",
+					entityType,
+				}),
+			);
+		},
+	);
+});
+
+describe("ProcessWorkflowActionUseCase — a corrupt instance refuses every action (6n D12)", () => {
+	const cause = new ValidationError("SUBMITTED requires submittedAt");
+	const corrupted = new WorkflowInstanceCorruptedError("entity-1", "HE", {
+		cause,
+	});
+	const base = {
+		entityId: "entity-1",
+		entityType: "HE" as const,
+		tenantId: "tenant-1",
+		actingUserId: "user-1",
+	};
+	const admin = { actingUserRole: "admin" };
+	const commands: ProcessWorkflowActionCommand[] = [
+		{
+			...base,
+			action: "submit-validation",
+			validatorUserIds: ["validator-1"],
+			recordDisplayName: "Flood",
+			recordDate: "2026-10-01",
+		},
+		{ ...base, action: "validate", alsoApprove: true },
+		{ ...base, action: "publish" },
+		{ ...base, action: "return", rejectionComments: "no" },
+		{ ...base, ...admin, action: "submit-draft" },
+		{ ...base, ...admin, action: "direct-validate" },
+		{ ...base, ...admin, action: "direct-publish" },
+	];
+
+	function harness() {
+		const repo = makeRepository(null);
+		vi.mocked(repo.findByEntity).mockRejectedValue(corrupted);
+		const notificationPort = makeNotificationPort();
+		const auditLogPort = makeAuditLogPort();
+		const logger = {
+			debug: vi.fn(),
+			info: vi.fn(),
+			warn: vi.fn(),
+			error: vi.fn(),
+		};
+		const useCase = new ProcessWorkflowActionUseCase(
+			logger,
+			repo,
+			notificationPort,
+			auditLogPort,
+		);
+		return { repo, notificationPort, auditLogPort, logger, useCase };
+	}
+
+	function expectNoSideEffects(h: ReturnType<typeof harness>) {
+		expect(h.repo.update).not.toHaveBeenCalled();
+		expect(h.notificationPort.notify).not.toHaveBeenCalled();
+		expect(h.auditLogPort.record).not.toHaveBeenCalled();
+		for (const log of Object.values(h.logger)) {
+			expect(log).not.toHaveBeenCalled();
+		}
+	}
+
+	it.each(commands.map((command) => [command.action, command] as const))(
+		"%s rejects with the same error object and has no side effect",
+		async (_action, command) => {
+			const h = harness();
+
+			const err = await h.useCase.execute(command).catch((e: unknown) => e);
+
+			expect(err).toBe(corrupted);
+			expect((err as Error).cause).toBe(cause);
+			expectNoSideEffects(h);
+		},
+	);
+
+	it("reports a role refusal first, without reading the instance", async () => {
+		const h = harness();
+
+		await expect(
+			h.useCase.execute({
+				...base,
+				action: "direct-publish",
+				actingUserRole: "data-collector",
+			}),
+		).rejects.toBeInstanceOf(AuthorizationError);
+		expect(h.repo.findByEntity).not.toHaveBeenCalled();
+	});
+
+	it("rejects both of two actions at once and writes nothing", async () => {
+		const h = harness();
+		const command = { ...base, action: "publish" as const };
+
+		const results = await Promise.allSettled([
+			h.useCase.execute(command),
+			h.useCase.execute(command),
+		]);
+
+		expect(results).toEqual([
+			{ status: "rejected", reason: corrupted },
+			{ status: "rejected", reason: corrupted },
+		]);
+		expectNoSideEffects(h);
 	});
 });

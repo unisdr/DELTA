@@ -357,7 +357,7 @@
     {
         "id": "analysis.human_effects.total_people_affected_tooltip",
         "description": "File: routes/$lang+/analytics+/disaster-events.tsx:811",
-        "translation": "Le nombre total de personnes affectées est la somme des blessés, des disparus, des personnes directement affectées et des personnes déplacées."
+        "translation": "Le nombre total de personnes affectées est la somme des blessés, des disparus, des personnes directement affectées et des personnes déplacées"
     },
     {
         "id": "analysis.impact_by_geographic_level",
@@ -832,7 +832,7 @@
     {
         "id": "analysis.total_people_affected_tooltip",
         "description": "File: frontend/analytics/hazards/sections/HumanAffects.tsx:101",
-        "translation": "Le nombre total de personnes touchées est la somme des blessés, des disparus, des personnes directement touchées et des personnes déplacées."
+        "translation": "Le nombre total de personnes touchées est la somme des blessés, des disparus, des personnes directement touchées et des personnes déplacées"
     },
     {
         "id": "analysis.total_people_directly_affected",
@@ -1517,7 +1517,7 @@
     {
         "id": "common.unset",
         "description": "Label for unset or clear value action File: frontend/events/hazardeventform.tsx:567",
-        "translation": "Unset"
+        "translation": "Non défini"
     },
     {
         "id": "common.updated",
@@ -1597,7 +1597,7 @@
     {
         "id": "disaster_event.duration_days",
         "description": "File: frontend/events/disastereventform.tsx:326",
-        "translation": "Duration (days)"
+        "translation": "Durée (jours)"
     },
     {
         "id": "disaster_event.duration_days_description",
@@ -1647,7 +1647,7 @@
     {
         "id": "disaster_event.global_regional_name",
         "description": "File: frontend/events/disastereventform.tsx:279",
-        "translation": "Nom global/régional"
+        "translation": "Nom mondial/régional"
     },
     {
         "id": "disaster_event.global_regional_name_description",
@@ -1657,7 +1657,7 @@
     {
         "id": "disaster_event.had_official_warning_or_weather_advisory",
         "description": "Label for the warning/advisory boolean field File: frontend/events/disastereventform.tsx:381",
-        "translation": "Y a-t-il eu une alerte et/ou un avis météorologique officiellement émis ?"
+        "translation": "Y a-t-il eu une alerte et/ou un avis météorologique officiellement émis ?"
     },
     {
         "id": "disaster_event.humanitarian_needs_description",
@@ -1697,7 +1697,7 @@
     {
         "id": "disaster_event.national_disaster_id",
         "description": "File: frontend/events/disastereventform.tsx:244",
-        "translation": "Carte d'identité nationale en cas de catastrophe"
+        "translation": "Carte nationale d'identité en cas de catastrophe"
     },
     {
         "id": "disaster_event.national_name",
@@ -1717,7 +1717,7 @@
     {
         "id": "disaster_event.official_warning_affected_areas",
         "description": "Label for textarea listing areas covered by the warning File: frontend/events/disastereventform.tsx:397",
-        "translation": "Quelles sont les zones touchées par l'alerte ?"
+        "translation": "Quelles sont les zones touchées par l'alerte ?"
     },
     {
         "id": "disaster_event.other_assessment",
@@ -1762,12 +1762,12 @@
     {
         "id": "disaster_event.rehabilitation_costs_local_currency_override",
         "description": "File: frontend/events/disastereventform.tsx:553",
-        "translation": "Coûts de réhabilitation - total en monnaie locale"
+        "translation": "Coûts de réadaptation - total en monnaie locale"
     },
     {
         "id": "disaster_event.repair_costs_local_currency_override",
         "description": "File: frontend/events/disastereventform.tsx:562",
-        "translation": "Frais de réparation - total en monnaie locale"
+        "translation": "Coûts de réparation - total en monnaie locale"
     },
     {
         "id": "disaster_event.replacement_costs_local_currency_override",
@@ -1777,12 +1777,12 @@
     {
         "id": "disaster_event.response_cost_total_local_currency",
         "description": "Label for emergency response cost total in local currency File: frontend/events/disastereventform.tsx:508",
-        "translation": "(Urgence) Coût de l'intervention - total - en monnaie locale"
+        "translation": "Coût de l'intervention (d'urgence) — Total — en monnaie locale"
     },
     {
         "id": "disaster_event.response_cost_total_usd",
         "description": "Label for emergency response cost total in USD File: frontend/events/disastereventform.tsx:518",
-        "translation": "(Urgence) Coût de l'intervention - total - en USD"
+        "translation": "(Urgence) Coût de l'intervention - total - en monnaie locale"
     },
     {
         "id": "disaster_event.response_operations",
@@ -1832,7 +1832,7 @@
     {
         "id": "disaster_events",
         "description": "File: frontend/events/disastereventform.tsx:1037",
-        "translation": "Catastrophes"
+        "translation": "Événements catastrophiques"
     },
     {
         "id": "disaster_events.showing_filtered_of_total",
@@ -1857,7 +1857,7 @@
     {
         "id": "disaster_record.count_header",
         "description": "Header text showing total number of disaster records and instance name. {total_items} is the number of records, {instance_name} is the name of the current instance. File: routes/$lang+/disaster-record+/_index.tsx:102",
-        "translation": "{total_items} enregistrements de catastrophes dans {instance_name}"
+        "translation": "{total_items} dossiers liés à des catastrophes dans {instance_name}"
     },
     {
         "id": "disaster_record.data_collector",
@@ -1877,7 +1877,7 @@
     {
         "id": "disaster_record.location_description",
         "description": "File: frontend/disaster-record/form.tsx:42",
-        "translation": "Location description"
+        "translation": "Description du lieu"
     },
     {
         "id": "disaster_record.other_data_source",
@@ -1912,7 +1912,7 @@
     {
         "id": "disaster_records.edit",
         "description": "File: frontend/disaster-record/form.tsx:278",
-        "translation": "Modifier les dossiers de catastrophe"
+        "translation": "Modifier le registre des catastrophes"
     },
     {
         "id": "disaster_records.showing_filtered_of_total",
@@ -2037,7 +2037,7 @@
     {
         "id": "hazardous_event.record_status.draft",
         "description": "Label for draft record status File: frontend/events/hazardevent-filters.tsx:56",
-        "translation": "Projet"
+        "translation": "Brouillon"
     },
     {
         "id": "hazardous_event.record_status.needs_revision",
@@ -2107,7 +2107,7 @@
     {
         "id": "hazardous_events.showing_filtered_of_total",
         "description": "Shows how many hazardous events are displayed. {filtered} is the number of matching events, {total} is the total number of events. File: frontend/events/hazardeventlist.tsx:250",
-        "translation": "Montrant {filtered} de {total} événement(s) dangereux"
+        "translation": "Affichage de {filtered} événement(s) dangereux sur un total de {total}"
     },
     {
         "id": "hazardous_events_count_in_instance",
@@ -2132,7 +2132,7 @@
     {
         "id": "hip.cluster",
         "description": "File: frontend/events/hazardevent-filters.tsx:203",
-        "translation": "Cluster"
+        "translation": "Groupes"
     },
     {
         "id": "hip.cluster_short",
@@ -2162,7 +2162,7 @@
     {
         "id": "hip.failed_to_process_hazard_clusters",
         "description": "File: frontend/analytics/sectors/sections/Filters.tsx:312",
-        "translation": "Échec du traitement des données sur les grappes d'aléas. Veuillez réessayer plus tard."
+        "translation": "Le traitement des données relatives aux regroupements de risques a échoué. Veuillez réessayer plus tard."
     },
     {
         "id": "hip.failed_to_process_hazard_types",
@@ -2187,7 +2187,7 @@
     {
         "id": "hip.hazard",
         "description": "File: frontend/disaster-record/form.tsx:183",
-        "translation": "Risques"
+        "translation": "Aléa"
     },
     {
         "id": "hip.hazard_classification",
@@ -2202,7 +2202,7 @@
     {
         "id": "hip.hazard_short",
         "description": "HIP hazard name (in HIP classification context, short) File: frontend/hip/hip.tsx:43",
-        "translation": "Risques"
+        "translation": "Risque"
     },
     {
         "id": "hip.hazard_type",
@@ -2217,7 +2217,7 @@
     {
         "id": "hip.select_hazard",
         "description": "File: frontend/hip/hazardpicker.tsx:272",
-        "translation": "Sélectionner le danger"
+        "translation": "Sélectionner un risque"
     },
     {
         "id": "hip.select_hazard_type",
@@ -2242,7 +2242,7 @@
     {
         "id": "human_effects",
         "description": "File: routes/$lang+/disaster-record+/edit.$id.tsx:268",
-        "translation": "Effets sur l'homme"
+        "translation": "Effets humains"
     },
     {
         "id": "human_effects.affected_old_desinventar",
@@ -2312,12 +2312,12 @@
     {
         "id": "nav.analysis.disaster_events",
         "description": "File: frontend/header/header.tsx:121",
-        "translation": "Catastrophes"
+        "translation": "Événements catastrophiques"
     },
     {
         "id": "nav.analysis.hazards",
         "description": "File: frontend/header/header.tsx:120",
-        "translation": "Risques"
+        "translation": "Aléas"
     },
     {
         "id": "nav.analysis.sectors",
@@ -2332,7 +2332,7 @@
     {
         "id": "nav.assets",
         "description": "File: frontend/header/header.tsx:330",
-        "translation": "Actifs"
+        "translation": "Biens"
     },
     {
         "id": "nav.change_email",
@@ -2342,7 +2342,7 @@
     {
         "id": "nav.change_password",
         "description": "File: frontend/header/header.tsx:200",
-        "translation": "Modifier le mot de passe"
+        "translation": "Changer le mot de passe"
     },
     {
         "id": "nav.data",
@@ -2357,7 +2357,7 @@
     {
         "id": "nav.disaster_events",
         "description": "File: frontend/header/header.tsx:255",
-        "translation": "Catastrophes"
+        "translation": "Événements catastrophiques"
     },
     {
         "id": "nav.disaster_records",
@@ -2392,7 +2392,7 @@
     {
         "id": "nav.hazards",
         "description": "File: routes/$lang+/settings/nav.tsx:20",
-        "translation": "Risques"
+        "translation": "Aléas"
     },
     {
         "id": "nav.main_settings",
@@ -2527,7 +2527,7 @@
     {
         "id": "record.delete_confirmation",
         "description": "Confirmation message shown when deleting a record File: frontend/components/delete-dialog.tsx:106",
-        "translation": "Êtes-vous sûr de vouloir supprimer cet enregistrement ?"
+        "translation": "Êtes-vous sûr de vouloir supprimer cet enregistrement ?"
     },
     {
         "id": "record.delete_confirmation_message",
@@ -2582,7 +2582,7 @@
     {
         "id": "record.status.draft",
         "description": "File: components/ListLegend.tsx:24",
-        "translation": "Projet"
+        "translation": "Brouillon"
     },
     {
         "id": "record.status.needs_revision",
@@ -2727,7 +2727,7 @@
     {
         "id": "settings.access_mgmnt.delete_user_title",
         "description": "File: routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:552",
-        "translation": "Êtes-vous sûr de vouloir supprimer cet utilisateur ?"
+        "translation": "Supprimer l'utilisateur"
     },
     {
         "id": "settings.access_mgmnt.generated_system_identifier",
@@ -2747,12 +2747,12 @@
     {
         "id": "settings.access_mgmnt.user_added_successfully",
         "description": "File: routes/$lang+/settings+/access-mgmnt+/invite.tsx:119",
-        "translation": "L'utilisateur a été ajouté avec succès !"
+        "translation": "L'utilisateur a été ajouté avec succès !"
     },
     {
         "id": "settings.sectors.table_view",
         "description": "File: routes/$lang+/settings+/sectors.tsx:173",
-        "translation": "Table view"
+        "translation": "Affichage sous forme de tableau"
     },
     {
         "id": "settings.sectors.tree_view",
@@ -2767,7 +2767,7 @@
     {
         "id": "settings.system.application_url",
         "description": "File: routes/$lang+/settings+/system.tsx:317",
-        "translation": "Application URL"
+        "translation": "URL de l'application"
     },
     {
         "id": "settings.system.approved_records_visibility",
@@ -2897,7 +2897,7 @@
     {
         "id": "spatial_footprint.longitude",
         "description": "Label for longitude value (short) File: components/ContentRepeater/index.tsx:1640",
-        "translation": "Lng"
+        "translation": "Lnghttps://tools.undrr.org/weblate/js/ignore-check/23934/"
     },
     {
         "id": "spatial_footprint.map_coordinates",
@@ -2937,7 +2937,7 @@
     {
         "id": "user_forgot_password.forgot_password",
         "description": "File: routes/$lang+/user+/forgot-password.tsx:240",
-        "translation": "Vous avez oublié votre mot de passe ?"
+        "translation": "Vous avez oublié votre mot de passe ?"
     },
     {
         "id": "user_forgot_password.intro_text",
@@ -2952,12 +2952,12 @@
     {
         "id": "user_forgot_password.reset_password_email_html",
         "description": "HTML version of the reset password email. File: routes/$lang+/user+/forgot-password.tsx:134",
-        "translation": "\u003cp\u003eUne demande de réinitialisation de votre mot de passe a été faite. Si vous n'avez pas fait cette demande, ignorez simplement ce courriel.\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour réinitialiser votre mot de passe.\n\u003cp\u003eCliquez sur le lien ci-dessous pour réinitialiser votre mot de passe :\n\u003ca href=\"{resetURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nRéinitialiser le mot de passe\n\u003c/a\u003e\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCe lien expirera dans 1 heure."
+        "translation": "\u003cp\u003eUne demande de réinitialisation de votre mot de passe a été faite. Si vous n'avez pas fait cette demande, ignorez simplement ce courriel.\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour réinitialiser votre mot de passe.\n\u003cp\u003eCliquez sur le lien ci-dessous pour réinitialiser votre mot de passe :\n\u003ca href=\"{resetURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nRéinitialiser le mot de passe\n\u003c/a\u003e\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCe lien expirera dans 1 heure.\u003c/p\u003e"
     },
     {
         "id": "user_forgot_password.reset_password_email_text",
         "description": "Text version of the reset password email. File: routes/$lang+/user+/forgot-password.tsx:125",
-        "translation": "Une demande de réinitialisation de votre mot de passe a été faite. Si vous n'avez pas fait cette demande, ignorez simplement cet e-mail.\nCopiez et collez le lien suivant dans l'URL de votre navigateur pour réinitialiser votre mot de passe:{resetURL}\nCe lien expirera dans 1 heure."
+        "translation": "Une demande de réinitialisation de votre mot de passe a été faite. Si vous n'avez pas fait cette demande, ignorez simplement cet e-mail.\nCopiez et collez le lien suivant dans l'URL de votre navigateur pour réinitialiser votre mot de passe :{resetURL}\nCe lien expirera dans 1 heure."
     },
     {
         "id": "user_forgot_password.reset_password_request",
@@ -2972,7 +2972,7 @@
     {
         "id": "user_login.forgot_password",
         "description": "Link text for forgot password on login form File: routes/$lang+/user+/login.tsx:382",
-        "translation": "Mot de passe oublié?"
+        "translation": "Mot de passe oublié ?"
     },
     {
         "id": "user_login.intro",
@@ -3037,7 +3037,7 @@
     {
         "id": "user_change_password.new_password_required",
         "description": "File: backend.server/models/user/password.ts:242",
-        "translation": "Un nouveau mot de passe est nécessaire"
+        "translation": "Un nouveau mot de passe est requis"
     },
     {
         "id": "user_change_password.user_not_found",
@@ -3047,27 +3047,27 @@
     {
         "id": "user_invite.admin_email_html",
         "description": "File: backend.server/models/user/invite.ts:266",
-        "translation": "\u003cp\u003eVous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour créer votre compte.\n\u003cp\u003e\n\u003ca href=\"{inviteURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nCréer un compte\n\u003c/a\u003e\n\u003c/p\u003e\n\u003cp\u003e \u003ca href=\"{inviteURL}\"\u003e {inviteURL} \u003c/a\u003e\u003c/p\u003e \u003cp\u003e"
+        "translation": "\u003cp\u003eVous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour créer votre compte.\n\u003cp\u003e\n\u003ca href=\"{inviteURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nCréer un compte\n\u003c/a\u003e\n\u003c/p\u003e\n\u003cp\u003e \u003ca href=\"{inviteURL}\"\u003e {inviteURL} \u003c/a\u003e\u003c/p\u003e \u003cp\u003e"
     },
     {
         "id": "user_invite.admin_email_text",
         "description": "File: backend.server/models/user/invite.ts:287",
-        "translation": "Vous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\nCopiez et collez le lien suivant dans l'url de votre navigateur pour créer votre compte :\n{inviteURL}"
+        "translation": "Vous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\nCopiez et collez le lien suivant dans l'url de votre navigateur pour créer votre compte :\n{inviteURL}"
     },
     {
         "id": "user_invite.existing_email_html",
         "description": "File: backend.server/models/user/invite.ts:211",
-        "translation": "\u003cp\u003eVous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour vous connecter à votre compte.\n\u003cp\u003e\n\u003ca href=\"{rootUrl}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nSe connecter\n\u003c/a\u003e\n\u003c/p\u003e\n\u003cp\u003e \u003ca href=\"{rootUrl}\"\u003e {rootUrl} \u003c/a\u003e\u003c/p\u003e \u003cp\u003e"
+        "translation": "\u003cp\u003eVous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour vous connecter à votre compte.\n\u003cp\u003e\n\u003ca href=\"{rootUrl}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nSe connecter\n\u003c/a\u003e\n\u003c/p\u003e\n\u003cp\u003e \u003ca href=\"{rootUrl}\"\u003e {rootUrl} \u003c/a\u003e\u003c/p\u003e \u003cp\u003e"
     },
     {
         "id": "user_invite.existing_email_text",
         "description": "File: backend.server/models/user/invite.ts:233",
-        "translation": "Vous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\nCopiez et collez le lien suivant dans l'url de votre navigateur pour vous connecter à votre compte :\n{rootUrl}"
+        "translation": "Vous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\nCopiez et collez le lien suivant dans l'url de votre navigateur pour vous connecter à votre compte :\n{rootUrl}"
     },
     {
         "id": "user_invite.new_email_html",
         "description": "File: backend.server/models/user/invite.ts:157",
-        "translation": "\u003cp\u003eVous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour créer votre compte.\n\u003cp\u003e\n\u003ca href=\"{inviteURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nCréer un compte\n\u003c/a\u003e\n\u003c/p\u003e\n\u003cp\u003e \u003ca href=\"{inviteURL}\"\u003e {inviteURL} \u003c/a\u003e\u003c/p\u003e \u003cp\u003e"
+        "translation": "\u003cp\u003eVous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\n\u003c/p\u003e\n\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour créer votre compte.\n\u003cp\u003e\n\u003ca href=\"{inviteURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nCréer un compte\n\u003c/a\u003e\n\u003c/p\u003e\n\u003cp\u003e \u003ca href=\"{inviteURL}\"\u003e {inviteURL} \u003c/a\u003e\u003c/p\u003e \u003cp\u003e"
     },
     {
         "id": "user_invite.new_email_subject",
@@ -3077,12 +3077,12 @@
     {
         "id": "user_invite.new_email_text",
         "description": "File: backend.server/models/user/invite.ts:179",
-        "translation": "Vous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\nCopiez et collez le lien suivant dans l'url de votre navigateur pour créer votre compte :\n{inviteURL}"
+        "translation": "Vous avez été invité à rejoindre le système DELTA Resilience {siteName} en tant que\nun {role} utilisateur pour le pays {countryName} {countryAccountType}.\nCopiez et collez le lien suivant dans l'url de votre navigateur pour créer votre compte :\n{inviteURL}"
     },
     {
         "id": "user_invite.welcome_email_html",
         "description": "File: backend.server/models/user/invite.ts:465",
-        "translation": "\u003c/p\u003e \u003cp\u003eCher {firstName} {lastName},\u003c/p\u003e \u003cp\u003eBienvenue au système DELTA Resilience {siteName}.\n\u003c/p\u003e \u003cp\u003eBienvenue sur le système DELTA Resilience {2}.Votre compte utilisateur a été créé avec succès.\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour accéder à votre compte.\n\u003cp\u003eCliquez sur le lien ci-dessous pour accéder à votre compte.\u003c/p\u003e\n\u003cp\u003e\n\u003ca href=\"{accessAccountURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nAccéder au compte\n\u003c/a\u003e\n\u003c/p\u003e"
+        "translation": "\u003c/p\u003e \u003cp\u003eCher {firstName} {lastName},\u003c/p\u003e \u003cp\u003eBienvenue au système DELTA Resilience {siteName}.\n\u003c/p\u003e \u003cp\u003eBienvenue sur le système DELTA Resilience {2}.Votre compte utilisateur a été créé avec succès.\u003c/p\u003e \u003cp\u003eCliquez sur le lien ci-dessous pour accéder à votre compte.\n\u003cp\u003eCliquez sur le lien ci-dessous pour accéder à votre compte.\u003c/p\u003e\n\u003cp\u003e\n\u003ca href=\"{accessAccountURL}\" style=\"display : inline-block ; padding : 10px 20px ; font-size : 16px ; color : #ffffff ; background-color : #007BFF ; text-decoration : none ; border-radius : 5px ;\"\u003e\nAccéder au compte\n\u003c/a\u003e\n\u003c/p\u003e"
     },
     {
         "id": "user_invite.welcome_email_subject",
@@ -3097,7 +3097,7 @@
     {
         "id": "user_password.password_insufficient_character_classes",
         "description": "File: backend.server/models/user/password.ts:147",
-        "translation": "Doit comprendre deux des éléments suivants : majuscules, minuscules, chiffres, lettres, caractères spéciaux."
+        "translation": "Doit comprendre deux des éléments suivants : majuscules, minuscules, chiffres, lettres, caractères spéciaux"
     },
     {
         "id": "user_password.password_same_as_current",
@@ -3132,7 +3132,7 @@
     {
         "id": "user_reset_password.password_change_confirmation_email_html",
         "description": "File: backend.server/models/user/password.ts:200",
-        "translation": "\u003cp\u003eVotre mot de passe a été modifié avec succès. Si vous n'avez pas demandé ce changement, veuillez contacter votre administrateur."
+        "translation": "\u003cp\u003eVotre mot de passe a été modifié avec succès. Si vous n'avez pas demandé ce changement, veuillez contacter votre administrateur.\u003c/p\u003e"
     },
     {
         "id": "user_reset_password.password_change_confirmation_email_subject",
@@ -3157,7 +3157,7 @@
     {
         "id": "user_reset_password.user_not_found",
         "description": "File: backend.server/models/user/password.ts:83",
-        "translation": "Utilisateur non trouvé"
+        "translation": "Utilisateur introuvable"
     },
     {
         "id": "common.back_to_disaster_record",
@@ -3447,12 +3447,12 @@
     {
         "id": "disaster_event.no_permission_delete",
         "description": "File: backend.server/models/event.ts:1595",
-        "translation": "Vous n'avez pas l'autorisation de supprimer cet événement catastrophique."
+        "translation": "Vous n'avez pas l'autorisation de mettre à jour cet événement catastrophique"
     },
     {
         "id": "disaster_event.no_permission_update",
         "description": "File: backend.server/models/event.ts:1313",
-        "translation": "Vous n'avez pas l'autorisation de mettre à jour cet événement catastrophique."
+        "translation": "Vous n'avez pas l'autorisation de supprimer cet événement catastrophique"
     },
     {
         "id": "disaster_event.select",
@@ -3462,37 +3462,37 @@
     {
         "id": "disaster_records.disaster_records_sectors",
         "description": "File: routes/$lang+/disaster-record+/edit-sec.$disRecId+/_index.tsx:180",
-        "translation": "Dossiers de catastrophes : Secteurs"
+        "translation": "Dossiers de catastrophes : Secteurs"
     },
     {
         "id": "email.validation_workflow.body_needs_revision_html",
         "description": "File: backend.server/services/emailValidationWorkflowService.ts:258",
-        "translation": "\u003cp\u003eCher {submitterName},\u003c/p\u003e \u003cp\u003eVotre {recordTypeData} a été renvoyé pour révision.\n\u003cp\u003eVotre {1} a été renvoyé pour révision.\u003c/p\u003e \u003cp\u003eLes commentaires de {0} sont les bienvenus.\n\u003cp\u003eCommentaires : {rejectionComments}\u003c/p\u003e\n\u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eVoir et modifier l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003eLes commentaires de {1} ont été retournés pour révision."
+        "translation": "\u003cp\u003eCher {submitterName},\u003c/p\u003e \u003cp\u003eVotre {recordTypeData} a été renvoyé pour révision.\n\u003cp\u003eVotre {1} a été renvoyé pour révision.\u003c/p\u003e \u003cp\u003eLes commentaires de {0} sont les bienvenus.\n\u003cp\u003eCommentaires : {rejectionComments}\u003c/p\u003e\n\u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eVoir et modifier l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003eLes commentaires de {1} ont été retournés pour révision"
     },
     {
         "id": "email.validation_workflow.body_needs_revision_text",
         "description": "File: backend.server/services/emailValidationWorkflowService.ts:273",
-        "translation": "Cher {submitterName},\n\nVotre {recordTypeData} a été renvoyé pour révision.\n\nCommentaires : {rejectionComments}\n\nVoir et modifier l'enregistrement : {recordUrl}"
+        "translation": "Cher {submitterName},\n\nVotre {recordTypeData} a été renvoyé pour révision.\n\nCommentaires : {rejectionComments}\n\nVoir et modifier l'enregistrement : {recordUrl}"
     },
     {
         "id": "email.validation_workflow.body_published_html",
         "description": "File: backend.server/services/emailValidationWorkflowService.ts:221",
-        "translation": "\u003c/p\u003e \u003cp\u003eCher {submitterName},\u003c/p\u003e \u003cp\u003eVotre {recordTypeData} a été publié.\n\u003cp\u003eVotre {1} a été publié et est maintenant accessible au public.\u003c/p\u003e \u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003e\n\u003c/p\u003e\u003ca href=\"{2}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e\u003ca href=\"{2}\"\u003eVoir l'enregistrement\u003c/a\u003e."
+        "translation": "\u003c/p\u003e \u003cp\u003eCher {submitterName},\u003c/p\u003e \u003cp\u003eVotre {recordTypeData} a été publié.\n\u003cp\u003eVotre {1} a été publié et est maintenant accessible au public.\u003c/p\u003e \u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003e\n\u003c/p\u003e\u003ca href=\"{2}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e\u003ca href=\"{2}\"\u003eVoir l'enregistrement\u003c/a\u003e"
     },
     {
         "id": "email.validation_workflow.body_published_text",
         "description": "File: backend.server/services/emailValidationWorkflowService.ts:233",
-        "translation": "Cher {submitterName},\n\nVotre {recordTypeData} a été publié et est désormais accessible au public.\n\nVoir l'enregistrement : {recordUrl}"
+        "translation": "Cher {submitterName},\n\nVotre {recordTypeData} a été publié et est désormais accessible au public.\n\nVoir l'enregistrement : {recordUrl}"
     },
     {
         "id": "email.validation_workflow.body_validated_html",
         "description": "File: backend.server/services/emailValidationWorkflowService.ts:303",
-        "translation": "\u003cp\u003eCher {submitterName},\u003c/p\u003e \u003cp\u003eVotre {recordTypeData} a été validé.\n\u003cp\u003eVotre {1} a été validé.\u003c/p\u003e \u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003e\n\u003cp\u003e\u003ca href=\"{2}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003eL'enregistrement a été validé."
+        "translation": "\u003cp\u003eCher {submitterName},\u003c/p\u003e \u003cp\u003eVotre {recordTypeData} a été validé.\n\u003cp\u003eVotre {1} a été validé.\u003c/p\u003e \u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003e\n\u003cp\u003e\u003ca href=\"{2}\"\u003eVoir l'enregistrement\u003c/a\u003e\u003c/p\u003e \u003cp\u003eL'enregistrement a été validé"
     },
     {
         "id": "email.validation_workflow.body_validated_text",
         "description": "File: backend.server/services/emailValidationWorkflowService.ts:315",
-        "translation": "Cher {submitterName},\n\nVotre {recordTypeData} a été validé.\n\nVoir l'enregistrement : {recordUrl}"
+        "translation": "Cher {submitterName},\n\nVotre {recordTypeData} a été validé.\n\nVoir l'enregistrement : {recordUrl}"
     },
     {
         "id": "email.validation_workflow.subject_needs_revision",
@@ -3557,7 +3557,7 @@
     {
         "id": "hip.hip_cluster_required",
         "description": "File: backend.server/models/event.ts:74",
-        "translation": "Un cluster HIP est nécessaire"
+        "translation": "Un cluster HIP est requis"
     },
     {
         "id": "hip.hip_type_required",
@@ -3582,7 +3582,7 @@
     {
         "id": "human_effects.affected",
         "description": "File: frontend/human_effects/defs.ts:27",
-        "translation": "Affecté"
+        "translation": "Touché"
     },
     {
         "id": "human_effects.age",
@@ -3652,7 +3652,7 @@
     {
         "id": "human_effects.custom_disaggregations",
         "description": "File: routes/$lang+/settings+/human-effects-dsg+/custom.tsx:125",
-        "translation": "Effets humains : Désagrégations personnalisées"
+        "translation": "Effets humains : Désagrégations personnalisées"
     },
     {
         "id": "human_effects.custom_disaggregations.add",
@@ -3792,7 +3792,7 @@
     {
         "id": "human_effects.error.no_dimension_data",
         "description": "Error shown when a row has no dimension data but is not a totals row. File: frontend/editabletable/validate.ts:144",
-        "translation": "Il existe une ligne sans données de dimension (et il ne s'agit pas d'une ligne de totaux)."
+        "translation": "Il existe une ligne sans données de dimension (et il ne s'agit pas d'une ligne de totaux)"
     },
     {
         "id": "human_effects.error.row_with_all_metrics_zeroes",
@@ -3822,7 +3822,7 @@
     {
         "id": "human_effects.group_total",
         "description": "File: frontend/editabletable/view.tsx:661",
-        "translation": "Total du groupe :"
+        "translation": "Total du groupe :"
     },
     {
         "id": "human_effects.group_total_cannot_calculate_as_of_date",
@@ -3977,7 +3977,7 @@
     {
         "id": "human_effects.your_configuration",
         "description": "File: routes/$lang+/settings+/human-effects-dsg+/custom.tsx:132",
-        "translation": "Your configuration"
+        "translation": "Votre configuration"
     },
     {
         "id": "sectors",
@@ -3992,7 +3992,7 @@
     {
         "id": "sectors.id",
         "description": "File: frontend/asset-content-picker-config.tsx:25",
-        "translation": "Id"
+        "translation": "ID de secteur"
     },
     {
         "id": "sectors.name",
@@ -4247,7 +4247,7 @@
     {
         "id": "disaster_record.asset",
         "description": "File: routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:146",
-        "translation": "Actif"
+        "translation": "Bien"
     },
     {
         "id": "disaster_record.damage",
@@ -4272,7 +4272,7 @@
     {
         "id": "disaster_record.damages.add_label",
         "description": "File: frontend/damages.tsx:357",
-        "translation": "Ajouter les dommages"
+        "translation": "Ajouter des dégâts"
     },
     {
         "id": "disaster_record.damages.amount_of_units",
@@ -4287,12 +4287,12 @@
     {
         "id": "disaster_record.damages.assets",
         "description": "File: backend.server/models/damages.ts:172",
-        "translation": "Actifs"
+        "translation": "Biens"
     },
     {
         "id": "disaster_record.damages.comment",
         "description": "File: backend.server/models/damages.ts:148",
-        "translation": "Comment"
+        "translation": "Commentaires"
     },
     {
         "id": "disaster_record.damages.currency",
@@ -4302,12 +4302,12 @@
     {
         "id": "disaster_record.damages.duration_days",
         "description": "File: backend.server/models/damages.ts:115",
-        "translation": "Duration (days)"
+        "translation": "Durée (jours)"
     },
     {
         "id": "disaster_record.damages.duration_hours",
         "description": "File: backend.server/models/damages.ts:124",
-        "translation": "Duration (hours)"
+        "translation": "Durée (heures)"
     },
     {
         "id": "disaster_record.damages.edit_label",
@@ -4352,7 +4352,7 @@
     {
         "id": "disaster_record.damages.total_repair_or_replacement_cost",
         "description": "File: backend.server/models/damages.ts:62",
-        "translation": "Coût total {repairOrReplacement}"
+        "translation": "Coût total de la réparation ou du remplacement"
     },
     {
         "id": "disaster_record.damages.total_repair_replacement",
@@ -4377,12 +4377,12 @@
     {
         "id": "disaster_record.damages.unit_repair_or_replacement_cost",
         "description": "File: backend.server/models/damages.ts:44",
-        "translation": "Coût de l'unité {repairOrReplacement}"
+        "translation": "Coût unitaire {réparation ou remplacement}"
     },
     {
         "id": "disaster_record.damages_sector_effects_path",
         "description": "Plural label for damages, showing the sector path. {path} is replaced with the full sector path. File: routes/$lang+/disaster-record+/edit-sub.$disRecId+/damages+/_index.tsx:133",
-        "translation": "Dommages : Effets sectoriels : {path}"
+        "translation": "Dommages : Effets sectoriels : {path}"
     },
     {
         "id": "disaster_record.disruption",
@@ -4397,7 +4397,7 @@
     {
         "id": "disaster_record.disruption.hide",
         "description": "File: frontend/damages.tsx:374",
-        "translation": "Cacher les perturbations"
+        "translation": "Masquer les perturbations"
     },
     {
         "id": "disaster_record.disruption_section_title",
@@ -4427,7 +4427,7 @@
     {
         "id": "disaster_record.has_disruption",
         "description": "File: routes/$lang+/disaster-record+/edit-sec.$disRecId+/_index.tsx:461",
-        "translation": "Perturbations"
+        "translation": "A perturbé"
     },
     {
         "id": "disaster_record.has_losses",
@@ -4487,7 +4487,7 @@
     {
         "id": "disaster_records.disruption.comment",
         "description": "File: routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:136",
-        "translation": "Comment"
+        "translation": "Commentaire"
     },
     {
         "id": "disaster_records.disruption.currency",
@@ -4497,7 +4497,7 @@
     {
         "id": "disaster_records.disruption.duration_days",
         "description": "File: backend.server/models/disruption.ts:34",
-        "translation": "Duration (days)"
+        "translation": "Durée (days)"
     },
     {
         "id": "disaster_records.disruption.duration_days_must_be_gte_zero",
@@ -4507,7 +4507,7 @@
     {
         "id": "disaster_records.disruption.duration_hours",
         "description": "File: backend.server/models/disruption.ts:44",
-        "translation": "Duration (hours)"
+        "translation": "Durée (heures)"
     },
     {
         "id": "disaster_records.disruption.duration_hours_must_be_gte_zero",
@@ -4567,12 +4567,12 @@
     {
         "id": "disaster_records.disruptions.edit_label",
         "description": "File: frontend/disruption.tsx:46",
-        "translation": "Perturbations de l'édition"
+        "translation": "Modifier les perturbations"
     },
     {
         "id": "disaster_records.disruptions.sector_effects",
         "description": "File: routes/$lang+/disaster-record+/edit-sub.$disRecId+/disruptions+/_index.tsx:125",
-        "translation": "Perturbations : Effets sectoriels : {sectorFullPath}"
+        "translation": "Perturbations : Effets sectoriels : {sectorFullPath}"
     },
     {
         "id": "disaster_records.disruptions.title",
@@ -4582,7 +4582,7 @@
     {
         "id": "disaster_records.id",
         "description": "File: frontend/damages.tsx:402",
-        "translation": "ID de l'enregistrement de la catastrophe"
+        "translation": "Identifiant du dossier de catastrophe"
     },
     {
         "id": "disaster_records.losses",
@@ -4652,7 +4652,7 @@
     {
         "id": "disaster_records.losses.sector_effects",
         "description": "File: routes/$lang+/disaster-record+/edit-sub.$disRecId+/losses+/_index.tsx:120",
-        "translation": "Pertes : Effets de secteur : {sectorFullPath}"
+        "translation": "Pertes : Effets de secteur : {sectorFullPath}"
     },
     {
         "id": "disaster_records.losses.select_type_first",
@@ -4892,7 +4892,7 @@
     {
         "id": "unit.duration",
         "description": "File: frontend/unit_picker.tsx:47",
-        "translation": "Duration"
+        "translation": "Durée"
     },
     {
         "id": "unit.gallons",
@@ -4977,7 +4977,7 @@
     {
         "id": "assets.is_custom",
         "description": "File: routes/$lang+/settings+/assets+/_index.tsx:39",
-        "translation": "Est-il personnalisé ?"
+        "translation": "Est-il personnalisé"
     },
     {
         "id": "assets.is_custom_question",
@@ -5042,12 +5042,12 @@
     {
         "id": "user.disable_totp",
         "description": "File: routes/$lang+/user+/totp-disable.tsx:85",
-        "translation": "Disable TOTP"
+        "translation": "Désactiver TOTP"
     },
     {
         "id": "user.disable_totp_button",
         "description": "File: routes/$lang+/user+/totp-disable.tsx:96",
-        "translation": "Disable TOTP"
+        "translation": "Désactiver TOTP"
     },
     {
         "id": "user.disable_totp_link",
@@ -5117,7 +5117,7 @@
     {
         "id": "user.password_requirements.must_include_two_of_following",
         "description": "File: routes/$lang+/user+/change-password.tsx:215",
-        "translation": "Doit comprendre deux des éléments suivants :"
+        "translation": "Doit comprendre deux des éléments suivants :"
     },
     {
         "id": "user.password_requirements.numbers",
@@ -5327,7 +5327,7 @@
     {
         "id": "common.short_description",
         "description": "File: routes/$lang+/admin+/country-accounts.tsx:257",
-        "translation": "Short description"
+        "translation": "Brève description"
     },
     {
         "id": "common.signin",
@@ -5382,7 +5382,7 @@
     {
         "id": "user.setup_sso_email_requirement_please_use_same_email_as_invitation",
         "description": "File: routes/$lang+/user+/accept-invite-welcome.tsx:97",
-        "translation": "Note : Pour l'installation à l'aide de SSO, veuillez utiliser la même adresse e-mail que celle où vous avez reçu l'invitation."
+        "translation": "Note : Pour l'installation à l'aide de SSO, veuillez utiliser la même adresse e-mail que celle où vous avez reçu l'invitation."
     },
     {
         "id": "user.setup_using_sso",
@@ -5507,7 +5507,7 @@
     {
         "id": "users.password.numbers",
         "description": "File: routes/$lang+/user+/accept-invite.tsx:400",
-        "translation": "Chiffres"
+        "translation": "Nombres"
     },
     {
         "id": "users.password.special_characters",
@@ -5517,7 +5517,7 @@
     {
         "id": "users.password.two_conditions",
         "description": "Password must include two of the specified character types File: routes/$lang+/user+/accept-invite.tsx:380",
-        "translation": "Doit comprendre deux des éléments suivants :"
+        "translation": "Doit inclure deux des éléments suivants :"
     },
     {
         "id": "users.password.uppercase",
@@ -5537,7 +5537,7 @@
     {
         "id": "users.reset_your_password",
         "description": "File: routes/$lang+/user+/reset-password.tsx:109",
-        "translation": "Réinitialiser votre mot de passe"
+        "translation": "Réinitialisez votre mot de passe"
     },
     {
         "id": "users.send_again",
@@ -5597,7 +5597,7 @@
     {
         "id": "users.password_changed_successfully",
         "description": "File: routes/$lang+/user+/reset-password.tsx:87",
-        "translation": "Le mot de passe a été modifié avec succès !"
+        "translation": "Le mot de passe a été modifié avec succès !"
     },
     {
         "id": "users.recover_account",
@@ -5642,7 +5642,7 @@
     {
         "id": "user.delete_user",
         "description": "File: routes/$lang+/settings+/access-mgmnt+/edit.$id.tsx:552",
-        "translation": "Supprimer un utilisateur"
+        "translation": "Supprimer l'utilisateur"
     },
     {
         "id": "user.edit_user",
@@ -5672,7 +5672,7 @@
     {
         "id": "user.permission.edit_api_keys.label",
         "description": "File: frontend/user/roles.ts:131",
-        "translation": "Edit API Keys"
+        "translation": "Modifier les clés API"
     },
     {
         "id": "user.permission.edit_data.label",
@@ -5747,7 +5747,7 @@
     {
         "id": "user.role.can_do",
         "description": "File: routes/$lang+/settings+/access-mgmnt+/invite.tsx:371",
-        "translation": "Un {label} est capable de :"
+        "translation": "Un {label} est capable de :"
     },
     {
         "id": "user.role.data_collector.desc",
@@ -5787,7 +5787,7 @@
     {
         "id": "user.role.super_admin.label",
         "description": "File: frontend/user/roles.ts:64",
-        "translation": "Super Admin"
+        "translation": "Super Administrateur"
     },
     {
         "id": "admin.country_account_type.official",
@@ -5822,7 +5822,7 @@
     {
         "id": "geographies.edit_division",
         "description": "File: frontend/division.tsx:28",
-        "translation": "Edit division"
+        "translation": "Modifier la division"
     },
     {
         "id": "geographies.name_with_lang",
@@ -5857,7 +5857,7 @@
     {
         "id": "api_keys.edit",
         "description": "File: frontend/api_key.tsx:101",
-        "translation": "Edit API key"
+        "translation": "Modifier la clé API"
     },
     {
         "id": "assets",
@@ -5877,7 +5877,7 @@
     {
         "id": "assets.edit",
         "description": "File: frontend/asset.tsx:35",
-        "translation": "Edit asset"
+        "translation": "Modifier un élément"
     },
     {
         "id": "disaster_record.add_new",
@@ -5967,7 +5967,7 @@
     {
         "id": "analysis.hazard_events_distribution_tooltip",
         "description": "Tooltip describing the distribution of events for a given hazard over time. File: frontend/analytics/hazards/sections/ImpactByHazard.tsx:160",
-        "translation": "Distribution des événements {hazard} dans le temps montrant la fréquence et les tendances"
+        "translation": "Distribution des événements {hazard} dans le temps montrant la fréquence et les tendances."
     },
     {
         "id": "analysis.hazard_impacts_across_country",
@@ -6227,7 +6227,7 @@
     {
         "id": "meta.disaster_events_analysis",
         "description": "File: routes/$lang+/analytics+/disaster-events.tsx:403",
-        "translation": "Analyse des catastrophes"
+        "translation": "Analyse des événements catastrophiques"
     },
     {
         "id": "meta.edit_user",
@@ -6247,7 +6247,7 @@
     {
         "id": "meta.invite_user",
         "description": "File: routes/$lang+/settings+/access-mgmnt+/invite.tsx:47",
-        "translation": "Invite User"
+        "translation": "Inviter un utilisateur"
     },
     {
         "id": "meta.list_of_disaster_events",
@@ -6257,7 +6257,7 @@
     {
         "id": "meta.login",
         "description": "File: routes/$lang+/admin+/login.tsx:367",
-        "translation": "Connexion"
+        "translation": "Se connecter"
     },
     {
         "id": "meta.methodologies",
@@ -6292,7 +6292,7 @@
     {
         "id": "meta.sectors_page",
         "description": "File: routes/$lang+/disaster-record+/edit-sec.$disRecId+/_index.tsx:43",
-        "translation": "Sectors page"
+        "translation": "page Secteurs"
     },
     {
         "id": "meta.sign_in_super_admin",
@@ -6402,7 +6402,7 @@
     {
         "id": "geodata.do_you_want_to_continue",
         "description": "File: components/ContentRepeater/controls/mapper/index.tsx:482",
-        "translation": "Voulez-vous continuer ?"
+        "translation": "Voulez-vous continuer ?"
     },
     {
         "id": "geodata.enter_location_to_search",
@@ -6437,7 +6437,7 @@
     {
         "id": "geodata.switch_drawing_mode_confirmation",
         "description": "Confirmation message when switching drawing mode. {lastMode} is the previous mode, {newMode} is the current mode. Clears current drawing. File: components/ContentRepeater/controls/mapper/index.tsx:211",
-        "translation": "Le passage de \"{lastMode}\" à \"{newMode}\" efface le dessin en cours. Voulez-vous continuer ?"
+        "translation": "Le passage de \"{lastMode}\" à \"{newMode}\" efface le dessin en cours. Voulez-vous continuer ?"
     },
     {
         "id": "geographies.geographic_level",
@@ -6492,7 +6492,7 @@
     {
         "id": "common.provide_comments",
         "description": "File: frontend/form.tsx:1717",
-        "translation": "Fournissez des commentaires sur les modifications à apporter à cet enregistrement."
+        "translation": "Fournissez des commentaires sur les modifications à apporter à cet enregistrement"
     },
     {
         "id": "common.publish_undrr_instance",
@@ -6532,7 +6532,7 @@
     {
         "id": "common.returned_to_submitter_for_changes",
         "description": "File: frontend/form.tsx:1544",
-        "translation": "L'événement ci-dessous a été renvoyé à son auteur pour modification."
+        "translation": "L'événement ci-dessous a été renvoyé à son auteur pour modification"
     },
     {
         "id": "common.returned_with_comments",
@@ -6607,7 +6607,7 @@
     {
         "id": "common.validated_and_ready_to_publish",
         "description": "File: frontend/form.tsx:1549",
-        "translation": "L'événement ci-dessous a été validé et est prêt à être publié."
+        "translation": "L'événement ci-dessous a été validé et est prêt à être publié"
     },
     {
         "id": "common.view_all_events",
@@ -6627,7 +6627,7 @@
     {
         "id": "disaster_record.disaster_records_non_economic_losses",
         "description": "File: routes/$lang+/disaster-record+/non-economic-losses.$id+/_index.tsx:133",
-        "translation": "Registres des catastrophes : pertes non économiques"
+        "translation": "Registres des catastrophes : pertes non économiques"
     },
     {
         "id": "disaster_record.non_economic_losses.describe_effect_criteria",
@@ -6712,17 +6712,17 @@
     {
         "id": "human_effects.group_doesnt_have_disaggregations_set",
         "description": "File: frontend/editabletable/view.tsx:176",
-        "translation": "Le groupe n'a pas défini de désagrégations."
+        "translation": "Le groupe n'a pas défini de désagrégations"
     },
     {
         "id": "human_effects.select_group_to_use_as_source_for_total",
         "description": "File: frontend/editabletable/view.tsx:190",
-        "translation": "Veuillez sélectionner un groupe à utiliser comme source pour le total."
+        "translation": "Veuillez sélectionner un groupe à utiliser comme source pour le total"
     },
     {
         "id": "human_effects.your_changes_have_been_saved_on_server",
         "description": "File: frontend/editabletable/view.tsx:229",
-        "translation": "Vos modifications ont été enregistrées sur le serveur."
+        "translation": "Vos modifications ont été enregistrées sur le serveur"
     },
     {
         "id": "user_login.enter_your_email",
@@ -6754,7 +6754,7 @@
     },
     {
         "id": "admin.delete_instance_confirm_message",
-        "translation": "Etes-vous certain de vouloir supprimer cette instance? Aucun retour en arrière possible"
+        "translation": "Etes-vous certain de vouloir supprimer cette instance ? Aucun retour en arrière possible."
     },
     {
         "id": "admin.edit_fictitious_country",
@@ -6894,7 +6894,7 @@
     {
         "id": "content_repeater.file_upload_max_size_error",
         "description": "{maxSizeMB} is replaced with the max file size in MB. File: app/components/ContentRepeater/PreUploadFile.tsx:69",
-        "translation": "Une erreur s'est produite lors du traitement du téléchargement du fichier ; la taille du fichier dépasse la limite de {maxSizeMB} Mo."
+        "translation": "Une erreur s'est produite lors du traitement du téléchargement du fichier ; la taille du fichier dépasse la limite de {maxSizeMB} Mo"
     },
     {
         "id": "geographies.edit_division_subtitle",
@@ -6934,7 +6934,7 @@
     {
         "id": "human_effects.human_effects_configure_builtin_disaggregations",
         "description": "File: app/routes/$lang+/settings+/human-effects-dsg+/_index.tsx:105",
-        "translation": "Effets sur l'homme : configurer les ventilations intégrées"
+        "translation": "Effets sur l'homme : configurer les ventilations intégrées"
     },
     {
         "id": "human_effects.in_use",
@@ -6974,7 +6974,7 @@
     {
         "id": "meta.change_password",
         "description": "File: app/routes/$lang+/user+/change-password.tsx:281",
-        "translation": "Modifier le mot de passe"
+        "translation": "Changer le mot de passe"
     },
     {
         "id": "meta.user_profile",
@@ -7040,15 +7040,15 @@
         "id": "session.expiry_warning_minutes",
         "description": "File: app/components/InactivityWarning.tsx:102",
         "translation": {
-            "many": "Pour votre sécurité, votre session expirera dans {n} minutes en raison d'une inactivité prolongée.",
-            "one": "Pour votre sécurité, votre session expirera dans {n} minute en raison d'une inactivité prolongée.",
-            "other": ""
+            "many": "Pour votre sécurité, votre session expirera dans {n} minutes en raison de l'inactivité.",
+            "one": "Pour votre sécurité, votre session expirera dans {n} minutes en raison de l'inactivité.",
+            "other": "Pour votre sécurité, votre session expirera dans {n} minute en raison d'une inactivité prolongée."
         }
     },
     {
         "id": "settings.system.instance_configuration",
         "description": "File: app/routes/$lang+/settings+/system.tsx:295",
-        "translation": "Instance configuration"
+        "translation": "Configuration de l'instance"
     },
     {
         "id": "settings.system.software",
@@ -7083,7 +7083,7 @@
     {
         "id": "user_select_instance.loading_instance_msg",
         "description": "File: app/routes/$lang+/user+/select-instance.tsx:293",
-        "translation": "Nous sommes en train de récupérer les données ; cela peut prendre quelques minutes. Veuillez ne pas fermer la fenêtre."
+        "translation": "Nous sommes en train de récupérer les données ; cela peut prendre quelques minutes. Veuillez ne pas fermer la fenêtre."
     },
     {
         "id": "user_select_instance.loading_instance_title",
@@ -7098,7 +7098,7 @@
     {
         "id": "user_select_instance.no_instance_question",
         "description": "File: app/routes/$lang+/user+/select-instance.tsx:323",
-        "translation": "Vous ne trouvez pas l'instance qui vous convient ?"
+        "translation": "Vous ne trouvez pas l'instance qui vous convient ?"
     },
     {
         "id": "user_select_instance.no_selection_redirect_login",
@@ -7148,7 +7148,7 @@
     {
         "id": "user.permission.edit_fictitious_country.label",
         "description": "File: app/frontend/user/roles.ts:242",
-        "translation": "Modifier un pays fictif"
+        "translation": "Editer le pays fictif"
     },
     {
         "id": "user.permission.view_country_accounts.label",
@@ -7173,7 +7173,7 @@
     {
         "id": "user.totp_manual_key",
         "description": "File: app/routes/$lang+/user+/totp-enable.tsx:122",
-        "translation": "Vous n'arrivez pas à scanner le code QR ? Utilisez cette clé de configuration :"
+        "translation": "Vous n'arrivez pas à scanner le code QR ? Utilisez cette clé de configuration :"
     },
     {
         "id": "user.totp_setup_steps_title",
@@ -7560,7 +7560,7 @@
     {
         "id": "disaster_event.form.loading_linked_triggered_events_selector",
         "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:4568",
-        "translation": "Chargement du sélecteur d'événements déclenchés liés"
+        "translation": "Sélecteur d'événements déclenchés liés en cours de chargement"
     },
     {
         "id": "disaster_event.form.loading_linked_triggered_hazardous_events_selector",
@@ -7570,12 +7570,12 @@
     {
         "id": "disaster_event.form.loading_linked_triggering_events_selector",
         "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:4521",
-        "translation": "Chargement du sélecteur d'événements déclencheurs liés"
+        "translation": "Chargement du sélecteur d'événements déclencheurs associés"
     },
     {
         "id": "disaster_event.form.loading_linked_triggering_hazardous_events_selector",
         "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:4410",
-        "translation": "Chargement du sélecteur d'événements dangereux liés au déclenchement"
+        "translation": "Chargement du sélecteur d'événements dangereux liés à un déclenchement"
     },
     {
         "id": "disaster_event.form.loading_spatial_footprint_editor",
@@ -7595,7 +7595,7 @@
     {
         "id": "disaster_event.form.manage_linked_triggering_events",
         "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:4397",
-        "translation": "Gérer les événements déclencheurs associés"
+        "translation": "Gérer les événements déclenchés associés"
     },
     {
         "id": "disaster_event.form.name_global_other",
@@ -7675,7 +7675,7 @@
     {
         "id": "disaster_event.form.select_sectors",
         "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:5068",
-        "translation": "Sélectionner des secteurs"
+        "translation": "Sélectionner les secteurs"
     },
     {
         "id": "disaster_event.form.select_status",
@@ -8025,17 +8025,17 @@
     {
         "id": "disruption.duration_days",
         "description": "File: app/frontend/disaster-record/SectorEffectsTable.tsx:419",
-        "translation": "Duration (days)"
+        "translation": "Durée (jours)"
     },
     {
         "id": "disruption.duration_hours",
         "description": "File: app/frontend/disaster-record/SectorEffectsTable.tsx:420",
-        "translation": "Duration (hours)"
+        "translation": "Durée (heures)"
     },
     {
         "id": "disruption.people_affected",
         "description": "File: app/frontend/disaster-record/SectorEffectsTable.tsx:422",
-        "translation": "Personnes concernées"
+        "translation": "Personnes touchées"
     },
     {
         "id": "disruption.response_operation",
@@ -8050,12 +8050,12 @@
     {
         "id": "email.assigned_validators.body_html",
         "description": "File: app/backend.server/services/emailValidationWorkflowService.ts:117",
-        "translation": "\u003cp\u003eCher {validatorName},\u003c/p\u003e\n\u003cp\u003eUn nouvel {recordType} attend votre réaction. Cliquez sur le lien ci-dessous pour consulter l'événement.\u003c/p\u003e\n\u003cp\u003eNom de l'événement : {recordEventName} \u003cbr /\u003eDate de l'événement : {recordDate} \u003cbr /\u003eSoumis par : {recordSubmitterName}\u003c/p\u003e\n\u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eConsulter l'événement\u003c/a\u003e\u003c/p\u003e"
+        "translation": "\u003cp\u003eCher {validatorName},\u003c/p\u003e\n\u003cp\u003eUn nouvel {recordType} attend votre réaction. Cliquez sur le lien ci-dessous pour consulter l'événement.\u003c/p\u003e\n\u003cp\u003eNom de l'événement : {recordEventName} \u003cbr /\u003eDate de l'événement : {recordDate} \u003cbr /\u003eSoumis par : {recordSubmitterName}\u003c/p\u003e\n\u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eConsulter l'événement\u003c/a\u003e\u003c/p\u003e"
     },
     {
         "id": "email.assigned_validators.body_text",
         "description": "File: app/backend.server/services/emailValidationWorkflowService.ts:137",
-        "translation": "Cher {validatorName},\n\nUn nouvel {recordType} attend que vous réagissiez. Cliquez sur le lien ci-dessous pour consulter l'événement.\n\nNom de l'événement : {recordEventName}\nDate de l'événement : {recordDate}\nSoumis par : {recordSubmitterName}\n\nConsulter l'événement : {recordUrl}"
+        "translation": "Cher {validatorName},\n\nUn nouvel {recordType} attend que vous réagissiez. Cliquez sur le lien ci-dessous pour consulter l'événement.\n\nNom de l'événement : {recordEventName}\nDate de l'événement : {recordDate}\nSoumis par : {recordSubmitterName}\n\nConsulter l'événement : {recordUrl}"
     },
     {
         "id": "email.assigned_validators.subject",
@@ -8065,12 +8065,12 @@
     {
         "id": "email.assignees_notification.body_returned_html",
         "description": "File: app/backend.server/services/emailValidationWorkflowService.ts:504",
-        "translation": "\u003cp\u003eCher {assigneeName},\u003c/p\u003e\n\u003cp\u003eUn {recordType} a été renvoyé pour révision.\u003c/p\u003e\n\u003cp\u003eRenvoyé par : {recordSubmitterName}\u003c/p\u003e\n\u003cp\u003eCommentaires : {rejectionMessage}\u003c/p\u003e\n\u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eAfficher\u003c/a\u003e\u003c/p\u003e"
+        "translation": "\u003cp\u003eCher {assigneeName},\u003c/p\u003e\n\u003cp\u003eUn {recordType} a été renvoyé pour révision.\u003c/p\u003e\n\u003cp\u003eRenvoyé par : {recordSubmitterName}\u003c/p\u003e\n\u003cp\u003eCommentaires : {rejectionMessage}\u003c/p\u003e\n\u003cp\u003e\u003ca href=\"{recordUrl}\"\u003eAfficher\u003c/a\u003e\u003c/p\u003e"
     },
     {
         "id": "email.assignees_notification.body_returned_text",
         "description": "File: app/backend.server/services/emailValidationWorkflowService.ts:524",
-        "translation": "Cher {assigneeName},\n\nUn {recordType} a été renvoyé pour révision.\n\nRenvoyé par : {recordSubmitterName}\n\nCommentaires : {rejectionMessage}\n\nConsulter : {recordUrl}"
+        "translation": "Cher {assigneeName},\n\nUn {recordType} a été renvoyé pour révision.\n\nRenvoyé par : {recordSubmitterName}\n\nCommentaires : {rejectionMessage}\n\nConsulter : {recordUrl}"
     },
     {
         "id": "email.assignees_notification.subject_returned",
@@ -8155,7 +8155,7 @@
     {
         "id": "nav.human_effects",
         "description": "File: app/components/RegularMenuBar.tsx:413",
-        "translation": "Effets sur l'homme"
+        "translation": "Effets humains"
     },
     {
         "id": "no_disaster_events_found",
@@ -8220,7 +8220,7 @@
     {
         "id": "unit.miles",
         "description": "File: app/frontend/unit_picker.tsx:180",
-        "translation": "Miles (mi)"
+        "translation": "Milles (mi)"
     },
     {
         "id": "unit.millimeters",
@@ -8245,7 +8245,7 @@
     {
         "id": "user.permission.disaster_event_list.label",
         "description": "File: app/frontend/user/roles.ts:157",
-        "translation": "Liste des catastrophes"
+        "translation": "Liste des événements catastrophiques"
     },
     {
         "id": "user.permission.edit_disaster_event.label",
@@ -8270,7 +8270,7 @@
     {
         "id": "common.provide_comments_for_return",
         "description": "File: app/frontend/components/data-collection/View.tsx:115",
-        "translation": "Veuillez formuler vos commentaires concernant les modifications à apporter à cette fiche."
+        "translation": "Veuillez formuler vos commentaires concernant les modifications à apporter à cette fiche"
     },
     {
         "id": "common.something_went_wrong",
@@ -8325,7 +8325,7 @@
     {
         "id": "disaster_event.form.stepper_status.optional",
         "description": "File: app/frontend/disaster-event/DisasterEventForm.tsx:1768",
-        "translation": "Facultatif"
+        "translation": "(Optionnel)"
     },
     {
         "id": "disaster_event.form.stepper_status.required",
@@ -8335,7 +8335,7 @@
     {
         "id": "disaster_event.form.url",
         "description": "File: app/frontend/disaster-event/DisasterEventLink.tsx:234",
-        "translation": "Adresse Web"
+        "translation": "URL"
     },
     {
         "id": "common.clear_all",
@@ -8375,7 +8375,7 @@
     {
         "id": "disaster_event.form.linked_records_search_description",
         "description": "File: app/routes/$lang+/disaster-event+/edit.$id.linked-disaster-records-modal.tsx:249",
-        "translation": "Recherchez et sélectionnez les fiches relatives à la catastrophe afin de les associer à cet événement."
+        "translation": "Recherchez et sélectionnez les enregistrements de catastrophes pour les relier à cet événement."
     },
     {
         "id": "disaster_event.form.linked_records_search_placeholder",
@@ -8390,7 +8390,7 @@
     {
         "id": "disaster_event.form.locations_selected_single",
         "description": "File: app/routes/$lang+/disaster-event+/edit.$id.affected-areas-modal.tsx:287",
-        "translation": "{count} lieu sélectionné"
+        "translation": "{count} lieux sélectionnés"
     },
     {
         "id": "disaster_event.form.no_linked_records",
@@ -8455,7 +8455,7 @@
     {
         "id": "disaster_event.form.linked_triggered_disaster_events_search_description",
         "description": "File: app/routes/$lang+/disaster-event+/edit.$id.linked-triggered-disaster-events-modal.tsx:347",
-        "translation": "Recherchez et sélectionnez les sinistres qui ont été déclenchés par cet événement."
+        "translation": "Recherchez et sélectionnez les catastrophes déclenchées par cet événement."
     },
     {
         "id": "disaster_event.form.linked_triggered_disaster_events_search_placeholder",
@@ -8465,7 +8465,7 @@
     {
         "id": "disaster_event.form.manage_linked_triggering_hazardous_events",
         "description": "File: app/routes/$lang+/disaster-event+/edit.$id.linked-triggering-hazardous-events-modal.tsx:279",
-        "translation": "Gérer les événements dangereux liés (causaux)"
+        "translation": "Gérer les événements dangereux déclencheurs liés (causaux)"
     },
     {
         "id": "disaster_event.form.no_disaster_events_available",
@@ -8555,12 +8555,12 @@
     {
         "id": "geographies.country_boundary",
         "description": "File: app/routes/$lang+/settings+/geography+/edit.$id.tsx:576",
-        "translation": "Frontière nationale (niveau 0)"
+        "translation": "Limite nationale (niveau 0)"
     },
     {
         "id": "geographies.country_boundary_hint",
         "description": "File: app/routes/$lang+/settings+/geography+/edit.$id.tsx:582",
-        "translation": "Disponible uniquement lorsque cette division est la seule division de premier niveau et qu'elle n'a pas de divisions de même niveau. Le niveau 0 correspond aux frontières nationales ; les divisions administratives commencent au niveau 1."
+        "translation": "Disponible uniquement lorsque cette division est la seule division de premier niveau et qu'elle n'a pas de divisions de même niveau. Le niveau 0 correspond aux frontières nationales ; les divisions administratives commencent au niveau 1."
     },
     {
         "id": "human_effects.disaggregation_details",
@@ -8616,5 +8616,10 @@
         "id": "nav.system_settings_description",
         "description": "File: app/components/RegularMenuBar.tsx:382",
         "translation": "Configurer les préférences système"
+    },
+    {
+        "id": "analysis.data_based_on_validated_published_records",
+        "description": "File: app/routes/$lang+/analytics+/disaster-events.tsx:1574",
+        "translation": "Les données présentées ici reposent sur des données validées et publiées."
     }
 ]

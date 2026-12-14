@@ -1,0 +1,407 @@
+{
+	"title": "Événements dangereux",
+	"list": {
+		"empty": "Aucun événement dangereux trouvé.",
+		"showing_of_total": "Affichage de {{filtered}} sur {{total}} événement(s) dangereux",
+		"count_in_instance": "{{count}} événement(s) dangereux dans {{instance}}",
+		"add_new_event": "Ajouter un nouvel événement",
+		"resource_actions": "Actions sur les ressources",
+		"columns": {
+			"hazard": "Type d'aléa",
+			"hazard_id_fallback_title": "Aucun nom d'aléa disponible — affichage de l'identifiant brut",
+			"record_status": "Statut de l'enregistrement",
+			"hazardous_event_uuid": "UUID de l'événement dangereux",
+			"created_at": "Créé",
+			"updated_at": "Mise à jour",
+			"actions": "Actions"
+		},
+		"page_size": "{{count}} / page"
+	},
+	"filters": {
+		"hazard_type": "Type d'aléa",
+		"all_hazard_types": "Tous les types d'aléa",
+		"cluster": "Groupe",
+		"all_clusters": "Tous les groupes",
+		"specific_hazard": "Aléa spécifique",
+		"enter_hazard_name_or_hips_id": "Saisir le nom de l'aléa ou l'identifiant HIPS...",
+		"from": "Du",
+		"to": "Au",
+		"recording_organization": "Organisme d'enregistrement",
+		"search_organization": "Rechercher un organisme...",
+		"hazardous_event_status": "Statut de l'événement dangereux",
+		"all_event_statuses": "Tous les statuts d'événement",
+		"record_status": "Statut de l'enregistrement",
+		"all_record_statuses": "Tous les statuts d'enregistrement",
+		"view_my_records": "Voir mes enregistrements",
+		"pending_my_action": "En attente de mon action",
+		"clear": "Effacer",
+		"apply_filters": "Appliquer les filtres"
+	},
+	"status": {
+		"draft": "Brouillon",
+		"waiting_for_validation": "En attente de validation",
+		"needs_revision": "Révision nécessaire",
+		"validated": "Validé",
+		"rejected": "Rejeté",
+		"published": "Publié",
+		"missing": "Non encore déterminé"
+	},
+	"pagination": {
+		"label": "Pagination",
+		"previous": "Page précédente",
+		"next": "Page suivante",
+		"current_page": "Page actuelle, page {{page_number}}",
+		"page_n": "Page {{page_number}}",
+		"items_per_page": "Éléments par page"
+	},
+	"picker": {
+		"title": "Sélectionner un parent pour l'événement",
+		"select": "Sélectionner"
+	},
+	"form": {
+		"create_title": "Ajouter un événement dangereux",
+		"edit_title": "Modifier l'événement dangereux",
+		"partial_transition_failed": "Événement enregistré ; la soumission demandée n'a pas pu être effectuée. Veuillez réessayer.",
+		"attachments_invalid_url": "Les liens des pièces jointes doivent commencer par http:// ou https://.",
+		"attachments_invalid_tag": "Les étiquettes des pièces jointes ne sont pas valides. Supprimez-les et ajoutez-les de nouveau.",
+		"close": "Fermer",
+		"spatial_footprint": {
+			"add_action": "Ajouter",
+			"preview_action": "Aperçu de la carte",
+			"preview_dialog_title": "Aperçu de la carte",
+			"row_edit_action": "Modifier",
+			"row_delete_action": "Supprimer",
+			"row_edit": "Modifier {{label}}",
+			"row_delete": "Supprimer {{label}}",
+			"table": {
+				"columns": {
+					"value": "Valeur",
+					"option": "Option",
+					"actions": "Action"
+				}
+			},
+			"entry_dialog": {
+				"title": "Ajouter un nouvel élément",
+				"edit_title": "Modifier l’élément",
+				"item_type": "Type d’élément",
+				"map_option": "Coordonnées de la carte",
+				"division_option": "Niveau géographique",
+				"open_map_action": "Ouvrir la carte",
+				"select_action": "Sélectionner",
+				"division_placeholder": "Sélectionner le niveau géographique",
+				"apply": "Appliquer",
+				"cancel": "Annuler"
+			},
+			"map_dialog": {
+				"title": "Carte"
+			},
+			"division_dialog": {
+				"title": "Sélectionner un niveau géographique",
+				"loading": "Chargement des divisions…",
+				"error": "Impossible de charger les divisions.",
+				"empty": "Aucune division disponible.",
+				"unknown_division": "Division inconnue ({{id}})",
+				"remove": "Supprimer {{name}}",
+				"expand_all": "Tout développer",
+				"collapse_all": "Tout réduire",
+				"search_placeholder": "Rechercher...",
+				"root_caption": "Niveaux géographiques",
+				"no_results": "Aucun résultat trouvé",
+				"selected_caption": "Sélection",
+				"apply": "Appliquer",
+				"discard": "Ignorer"
+			}
+		},
+		"fields": {
+			"parent": "Parent",
+			"select_type": "Sélectionner le type",
+			"select_cluster": "Sélectionner le groupe",
+			"select_specific_hazard": "Sélectionner l'aléa spécifique",
+			"spatial_footprint_map": {
+				"unavailable": "Carte indisponible. Veuillez réessayer plus tard.",
+				"degenerate_shape": "Forme non ajoutée : il faut davantage de points pour former une forme valide.",
+				"search_label": "Rechercher un lieu",
+				"search_empty_prompt": "Saisissez un lieu à rechercher.",
+				"search_not_found": "Aucun lieu trouvé pour cette recherche.",
+				"outside_division_title": "Forme hors de la division sélectionnée",
+				"outside_division_confirm": "Ajouter quand même",
+				"outside_division_cancel": "Supprimer la forme",
+				"search_placeholder": "Saisissez un lieu et appuyez sur Entrée pour rechercher",
+				"mode_label": "Mode de dessin",
+				"mode_move": "Déplacer la carte",
+				"mode_polygon": "Polygone",
+				"mode_polyline": "Ligne",
+				"mode_rectangle": "Rectangle",
+				"mode_circle": "Cercle",
+				"mode_marker": "Marqueur",
+				"mode_edit": "Modifier la forme",
+				"clear": "Effacer",
+				"undo": "Défaire",
+				"save": "Enregistrer les coordonnées",
+				"replace_title": "Remplacer la forme actuelle ?",
+				"replace_text": "Dessiner une nouvelle forme effacera la forme actuelle. Voulez-vous continuer ?",
+				"replace_confirm": "Continuer",
+				"replace_cancel": "Garder la forme actuelle"
+			},
+			"date_format_label": "Format",
+			"date_format_options": {
+				"full_date": "Date complète",
+				"year_month": "Année et mois",
+				"year_only": "Année uniquement"
+			},
+			"date_value_label": "Date",
+			"date_year_label": "Année",
+			"date_month_label": "Mois",
+			"select_month": "Sélectionner",
+			"filter_by_hazard_name": "Filtrer par nom d'aléa",
+			"hazard_type": "Type de danger",
+			"hazard_cluster": "Groupe de risques",
+			"specific_hazard": "Risque spécifique"
+		},
+		"actions": {
+			"change": "Changer",
+			"unset": "Désassocier",
+			"save_or_submit": "Enregistrer ou soumettre",
+			"discard": "Abandonner"
+		},
+		"save_submit": {
+			"title": "Enregistrer ou soumettre",
+			"decide_action": "Décidez de ce que vous souhaitez faire de ces données que vous avez ajoutées ou mises à jour.",
+			"select_validators": "Sélectionner le(s) validateur(s)",
+			"remove_validator": "Supprimer {{name}}",
+			"publish_to_undrr": "Publier sur l'instance UNDRR",
+			"publish_to_undrr_description": "Les données de cet événement seront rendues publiques.",
+			"actions": {
+				"save_draft": "Enregistrer comme brouillon",
+				"validate": "Valider l'enregistrement",
+				"validate_and_publish": "Valider et publier l'enregistrement",
+				"submit_for_validation": "Soumettre pour validation"
+			},
+			"descriptions": {
+				"save_draft": "Conserver cette entrée pour une modification future",
+				"validate": "Indique que l'événement a été vérifié pour son exactitude.",
+				"submit_for_validation": "Demander la validation de cette entrée"
+			},
+			"card_titles": {
+				"validate": "Valider"
+			}
+		},
+		"discard": {
+			"title": "Abandonner les modifications",
+			"confirm_message": "Enregistrez cet enregistrement comme brouillon, ou abandonnez vos modifications et quittez sans enregistrer.",
+			"save_as_draft": "Enregistrer comme brouillon",
+			"discard_and_exit": "Abandonner et quitter"
+		}
+	},
+	"detail": {
+		"id_label": "ID",
+		"sections": {
+			"basic_information": "Informations de base",
+			"hazard_details": "Détails de l'aléa",
+			"location": "Localisation",
+			"attachments": "Pièces jointes",
+			"linked_events": "Événements liés",
+			"audit_log_history": "Historique du journal d'audit"
+		},
+		"classification": {
+			"heading": "Classification de l'aléa"
+		},
+		"fields": {
+			"uuid": "UUID",
+			"national_specification": "Spécification nationale",
+			"start_date": "Date de début",
+			"end_date": "Date de fin",
+			"description": "Description",
+			"chains_explanation": "Événement composite - explication des chaînes",
+			"magnitude": "Magnitude",
+			"spatial_footprint": "Empreinte spatiale",
+			"attachments": "Pièces jointes",
+			"record_originator": "Origine de l'enregistrement",
+			"hazardous_event_status": "Statut de l'événement dangereux",
+			"data_source": "Source des données",
+			"created_at": "Créé le",
+			"updated_at": "Mis à jour le",
+			"hazard_type": "Type de danger",
+			"hazard_cluster": "Groupe de risques",
+			"specific_hazard": "Risque spécifique"
+		},
+		"spatial_observation": {
+			"none": "Aucune observation spatiale enregistrée",
+			"observation_time": "Heure d'observation",
+			"note": "Note",
+			"map_label": "Carte de l'empreinte spatiale",
+			"division_ids": "Divisions"
+		},
+		"linked_events": {
+			"caused_by": "Causé par",
+			"causing": "Causant",
+			"no_cause": "Aucune cause enregistrée",
+			"no_effects": "Aucun effet enregistré",
+			"hip_label": "HIP",
+			"uuid_label": "UUID",
+			"unresolved_event": "Événement dangereux"
+		},
+		"audit_log": {
+			"empty": "Aucun historique de journal d'audit enregistré",
+			"columns": {
+				"action_taken": "Mesures prises",
+				"by": "Par",
+				"organisation": "Organisation",
+				"date": "Date",
+				"time": "L'heure"
+			},
+			"actions": {
+				"create": "Créer {{obj}}",
+				"update": "Mise à jour {{obj}}",
+				"delete": "Supprimer {{obj}}"
+			},
+			"object_hazardous_event": "événement dangereux"
+		},
+		"attachments_table": {
+			"columns": {
+				"title": "Titre",
+				"tags": "Tags",
+				"file_url": "Fichier/URL"
+			}
+		},
+		"attachments_none": "Aucune pièce jointe",
+		"hazardous_event_status_values": {
+			"forecasted": "Prévu",
+			"ongoing": "En cours",
+			"passed": "Terminé"
+		},
+		"edit": "Modifier",
+		"back_to_list": "Retour aux événements dangereux"
+	},
+	"delete": {
+		"label": "Supprimer",
+		"dialog": {
+			"title": "Êtes-vous sûr de vouloir supprimer cet enregistrement ?",
+			"message": "Ces données ne peuvent pas être récupérées après avoir été supprimées.",
+			"cancel": "Ne pas supprimer",
+			"confirm": "Supprimer définitivement",
+			"close": "Fermer"
+		},
+		"toast": {
+			"close": "Fermer"
+		},
+		"success": "Enregistrement supprimé",
+		"not_found": "Enregistrement introuvable ou accès refusé",
+		"forbidden": "Vous n'avez pas l'autorisation de supprimer cet enregistrement.",
+		"blocked": {
+			"disaster_event": "Impossible de supprimer l'événement dangereux car il est lié à un ou plusieurs événements catastrophiques. Veuillez d'abord supprimer les événements de catastrophe associés.",
+			"caused_by": "Supprimer d'abord les événements causés par cet événement",
+			"event_causality": "Impossible de supprimer l'événement dangereux car il est lié à un ou plusieurs événements catastrophiques en tant que cause ou effet. Supprimez d'abord ces liens.",
+			"causal_chain": "Impossible de supprimer l'événement dangereux car il est lié à un autre événement dangereux en tant que cause ou effet. Supprimez d'abord ce lien.",
+			"generic": "Cet enregistrement ne peut pas être supprimé."
+		}
+	},
+	"error": {
+		"not_found": {
+			"title": "Événement dangereux introuvable",
+			"body": "L'enregistrement n'existe pas ou vous n'y avez pas accès."
+		},
+		"forbidden": {
+			"title": "Accès refusé",
+			"body": "Vous n'avez pas l'autorisation d'effectuer cette action."
+		},
+		"invalid_request": {
+			"title": "La demande n'a pas pu être traitée",
+			"body": "Vérifiez les informations saisies et réessayez."
+		},
+		"conflict": {
+			"title": "L'enregistrement n'a pas pu être enregistré",
+			"body": "Il a été modifié ou est lié à d'autres enregistrements. Rechargez la page et réessayez."
+		},
+		"unexpected": {
+			"title": "Une erreur s'est produite",
+			"body": "Une erreur inattendue s'est produite. Veuillez réessayer plus tard."
+		},
+		"trace": {
+			"label": "Référence de l'erreur",
+			"copy": "Copier la référence de l'erreur",
+			"copied": "Référence de l'erreur copiée"
+		}
+	},
+	"csv": {
+		"title": "Importation CSV des événements dangereux",
+		"file_label": "Téléversement du fichier",
+		"mode_label": "Type",
+		"mode": {
+			"create": "Créer",
+			"update": "Mettre à jour",
+			"upsert": "Créer ou mettre à jour"
+		},
+		"submit": "Importer",
+		"submitting": "Importation…",
+		"back": "Retour aux événements dangereux",
+		"success": "{{created}}, {{updated}}, {{unchanged}}.",
+		"success_parts": {
+			"created_one": "{{count}} événement créé",
+			"created_other": "{{count}} événements créés",
+			"updated_one": "{{count}} mis à jour",
+			"updated_other": "{{count}} mis à jour",
+			"unchanged_one": "{{count}} inchangé",
+			"unchanged_other": "{{count}} inchangés"
+		},
+		"failure_summary_one": "Le fichier n'a pas été importé. Corrigez {{count}} problème et téléversez-le à nouveau.",
+		"failure_summary_other": "Le fichier n'a pas été importé. Corrigez {{count}} problèmes et téléversez-le à nouveau.",
+		"more_errors_one": "…et {{count}} autre problème.",
+		"more_errors_other": "…et {{count}} autres problèmes.",
+		"skipped_summary_one": "{{count}} ligne n'a pas été importée :",
+		"skipped_summary_other": "{{count}} lignes n'ont pas été importées :",
+		"more_skipped_one": "…et {{count}} autre ligne.",
+		"more_skipped_other": "…et {{count}} autres lignes.",
+		"ignored_columns": "Colonnes non importées : {{columns}}",
+		"location": {
+			"line": "Ligne {{line}}",
+			"line_column": "Ligne {{line}}, colonne {{column}}",
+			"file": "Fichier",
+			"column": "Colonne {{column}}"
+		},
+		"value": "Valeur : {{value}}",
+		"error_item": "{{location}} : {{message}}",
+		"templates": {
+			"title": "Fichiers d'exemple",
+			"create": "Créer",
+			"update": "Mettre à jour",
+			"upsert": "Créer ou mettre à jour"
+		},
+		"error": {
+			"unknown_column": "Cette colonne n'est pas reconnue.",
+			"duplicate_column": "Cette colonne apparaît plusieurs fois.",
+			"missing_required_column": "Cette colonne obligatoire est absente.",
+			"invalid_mode": "Choisissez un type d'importation valide.",
+			"no_data": "Le fichier contient un en-tête mais aucune ligne de données.",
+			"file_too_large": "Le fichier dépasse 10 Mo.",
+			"invalid_encoding": "Le fichier n'est pas un texte UTF-8 valide. Enregistrez-le au format CSV UTF-8 et réessayez.",
+			"malformed_csv": "Le fichier n'est pas un CSV valide. Vérifiez qu'aucune ligne n'a un nombre de champs incorrect ou un guillemet non fermé.",
+			"missing_file": "Choisissez un fichier CSV à téléverser.",
+			"required": "Cette valeur est obligatoire.",
+			"invalid_date": "Saisissez une date au format AAAA, AAAA-MM ou AAAA-MM-JJ.",
+			"invalid_enum": "Cette valeur ne fait pas partie des valeurs autorisées.",
+			"invalid_id": "Cet identifiant n'est pas valide.",
+			"duplicate_key": "Cette clé apparaît sur une ligne précédente du fichier.",
+			"not_found": "Aucun enregistrement correspondant n'a été trouvé.",
+			"conflict": "Cela entre en conflit avec un enregistrement existant.",
+			"not_editable": "Cet événement ne peut pas être modifié dans son statut de flux de travail actuel.",
+			"not_migrated": "Cet événement n'a pas encore été migré et ne peut pas être mis à jour.",
+			"concurrent_modification": "Cet événement a été modifié par quelqu'un d'autre. Téléversez à nouveau le fichier.",
+			"api_import_id_immutable": "L'identifiant d'importation API d'un événement existant ne peut pas être modifié.",
+			"hip_mismatch": "L'aléa, le groupe et le type ne correspondent pas.",
+			"specific_hazard_required": "Un aléa spécifique est obligatoire.",
+			"status_not_permitted": "Seul un administrateur peut importer ce statut d'approbation.",
+			"status_change_not_supported": "Ce changement de statut d'approbation n'est pas pris en charge.",
+			"cause_after_effect": "L'événement parent ne doit pas commencer après cet événement.",
+			"parent_multiple_causes": "Cet événement a plusieurs causes. Modifiez ses causes dans l'application, pas dans le fichier.",
+			"invalid_character": "Cette valeur contient un caractère nul, qui ne peut pas être enregistré. Supprimez-le et réessayez.",
+			"invalid_spatial_footprint": "Cette empreinte spatiale n'est pas valide. Saisissez un tableau JSON d'éléments de coordonnées cartographiques et de niveau géographique.",
+			"invalid_division": "Cette division n'existe pas dans votre instance nationale.",
+			"invalid_attachments": "Ces pièces jointes ne sont pas valides. Saisissez un tableau JSON d'éléments de lien et de fichier.",
+			"invalid_attachment_url": "Les liens des pièces jointes doivent commencer par http:// ou https://.",
+			"file_reference_not_supported": "Un fichier ne peut être conservé que si cet événement le possède déjà. Téléversez les nouveaux fichiers dans l'application.",
+			"workflow_corrupted": "Le statut de flux de travail de cet événement n'a pas pu être lu. Contactez le support pour faire vérifier l'enregistrement.",
+			"validation": "Cette ligne n'est pas valide."
+		}
+	}
+}

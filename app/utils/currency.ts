@@ -205,6 +205,28 @@ export function getCurrencySymbol(
 }
 
 /**
+ * Returns the localized currency name for a given ISO 4217 currency code.
+ *
+ * @param currencyCode - The three-letter currency code (e.g., 'HTG', 'YER', 'USD').
+ * @param locale - Optional BCP 47 locale string (defaults to 'en').
+ * @returns The localized currency name (e.g., 'Haitian Gourde'), or null if unavailable.
+ */
+export function getCurrencyName(
+	currencyCode: string | null | undefined,
+	locale = "en",
+): string | null {
+	if (!currencyCode) return null;
+	const code = currencyCode.toUpperCase();
+	try {
+		const formatter = new Intl.DisplayNames([locale], { type: "currency" });
+		const name = formatter.of(code);
+		return name && name !== code ? name : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
  * Check if currency is in the list.
  *
  * @param value

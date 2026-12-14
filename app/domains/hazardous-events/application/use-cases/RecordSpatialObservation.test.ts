@@ -1,10 +1,38 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	expectTypeOf,
+	it,
+	vi,
+} from "vitest";
 import {
 	HazardousEvent,
 	type HazardousEventProps,
 } from "../../domain/HazardousEvent";
-import { ConflictError, NotFoundError, ValidationError } from "~/shared/errors";
-import type { ILogger } from "~/shared/logging/ILogger";
+import type { Tx } from "~/db.server";
+import type { ITransactionRunner } from "~/shared/persistence/ITransactionRunner";
+import type {
+	AuditLogEntry,
+	IAuditLogPort,
+} from "~/domains/shared/audit-log/application/ports/IAuditLogPort";
+import {
+	AuthorizationError,
+	ConflictError,
+	NotFoundError,
+	ValidationError,
+} from "~/shared/errors";
+import type {
+	GetWorkflowInstanceByEntityQuery,
+	GetWorkflowInstanceByEntityUseCase,
+} from "~/domains/validation-workflow/application/use-cases/GetWorkflowInstanceByEntity";
+import { WorkflowInstanceCorruptedError } from "~/domains/validation-workflow/application/errors/WorkflowInstanceErrors";
+import { getPinoLogger } from "~/infrastructure/logging/PinoLogger.server";
+import {
+	WorkflowInstance,
+	type Status,
+} from "~/domains/validation-workflow/domain/WorkflowInstance";
 import type {
 	IHazardousEventRepository,
 	SpatialObservationRecord,
@@ -15,33 +43,27 @@ import {
 	type RecordSpatialObservationCommand,
 } from "./RecordSpatialObservation";
 
-class FakeLogger implements ILogger {
-	info = vi.fn();
-	warn = vi.fn();
-	error = vi.fn();
-	debug = vi.fn();
-}
-
 interface FindByIdCall {
 	id: string;
 	tenantId: string;
+	tx?: Tx;
 }
 
 interface FindSpatialObservationByTimeCall {
 	hazardousEventId: string;
 	observationTime: Date;
 	tenantId: string;
+	tx?: Tx;
 }
 
 interface SaveSpatialObservationCall {
 	hazardousEventId: string;
 	observation: SpatialObservationRecord;
 	tenantId: string;
+	tx?: Tx;
 }
 
-/** Call-arg capture fake. `saveSpatialObservation` returns a distinct record (updatedAt +1s).
- * `simulateUniqueConstraint` simulates the DB's unique constraint for the concurrent-callers
- * test (Decision 6), off by default. */
+/** Call-arg capture fake; saveSpatialObservation returns a distinct record (updatedAt +1s). simulateUniqueConstraint simulates the DB's unique constraint for the concurrent-callers test (Decision 6), off by default. */
 class FakeHazardousEventRepository implements IHazardousEventRepository {
 	readonly findByIdCalls: FindByIdCall[] = [];
 	readonly findSpatialObservationByTimeCalls: FindSpatialObservationByTimeCall[] =
@@ -50,9 +72,7 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 	readonly thrownConflictErrors: ConflictError[] = [];
 
 	simulateUniqueConstraint = false;
-	/** When set, findSpatialObservationByTime always resolves this value regardless of the
-	 * store's contents -- used to force "both concurrent readers observed null before either
-	 * wrote" deterministically, without relying on microtask interleaving timing. */
+	/** When set, findSpatialObservationByTime always resolves this value regardless of the store's contents -- forces "both readers observed null before either wrote" deterministically, without relying on microtask-interleaving timing. */
 	findSpatialObservationByTimeOverride?: SpatialObservationRecord | null;
 
 	private readonly events = new Map<string, HazardousEvent>();
@@ -85,8 +105,12 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		);
 	}
 
-	async findById(id: string, tenantId: string): Promise<HazardousEvent> {
-		this.findByIdCalls.push({ id, tenantId });
+	async findById(
+		id: string,
+		tenantId: string,
+		tx?: Tx,
+	): Promise<HazardousEvent> {
+		this.findByIdCalls.push({ id, tenantId, tx });
 		const found = this.events.get(this.eventKey(id, tenantId));
 		if (!found) {
 			throw new NotFoundError("HazardousEvent", id);
@@ -98,7 +122,19 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
 	}
 
-	async save(): Promise<HazardousEvent> {
+	async countAll(): Promise<number> {
+		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
+	}
+
+	async insert(): Promise<HazardousEvent> {
+		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
+	}
+
+	async update(): Promise<HazardousEvent> {
+		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
+	}
+
+	async touchUpdatedAt(): Promise<never> {
 		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
 	}
 
@@ -110,7 +146,15 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
 	}
 
+	async findByIdForUpdate(): Promise<HazardousEvent> {
+		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
+	}
+
 	async findCurrentSpatialObservation(): Promise<never> {
+		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
+	}
+
+	async findSpatialObservations(): Promise<never> {
 		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
 	}
 
@@ -118,11 +162,13 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		hazardousEventId: string,
 		observationTime: Date,
 		tenantId: string,
+		tx?: Tx,
 	): Promise<SpatialObservationRecord | null> {
 		this.findSpatialObservationByTimeCalls.push({
 			hazardousEventId,
 			observationTime,
 			tenantId,
+			tx,
 		});
 		if (this.findSpatialObservationByTimeOverride !== undefined) {
 			return this.findSpatialObservationByTimeOverride;
@@ -134,15 +180,25 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		);
 	}
 
+	async findIdByApiImportId(): Promise<never> {
+		throw new Error("findIdByApiImportId is not used by this test");
+	}
+
+	async findExportRows(): Promise<never> {
+		throw new Error("findExportRows is not used by this test");
+	}
+
 	async saveSpatialObservation(
 		hazardousEventId: string,
 		observation: SpatialObservationRecord,
 		tenantId: string,
+		tx?: Tx,
 	): Promise<SpatialObservationRecord> {
 		this.saveSpatialObservationCalls.push({
 			hazardousEventId,
 			observation,
 			tenantId,
+			tx,
 		});
 		const key = this.spatialKey(hazardousEventId, observation.observationTime);
 		if (this.simulateUniqueConstraint && this.spatialObservations.has(key)) {
@@ -164,6 +220,7 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 interface DivisionLookupCall {
 	ids: readonly string[];
 	tenantId: string;
+	tx?: Tx;
 }
 
 class FakeDivisionRepository implements IDivisionRepository {
@@ -174,10 +231,59 @@ class FakeDivisionRepository implements IDivisionRepository {
 	async findValidDivisionIds(
 		ids: readonly string[],
 		tenantId: string,
+		tx?: Tx,
 	): Promise<ReadonlySet<string>> {
-		this.findValidDivisionIdsCalls.push({ ids, tenantId });
+		this.findValidDivisionIdsCalls.push({ ids, tenantId, tx });
 		return new Set(ids.filter((id) => this.validDivisionIds.has(id)));
 	}
+
+	async findNamesByIds(): Promise<never> {
+		throw new Error("not used by RecordSpatialObservationUseCase's own tests");
+	}
+}
+
+/** Records every query; returns `sequence` one per lookup, then `seeded` (default: no instance). */
+class FakeWorkflowLookup implements Pick<
+	GetWorkflowInstanceByEntityUseCase,
+	"execute"
+> {
+	readonly calls: GetWorkflowInstanceByEntityQuery[] = [];
+	sequence: (WorkflowInstance | Error | null)[] = [];
+
+	constructor(private readonly seeded: WorkflowInstance | null = null) {}
+
+	async execute(
+		query: GetWorkflowInstanceByEntityQuery,
+	): Promise<WorkflowInstance | null> {
+		this.calls.push(query);
+		const next = this.sequence.shift();
+		if (next instanceof Error) {
+			throw next;
+		}
+		return next !== undefined ? next : this.seeded;
+	}
+}
+
+function makeWorkflowIn(status: Status): WorkflowInstance {
+	const at = new Date("2026-01-02T00:00:00.000Z");
+	const submitted = status === "DRAFT" ? null : "user-1";
+	const published = status === "PUBLISHED" ? "user-1" : null;
+	return WorkflowInstance.create({
+		id: "workflow-he-1",
+		entityId: "he-1",
+		entityType: "HE",
+		status,
+		submittedByUserId: submitted,
+		submittedAt: submitted && at,
+		validatedByUserId: published,
+		validatedAt: published && at,
+		approvedByUserId: null,
+		approvedAt: null,
+		publishedByUserId: published,
+		publishedAt: published && at,
+		createdAt: at,
+		updatedAt: at,
+	});
 }
 
 const baseHazardousEventProps: HazardousEventProps = {
@@ -250,25 +356,48 @@ function createHarness(
 	options: {
 		events?: readonly HazardousEvent[];
 		validDivisionIds?: ReadonlySet<string>;
+		workflow?: WorkflowInstance | null;
+		auditLogPort?: Pick<IAuditLogPort, "record">;
 	} = {},
 ) {
-	const logger = new FakeLogger();
 	const hazardousEventRepository = new FakeHazardousEventRepository(
 		options.events ?? [makeHazardousEvent()],
 	);
 	const divisionRepository = new FakeDivisionRepository(
 		options.validDivisionIds ?? new Set(),
 	);
+	const workflowLookup = new FakeWorkflowLookup(options.workflow);
+	const fakeTx = {} as Tx;
+	let runCalls = 0;
+	const transactionRunner: ITransactionRunner = {
+		async run<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+			runCalls += 1;
+			return fn(fakeTx);
+		},
+	};
+	const auditLogPort = options.auditLogPort ?? {
+		record: vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {}),
+	};
 	const useCase = new RecordSpatialObservationUseCase(
-		logger,
 		hazardousEventRepository,
 		divisionRepository,
+		workflowLookup,
+		transactionRunner,
+		auditLogPort,
 	);
-	return { logger, hazardousEventRepository, divisionRepository, useCase };
+	return {
+		hazardousEventRepository,
+		divisionRepository,
+		workflowLookup,
+		transactionRunner,
+		fakeTx,
+		getRunCalls: () => runCalls,
+		auditLogPort,
+		useCase,
+	};
 }
 
-/** Captures a rejected promise's reason without a repeated `execute()` call (which would
- * double-count side-effect call assertions). Throws if the promise unexpectedly resolves. */
+/** Captures a rejected promise's reason without a repeated `execute()` call (would double-count side-effect assertions); throws if the promise unexpectedly resolves. */
 async function captureRejection(promise: Promise<unknown>): Promise<unknown> {
 	try {
 		await promise;
@@ -327,7 +456,6 @@ describe("RecordSpatialObservationUseCase", () => {
 			expect(harness.divisionRepository.findValidDivisionIdsCalls).toHaveLength(
 				0,
 			);
-			expect(harness.logger.info).not.toHaveBeenCalled();
 		});
 
 		it("propagates NotFoundError identically for a cross-tenant hazardousEventId", async () => {
@@ -402,7 +530,6 @@ describe("RecordSpatialObservationUseCase", () => {
 			expect(
 				harness.hazardousEventRepository.saveSpatialObservationCalls,
 			).toHaveLength(0);
-			expect(harness.logger.info).not.toHaveBeenCalled();
 		});
 
 		it("rejects an explicit null observationTime with ValidationError rather than defaulting it to now", async () => {
@@ -484,7 +611,6 @@ describe("RecordSpatialObservationUseCase", () => {
 			expect(
 				harness.hazardousEventRepository.saveSpatialObservationCalls,
 			).toHaveLength(0);
-			expect(harness.logger.info).not.toHaveBeenCalled();
 		});
 
 		it("surfaces ValidationError for a malformed divisionIds even when observationTime is also a duplicate, with zero saveSpatialObservation calls", async () => {
@@ -596,8 +722,7 @@ describe("RecordSpatialObservationUseCase", () => {
 				]);
 				expect(savedArg.divisionIds).toEqual(["div-new"]);
 
-				// updatedAt is the fake's +1s "enriched on write" value -- confirms the DTO
-				// comes from save()'s return, not the pre-save entity.
+				// updatedAt is the fake's +1s "enriched on write" value -- confirms the DTO comes from save()'s return, not the pre-save entity.
 				expect(dto.updatedAt).toBe(
 					new Date(fixedNow.getTime() + 1000).toISOString(),
 				);
@@ -649,8 +774,7 @@ describe("RecordSpatialObservationUseCase", () => {
 			it("propagates the losing caller's saveSpatialObservation rejection unmodified rather than treating it as success", async () => {
 				const observationTime = new Date("2026-02-01T00:00:00.000Z");
 				const harness = createHarness();
-				// Forces both readers' findSpatialObservationByTime to resolve null
-				// deterministically (Decision 6).
+				// Forces both readers' findSpatialObservationByTime to resolve null deterministically (Decision 6).
 				harness.hazardousEventRepository.findSpatialObservationByTimeOverride =
 					null;
 				harness.hazardousEventRepository.simulateUniqueConstraint = true;
@@ -669,8 +793,7 @@ describe("RecordSpatialObservationUseCase", () => {
 				expect(
 					harness.hazardousEventRepository.saveSpatialObservationCalls,
 				).toHaveLength(2);
-				// Identity check, not just instanceof/message -- proves the exact error the fake
-				// threw reaches the caller unmodified, not caught/rewrapped/swallowed.
+				// Identity check, not just instanceof/message -- proves the exact error the fake threw reaches the caller unmodified, not caught/rewrapped/swallowed.
 				const rejectedResult = rejected[0] as PromiseRejectedResult;
 				expect(rejectedResult.reason).toBe(
 					harness.hazardousEventRepository.thrownConflictErrors[0],
@@ -783,8 +906,7 @@ describe("RecordSpatialObservationUseCase", () => {
 					harnessB.hazardousEventRepository.saveSpatialObservationCalls[0]
 						.observation;
 
-				// Two independent fresh inserts must not share an id -- catches a fallback that
-				// silently became a hardcoded string instead of crypto.randomUUID().
+				// Two independent fresh inserts must not share an id -- catches a fallback that silently became a hardcoded string instead of crypto.randomUUID().
 				expect(saveArgA.id).not.toBe(saveArgB.id);
 				expect(saveArgA.createdAt).toEqual(fixedNow);
 				expect(saveArgB.createdAt).toEqual(fixedNow);
@@ -849,49 +971,403 @@ describe("RecordSpatialObservationUseCase", () => {
 				harness.hazardousEventRepository.saveSpatialObservationCalls[0]
 					.observation;
 			expect(dto.createdAt).toBe(saveArg.createdAt.toISOString());
-			// updatedAt is the fake's +1s "enriched on write" value -- confirms the DTO
-			// comes from save()'s return, not the pre-save entity.
+			// updatedAt is the fake's +1s "enriched on write" value -- confirms the DTO comes from save()'s return, not the pre-save entity.
 			expect(dto.updatedAt).toBe(
 				new Date(saveArg.updatedAt.getTime() + 1000).toISOString(),
 			);
 		});
 
-		it("logs spatial_observation.recorded with replaced: false on a fresh insert", async () => {
+		// Success is logged by the callers, after their transaction (design.md Decision 6 addendum).
+	});
+
+	describe("tx threading (design.md Decision 9)", () => {
+		it("threads command.tx to findById, findSpatialObservationByTime, and saveSpatialObservation when present", async () => {
 			const harness = createHarness();
-			const observationTime = new Date("2026-02-01T00:00:00.000Z");
-			const command = makeCommand({ observationTime });
+			const tx = {} as Tx;
+			const command = makeCommand({ tx });
 
 			await harness.useCase.execute(command);
 
-			expect(harness.logger.info).toHaveBeenCalledTimes(1);
-			expect(harness.logger.info).toHaveBeenCalledWith({
-				msg: "spatial_observation.recorded",
-				hazardousEventId: "he-1",
-				tenantId: "tenant-1",
-				observationTime: observationTime.toISOString(),
-				replaced: false,
-			});
+			expect(harness.hazardousEventRepository.findByIdCalls[0].tx).toBe(tx);
+			expect(
+				harness.hazardousEventRepository.findSpatialObservationByTimeCalls[0]
+					.tx,
+			).toBe(tx);
+			expect(
+				harness.hazardousEventRepository.saveSpatialObservationCalls[0].tx,
+			).toBe(tx);
 		});
 
-		it("logs spatial_observation.recorded with replaced: true on a replace", async () => {
-			const observationTime = new Date("2026-02-01T00:00:00.000Z");
+		it("leaves pre-write reads without tx and wraps the standalone write in transactionRunner.run when command.tx is omitted", async () => {
 			const harness = createHarness();
+
+			await harness.useCase.execute(makeCommand());
+
+			expect(
+				harness.hazardousEventRepository.findByIdCalls[0].tx,
+			).toBeUndefined();
+			expect(
+				harness.hazardousEventRepository.findSpatialObservationByTimeCalls[0]
+					.tx,
+			).toBeUndefined();
+			expect(
+				harness.hazardousEventRepository.saveSpatialObservationCalls[0].tx,
+			).toBe(harness.fakeTx);
+		});
+
+		it("also threads command.tx to divisionRepository.findValidDivisionIds when present", async () => {
+			const harness = createHarness();
+			const tx = {} as Tx;
+			const command = makeCommand({ tx });
+
+			await harness.useCase.execute(command);
+
+			expect(harness.divisionRepository.findValidDivisionIdsCalls[0].tx).toBe(
+				tx,
+			);
+		});
+
+		it("leaves divisionRepository.findValidDivisionIds's trailing tx argument undefined when command.tx is omitted", async () => {
+			const harness = createHarness();
+
+			await harness.useCase.execute(makeCommand());
+
+			expect(
+				harness.divisionRepository.findValidDivisionIdsCalls[0].tx,
+			).toBeUndefined();
+		});
+	});
+});
+
+describe("RecordSpatialObservationUseCase: workflow edit lock (6n)", () => {
+	const observationTime = new Date("2026-01-02T00:00:00.000Z");
+
+	type Harness = ReturnType<typeof createHarness>;
+
+	function expectLockRefusal(error: unknown, workflowStatus: Status) {
+		expect(error).toBeInstanceOf(AuthorizationError);
+		expect((error as AuthorizationError).message).toBe(
+			"Record cannot be edited in its current workflow status",
+		);
+		expect((error as AuthorizationError).context).toStrictEqual({
+			reason: "EDIT_LOCKED",
+			hazardousEventId: "he-1",
+			workflowStatus,
+		});
+	}
+
+	function expectNoSpatialWork(harness: Harness) {
+		expect(harness.divisionRepository.findValidDivisionIdsCalls).toEqual([]);
+		expect(
+			harness.hazardousEventRepository.findSpatialObservationByTimeCalls,
+		).toEqual([]);
+		expect(
+			harness.hazardousEventRepository.saveSpatialObservationCalls,
+		).toEqual([]);
+	}
+
+	it.each(["SUBMITTED", "APPROVED", "PUBLISHED"] as const)(
+		"refuses a reading for an event in %s, with no role in the command and no spatial work",
+		async (status) => {
+			const harness = createHarness({ workflow: makeWorkflowIn(status) });
+
+			const error = await captureRejection(
+				harness.useCase.execute(makeCommand()),
+			);
+
+			expectLockRefusal(error, status);
+			expectNoSpatialWork(harness);
+		},
+	);
+
+	it("has no role in its command type (checked by tsc, 6n D21)", () => {
+		expectTypeOf<RecordSpatialObservationCommand>().not.toHaveProperty(
+			"actingUserRole",
+		);
+	});
+
+	it("refuses a confirmed replace on a PUBLISHED event", async () => {
+		const harness = createHarness({ workflow: makeWorkflowIn("PUBLISHED") });
+		harness.hazardousEventRepository.seedSpatialObservation(
+			"he-1",
+			makeSpatialObservationRecord({ observationTime }),
+		);
+
+		const error = await captureRejection(
+			harness.useCase.execute(
+				makeCommand({ observationTime, confirmReplace: true }),
+			),
+		);
+
+		expectLockRefusal(error, "PUBLISHED");
+		expectNoSpatialWork(harness);
+	});
+
+	it.each(["DRAFT", "REVISION_REQUESTED", "REJECTED", null] as const)(
+		"records a reading for an event in %s as before",
+		async (status) => {
+			const harness = createHarness({
+				workflow: status === null ? null : makeWorkflowIn(status),
+			});
+
+			const dto = await harness.useCase.execute(
+				makeCommand({ observationTime }),
+			);
+
+			expect(dto).toMatchObject({
+				hazardousEventId: "he-1",
+				observationTime: observationTime.toISOString(),
+			});
+			expect(
+				harness.hazardousEventRepository.saveSpatialObservationCalls,
+			).toHaveLength(1);
+		},
+	);
+
+	describe("precedence", () => {
+		it("reports NotFoundError for another tenant's locked event", async () => {
+			const harness = createHarness({ workflow: makeWorkflowIn("PUBLISHED") });
+
+			const error = await captureRejection(
+				harness.useCase.execute(makeCommand({ tenantId: "tenant-2" })),
+			);
+
+			expect(error).toBeInstanceOf(NotFoundError);
+		});
+
+		it("reports the lock, not an invalid observationTime", async () => {
+			const harness = createHarness({ workflow: makeWorkflowIn("SUBMITTED") });
+
+			const error = await captureRejection(
+				harness.useCase.execute(
+					makeCommand({ observationTime: new Date("garbage") }),
+				),
+			);
+
+			expectLockRefusal(error, "SUBMITTED");
+		});
+
+		it("reports the lock, not a duplicate observationTime", async () => {
+			const harness = createHarness({ workflow: makeWorkflowIn("APPROVED") });
 			harness.hazardousEventRepository.seedSpatialObservation(
 				"he-1",
 				makeSpatialObservationRecord({ observationTime }),
 			);
-			const command = makeCommand({ observationTime, confirmReplace: true });
 
-			await harness.useCase.execute(command);
+			const error = await captureRejection(
+				harness.useCase.execute(makeCommand({ observationTime })),
+			);
 
-			expect(harness.logger.info).toHaveBeenCalledTimes(1);
-			expect(harness.logger.info).toHaveBeenCalledWith({
-				msg: "spatial_observation.recorded",
-				hazardousEventId: "he-1",
-				tenantId: "tenant-1",
-				observationTime: observationTime.toISOString(),
-				replaced: true,
-			});
+			expectLockRefusal(error, "APPROVED");
 		});
+
+		it("reports the lock, not an invalid division or geometry", async () => {
+			const harness = createHarness({ workflow: makeWorkflowIn("SUBMITTED") });
+
+			const error = await captureRejection(
+				harness.useCase.execute(
+					makeCommand({ divisionIds: ["no-such-division"], geometries: ["x"] }),
+				),
+			);
+
+			expectLockRefusal(error, "SUBMITTED");
+		});
+
+		it.each(["hazardousEventId", "tenantId"])(
+			"reports an empty %s before the lock",
+			async (field) => {
+				const harness = createHarness({
+					workflow: makeWorkflowIn("PUBLISHED"),
+				});
+
+				const error = await captureRejection(
+					harness.useCase.execute(makeCommand({ [field]: "" })),
+				);
+
+				expect(error).toBeInstanceOf(ValidationError);
+			},
+		);
+	});
+
+	describe("status read", () => {
+		it.each([
+			["the caller's tx", {} as Tx],
+			["no tx when none is given", undefined],
+		])("looks the event up once, on %s", async (_label, tx) => {
+			const harness = createHarness({ workflow: makeWorkflowIn("DRAFT") });
+
+			await harness.useCase.execute(makeCommand({ tx }));
+
+			const { calls } = harness.workflowLookup;
+			expect(calls).toHaveLength(1);
+			expect(calls[0]).toMatchObject({ entityId: "he-1", entityType: "HE" });
+			expect(calls[0].tx).toBe(tx);
+		});
+
+		it("saves when the read precedes the transition, and refuses once a read sees it", async () => {
+			const harness = createHarness();
+			harness.workflowLookup.sequence = [
+				makeWorkflowIn("DRAFT"),
+				makeWorkflowIn("SUBMITTED"),
+			];
+
+			await harness.useCase.execute(makeCommand({ observationTime }));
+			const error = await captureRejection(
+				harness.useCase.execute(makeCommand()),
+			);
+
+			expectLockRefusal(error, "SUBMITTED");
+			expect(
+				harness.hazardousEventRepository.saveSpatialObservationCalls,
+			).toHaveLength(1);
+		});
+
+		it("refuses both of two concurrent readings for a PUBLISHED event", async () => {
+			const harness = createHarness({ workflow: makeWorkflowIn("PUBLISHED") });
+
+			const outcomes = await Promise.allSettled([
+				harness.useCase.execute(makeCommand()),
+				harness.useCase.execute(makeCommand()),
+			]);
+
+			for (const outcome of outcomes) {
+				expect(outcome.status).toBe("rejected");
+				expectLockRefusal(
+					(outcome as PromiseRejectedResult).reason,
+					"PUBLISHED",
+				);
+			}
+			expectNoSpatialWork(harness);
+		});
+	});
+
+	describe("a corrupt workflow (6n D12)", () => {
+		const cause = new ValidationError("SUBMITTED requires submittedAt");
+		const corrupted = new WorkflowInstanceCorruptedError("he-1", "HE", {
+			cause,
+		});
+
+		it.each([
+			["without tx", {}],
+			["with tx", { tx: {} as Tx }],
+			["with a confirmed replace", { observationTime, confirmReplace: true }],
+			["with an invalid observationTime", { observationTime: new Date("x") }],
+		])("refuses with no spatial work and no log, %s", async (_l, overrides) => {
+			const harness = createHarness();
+			harness.workflowLookup.sequence = [corrupted];
+			const spies = (["debug", "info", "warn", "error"] as const).map((level) =>
+				vi.spyOn(getPinoLogger(), level).mockImplementation(() => {}),
+			);
+
+			try {
+				const error = await captureRejection(
+					harness.useCase.execute(makeCommand(overrides)),
+				);
+
+				expect(error).toBe(corrupted);
+				expect((error as Error).cause).toBe(cause);
+				expectNoSpatialWork(harness);
+				for (const spy of spies) {
+					expect(spy).not.toHaveBeenCalled();
+				}
+			} finally {
+				spies.forEach((spy) => spy.mockRestore());
+			}
+		});
+
+		it("reports NotFoundError for another tenant's event, with no workflow read", async () => {
+			const harness = createHarness();
+			harness.workflowLookup.sequence = [corrupted];
+
+			const error = await captureRejection(
+				harness.useCase.execute(makeCommand({ tenantId: "tenant-2" })),
+			);
+
+			expect(error).toBeInstanceOf(NotFoundError);
+			expect(harness.workflowLookup.calls).toEqual([]);
+		});
+
+		it("refuses both of two concurrent readings", async () => {
+			const harness = createHarness();
+			harness.workflowLookup.sequence = [corrupted, corrupted];
+
+			const outcomes = await Promise.allSettled([
+				harness.useCase.execute(makeCommand()),
+				harness.useCase.execute(makeCommand()),
+			]);
+
+			expect(outcomes).toEqual([
+				{ status: "rejected", reason: corrupted },
+				{ status: "rejected", reason: corrupted },
+			]);
+			expectNoSpatialWork(harness);
+		});
+	});
+});
+
+describe("RecordSpatialObservationUseCase: atomic standalone write + audit (#889)", () => {
+	it("wraps standalone save and audit log in a single transactionRunner.run transaction", async () => {
+		const record = vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {});
+		const harness = createHarness({ auditLogPort: { record } });
+
+		await harness.useCase.execute(
+			makeCommand({
+				actingUserId: "user-1",
+				auditAction: "API: Record spatial observation",
+			}),
+		);
+
+		expect(harness.getRunCalls()).toBe(1);
+		expect(
+			harness.hazardousEventRepository.saveSpatialObservationCalls[0]?.tx,
+		).toBe(harness.fakeTx);
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				recordId: "he-1",
+				action: "API: Record spatial observation",
+				countryAccountsId: "tenant-1",
+			}),
+			harness.fakeTx,
+		);
+	});
+
+	it("propagates auditLogPort.record failure from inside the standalone transaction", async () => {
+		const auditErr = new Error("audit failed");
+		const record = vi.fn(async () => {
+			throw auditErr;
+		});
+		const harness = createHarness({ auditLogPort: { record } });
+
+		const error = await captureRejection(
+			harness.useCase.execute(
+				makeCommand({
+					actingUserId: "user-1",
+					auditAction: "API: Record spatial observation",
+				}),
+			),
+		);
+
+		expect(error).toBe(auditErr);
+		expect(harness.getRunCalls()).toBe(1);
+	});
+
+	it("reuses caller-supplied command.tx directly without opening a new transaction", async () => {
+		const record = vi.fn(async (_entry: AuditLogEntry, _tx?: Tx) => {});
+		const harness = createHarness({ auditLogPort: { record } });
+		const callerTx = { marker: "caller" } as unknown as Tx;
+
+		await harness.useCase.execute(
+			makeCommand({
+				tx: callerTx,
+				actingUserId: "user-1",
+				auditAction: "API: Record spatial observation",
+			}),
+		);
+
+		expect(harness.getRunCalls()).toBe(0);
+		expect(
+			harness.hazardousEventRepository.saveSpatialObservationCalls[0]?.tx,
+		).toBe(callerTx);
+		expect(record).toHaveBeenCalledWith(expect.anything(), callerTx);
 	});
 });

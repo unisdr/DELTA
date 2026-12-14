@@ -168,7 +168,7 @@ session and does not change the browser login flow this ADR governs.
 ## References
 - [ADR-004](ADR-004-logging-and-traceability.md) — `traceId`/request-context infrastructure the
   re-validation call should log through.
-- [Notices Pilot Roadmap](../refactoring-plan/notices-pilot-roadmap.md) — 5c's bearer-token
+- [Notices Pilot Roadmap](../refactoring-plan/notices/notices-pilot-roadmap.md) — 5c's bearer-token
   issuance is a related but independent concern.
-- [Auth & Session Hardening Roadmap](../refactoring-plan/auth-session-hardening-roadmap.md) —
+- [Auth & Session Hardening Roadmap](../refactoring-plan/auth-session/auth-session-hardening-roadmap.md) —
   implementation sequence for this ADR.

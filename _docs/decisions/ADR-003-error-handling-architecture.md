@@ -1,9 +1,11 @@
 # ADR-003: Error Handling Architecture
 
 ## Status
+
 Proposed
 
 ## Date
+
 2026-05-12
 
 ## Context
@@ -29,39 +31,39 @@ Pure TypeScript. No framework dependencies. The domain defines its error vocabul
 ```typescript
 // shared/errors/DomainError.ts
 export abstract class DomainError extends Error {
-  abstract readonly code: string;
-  abstract readonly statusHint: number;   // HTTP status hint for presentation layer
-  constructor(
-    message: string,
-    readonly context?: Record<string, unknown>
-  ) {
-    super(message);
-    this.name = this.constructor.name;
-  }
+	abstract readonly code: string;
+	abstract readonly statusHint: number; // HTTP status hint for presentation layer
+	constructor(
+		message: string,
+		readonly context?: Record<string, unknown>,
+	) {
+		super(message);
+		this.name = this.constructor.name;
+	}
 }
 
 // Concrete error types
 export class NotFoundError extends DomainError {
-  readonly code = 'NOT_FOUND';
-  readonly statusHint = 404;
-  constructor(entity: string, id: string) {
-    super(`${entity} not found`, { entity, id });
-  }
+	readonly code = "NOT_FOUND";
+	readonly statusHint = 404;
+	constructor(entity: string, id: string) {
+		super(`${entity} not found`, { entity, id });
+	}
 }
 
 export class ValidationError extends DomainError {
-  readonly code = 'VALIDATION_ERROR';
-  readonly statusHint = 422;
+	readonly code = "VALIDATION_ERROR";
+	readonly statusHint = 422;
 }
 
 export class AuthorizationError extends DomainError {
-  readonly code = 'FORBIDDEN';
-  readonly statusHint = 403;
+	readonly code = "FORBIDDEN";
+	readonly statusHint = 403;
 }
 
 export class ConflictError extends DomainError {
-  readonly code = 'CONFLICT';
-  readonly statusHint = 409;
+	readonly code = "CONFLICT";
+	readonly statusHint = 409;
 }
 ```
 
@@ -106,14 +108,14 @@ Every error response from every surface uses exactly this shape. No deviations.
 
 ```typescript
 interface ErrorResponse {
-  success: false;
-  error: {
-    code: string;        // machine-readable: "NOT_FOUND", "VALIDATION_ERROR"
-    message: string;     // human-readable, safe to display, localised
-    details?: unknown;   // field-level validation details only
-    traceId: string;     // correlates to server log
-    timestamp: string;   // UTC ISO 8601
-  };
+	success: false;
+	error: {
+		code: string; // machine-readable: "NOT_FOUND", "VALIDATION_ERROR"
+		message: string; // human-readable, safe to display, localised
+		details?: unknown; // field-level validation details only
+		traceId: string; // correlates to server log
+		timestamp: string; // UTC ISO 8601
+	};
 }
 ```
 
@@ -125,24 +127,51 @@ Each loader wraps its use case call and handles both error categories:
 
 ```typescript
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const traceId = crypto.randomUUID();
-  try {
-    const result = await listNoticesUseCase.execute({ locale });
-    return Response.json({ success: true, data: result });
-  } catch (err) {
-    if (err instanceof DomainError) {
-      logger.warn({ traceId, code: err.code, msg: err.message, context: err.context });
-      return Response.json(
-        { success: false, error: { code: err.code, message: err.message, details: err.context, traceId, timestamp: new Date().toISOString() } },
-        { status: err.statusHint }
-      );
-    }
-    logger.error({ traceId, err, url: request.url, msg: 'Unhandled error in loader' });
-    return Response.json(
-      { success: false, error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred. Please try again later.', traceId, timestamp: new Date().toISOString() } },
-      { status: 500 }
-    );
-  }
+	const traceId = crypto.randomUUID();
+	try {
+		const result = await listNoticesUseCase.execute({ locale });
+		return Response.json({ success: true, data: result });
+	} catch (err) {
+		if (err instanceof DomainError) {
+			logger.warn({
+				traceId,
+				code: err.code,
+				msg: err.message,
+				context: err.context,
+			});
+			return Response.json(
+				{
+					success: false,
+					error: {
+						code: err.code,
+						message: err.message,
+						details: err.context,
+						traceId,
+						timestamp: new Date().toISOString(),
+					},
+				},
+				{ status: err.statusHint },
+			);
+		}
+		logger.error({
+			traceId,
+			err,
+			url: request.url,
+			msg: "Unhandled error in loader",
+		});
+		return Response.json(
+			{
+				success: false,
+				error: {
+					code: "INTERNAL_ERROR",
+					message: "An unexpected error occurred. Please try again later.",
+					traceId,
+					timestamp: new Date().toISOString(),
+				},
+			},
+			{ status: 500 },
+		);
+	}
 };
 ```
 
@@ -157,13 +186,13 @@ Each domain's presentation layer exports its own `ErrorBoundary` using React Rou
 ```typescript
 // domains/notices/presentation/ErrorBoundary.tsx
 export function ErrorBoundary() {
-  const error = useRouteError();
-  const errorData = isRouteErrorResponse(error) ? error.data : null;
-  // Render structured error UI; show traceId if available
+	const error = useRouteError();
+	const errorData = isRouteErrorResponse(error) ? error.data : null;
+	// Render structured error UI; show traceId if available
 }
 
 // app/routes/$lang+/notices+/_index.tsx
-export { ErrorBoundary } from '~/domains/notices/presentation/ErrorBoundary';
+export { ErrorBoundary } from "~/domains/notices/presentation/ErrorBoundary";
 ```
 
 ### Unhandled Promise Rejection Handler
@@ -171,8 +200,8 @@ export { ErrorBoundary } from '~/domains/notices/presentation/ErrorBoundary';
 Added to `init.server.tsx` (no `main.ts` exists in the current architecture):
 
 ```typescript
-process.on('unhandledRejection', (reason) => {
-  logger.error({ msg: 'Unhandled promise rejection', reason });
+process.on("unhandledRejection", (reason) => {
+	logger.error({ msg: "Unhandled promise rejection", reason });
 });
 ```
 
@@ -181,6 +210,7 @@ process.on('unhandledRejection', (reason) => {
 `crypto.randomUUID()` is generated at the loader/action entry point and flows through AsyncLocalStorage for the duration of the request (see ADR-004). The interface is designed so that swapping from `crypto.randomUUID()` to an OpenTelemetry span ID is a one-line change — no domain code changes.
 
 The `traceId` appears in:
+
 - Every log line during the request (via AsyncLocalStorage)
 - The error response returned to the client
 - The UI — users can report "Error ID: abc-123" to support

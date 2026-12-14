@@ -1,4 +1,11 @@
-## ADDED Requirements
+# domain-error-filter Specification
+
+## Purpose
+
+Defines how `DomainErrorFilter`, the NestJS global exception filter, maps domain errors, framework
+exceptions and unknown errors to HTTP responses in the shared error envelope.
+
+## Requirements
 
 ### Requirement: DomainErrorFilter maps each DomainError subtype to the correct HTTP status code
 
@@ -37,30 +44,11 @@ defined in ADR-003. The filter MUST NOT re-throw the exception after writing the
 - **THEN** the response status SHALL be 409
 - **AND** the response body SHALL match `{ success: false, error: { code: "CONFLICT", message: "Notice already exists", traceId: <string>, timestamp: <iso8601> } }`
 
-### Requirement: DomainErrorFilter includes context details when present
-
-When the thrown `DomainError` has a non-empty `context` property, the filter MUST include
-that value as `error.details` in the `ErrorResponse` body. When `context` is `undefined`,
-the `details` field SHALL be omitted from the response body (not set to `null`).
-
-#### Scenario: Error with context includes details in response
-
-- **GIVEN** a controller action throws `new NotFoundError('Notice', 'abc-123')` which sets
-  `context = { entity: 'Notice', id: 'abc-123' }`
-- **WHEN** the HTTP request is processed
-- **THEN** the response body SHALL include `error.details = { entity: 'Notice', id: 'abc-123' }`
-
-#### Scenario: Error without context omits details from response
-
-- **GIVEN** a controller action throws `new ValidationError('Title must not be empty')` with
-  no `context` argument
-- **WHEN** the HTTP request is processed
-- **THEN** the response body SHALL NOT contain an `error.details` field
-
 ### Requirement: DomainErrorFilter response includes traceId and timestamp on every error
 
 Every `ErrorResponse` produced by `DomainErrorFilter` MUST include a `traceId` field
-containing a UUID-format string generated at filter invocation time, and a `timestamp` field
+containing a UUID-format string (the request context's, or one generated at filter invocation time when
+there is no context), and a `timestamp` field
 containing the UTC ISO 8601 datetime at which the error was processed.
 
 #### Scenario: traceId is a valid UUID
@@ -168,3 +156,119 @@ ambiguous.
 - **GIVEN** two concurrent HTTP requests each cause a `DomainError` to be thrown
 - **WHEN** both responses are received
 - **THEN** `response1.error.traceId` SHALL NOT equal `response2.error.traceId`
+
+### Requirement: DomainErrorFilter includes only field-level validation details for a DomainError
+
+When the thrown `DomainError` is a `ValidationError` whose `context` has a string `field`
+property, the filter MUST set `error.details` to exactly `{ field }`. For every other
+`DomainError`, including a `ValidationError` without a string `field`, the `details` field MUST be
+omitted from the response body (not set to `null`), and no `context` value MAY be copied into the
+body as data (in particular no id). The filter MAY still use `context` server-side as translation
+interpolation arguments, so a translated `message` may name the entity type. Non-DomainError branches (`HttpException` structured payloads, `InvalidLocaleTagError`)
+are not affected by this requirement.
+
+#### Scenario: NotFoundError omits details
+
+- **GIVEN** a controller action throws `new NotFoundError('Notice', 'abc-123')`
+- **WHEN** the HTTP request is processed
+- **THEN** the response status SHALL be 404
+- **AND** the response body SHALL NOT contain an `error.details` field
+- **AND** the response body SHALL NOT contain `abc-123`
+
+#### Scenario: ValidationError with a field includes only that field
+
+- **GIVEN** a controller action throws `new ValidationError('bad', { field: 'title', tenantId: 't-1' })`
+- **WHEN** the HTTP request is processed
+- **THEN** the response body SHALL include `error.details = { field: 'title' }`
+- **AND** the response body SHALL NOT contain `t-1`
+
+#### Scenario: Error without context omits details from response
+
+- **GIVEN** a controller action throws `new ValidationError('Title must not be empty')` with
+  no `context` argument
+- **WHEN** the HTTP request is processed
+- **THEN** the response body SHALL NOT contain an `error.details` field
+
+#### Scenario: HttpException validation details are unchanged
+
+- **GIVEN** a controller body fails Zod validation and the pipe throws an
+  `UnprocessableEntityException` with a structured `details` payload
+- **WHEN** the HTTP request is processed
+- **THEN** `error.details` SHALL contain that structured payload exactly as before
+
+#### Scenario: Concurrent requests do not share details
+
+- **WHEN** two requests fail at the same time, one with a `ValidationError` carrying `{ field: 'a' }` and one with a `NotFoundError`
+- **THEN** the first response SHALL carry `details = { field: 'a' }` and the second SHALL carry no `details`
+
+### Requirement: DomainErrorFilter logs a DomainError only when its status hint is 500 or above
+
+For a `DomainError` whose `statusHint` is 500 or above, `DomainErrorFilter` SHALL log exactly one
+`error` line through the application logger, with the error under `err` and the same `traceId` as the
+response body. It SHALL NOT log a `DomainError` with a lower status hint. Its logging of every other
+exception is unchanged.
+
+#### Scenario: A 500 DomainError is logged once
+
+- **WHEN** a controller throws `WorkflowInstanceCorruptedError` with a `cause`
+- **THEN** exactly one line is logged, at `error`, with the cause's message and the body's `traceId`
+- **AND** the body contains no `details`, no entity id and no cause text
+
+#### Scenario: A 4xx DomainError is not logged
+
+- **WHEN** a controller throws a `DomainError` with status hint 403, 404, 409 or 422
+- **THEN** the filter logs nothing
+
+#### Scenario: Concurrent 500 errors keep their own trace ids
+
+- **WHEN** two requests throw `WorkflowInstanceCorruptedError` at the same time
+- **THEN** two lines are logged, and each line's `traceId` equals its own response's
+
+### Requirement: The filter uses the request context's traceId
+
+In every branch (`DomainError`, `InvalidLocaleTagError`, `HttpException` and unknown exception),
+`DomainErrorFilter` SHALL use the active request context's `traceId` for the response body and for any
+line it logs, the unhandled-exception `console.error` line included. Without an active context it SHALL
+use one freshly generated UUID per exception for all of them.
+
+#### Scenario: Every branch uses the context's traceId
+
+- **GIVEN** a route inside a request context
+- **WHEN** it throws a `DomainError` (4xx or 5xx), an `InvalidLocaleTagError`, an `HttpException` or a plain
+  `Error`
+- **THEN** the body's `traceId` MUST equal the context's `traceId`
+- **AND** the line logged for a 5xx `DomainError`, and the `console.error` line for a plain `Error`, MUST
+  carry that same id
+
+#### Scenario: The request's other lines match
+
+- **GIVEN** a request whose handler logs a line and then fails with a 5xx `DomainError`
+- **WHEN** the filter answers
+- **THEN** the handler's line, the filter's line and the body MUST carry the same `traceId`
+
+#### Scenario: Guard and pipe failures use it too
+
+- **GIVEN** a controller to which `RequestContextMiddleware` is applied
+- **WHEN** a guard answers 401 or 403, or a pipe 400 or 422
+- **THEN** the body's `traceId` MUST equal the context's
+
+#### Scenario: A multipart request keeps its context
+
+- **GIVEN** a multipart upload route inside a request context
+- **WHEN** it fails in the handler, or because the file is too large
+- **THEN** the body's `traceId` MUST equal the context's
+
+#### Scenario: No request context
+
+- **WHEN** an exception reaches the filter with no active context, for example for an unmatched route
+- **THEN** the body carries a generated UUID, and any line the filter logs carries the same one
+
+#### Scenario: Two concurrent requests keep their own ids
+
+- **WHEN** two requests, each in its own context, fail at the same time
+- **THEN** each body and each logged line carries its own context's id, and the two ids differ
+
+#### Scenario: Two concurrent requests without a context
+
+- **WHEN** two requests without a context fail at the same time
+- **THEN** their generated ids differ

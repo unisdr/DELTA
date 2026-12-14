@@ -15,8 +15,12 @@ class TestError extends DomainError {
 	readonly code = "TEST_CODE";
 	readonly statusHint = 500;
 
-	constructor(message: string, context?: Record<string, unknown>) {
-		super(message, context);
+	constructor(
+		message: string,
+		context?: Record<string, unknown>,
+		options?: ErrorOptions,
+	) {
+		super(message, context, undefined, options);
 	}
 }
 
@@ -43,6 +47,21 @@ describe("DomainError base class", () => {
 		const ctx = { key: "value", count: 42 };
 		const err = new TestError("with context", ctx);
 		expect(err.context).toEqual(ctx);
+	});
+
+	it("keeps the given cause", () => {
+		const original = new Error("original");
+		const err = new TestError("wrapped", undefined, { cause: original });
+		expect(err.cause).toBe(original);
+	});
+
+	it.each([
+		["no options", new TestError("plain")],
+		["empty options", new TestError("plain", undefined, {})],
+		["NotFoundError", new NotFoundError("Notice", "1")],
+		["ValidationError", new ValidationError("bad", { field: "title" })],
+	])("has no own cause with %s", (_label, err) => {
+		expect(Object.hasOwn(err, "cause")).toBe(false);
 	});
 
 	it("instanceof DomainError is true", () => {

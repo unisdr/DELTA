@@ -9,9 +9,12 @@ import {
 } from "@nestjs/common";
 import { I18nContext, I18nService } from "nestjs-i18n";
 
+import { getPinoLogger } from "~/infrastructure/logging/PinoLogger.server";
 import { DomainError } from "~/shared/errors/DomainError";
+import { toErrorResponseDetails } from "~/shared/errors/toErrorResponseDetails";
 import { InvalidLocaleTagError } from "~/shared/i18n/resolveLocale";
 import { OPENAPI_DOCS_PATH } from "~/shared/openApiDocsPath";
+import { getRequestContext } from "~/utils/requestContext.server";
 
 // Structural, not `import { Request } from "express"` — @types/express isn't installed.
 interface StructuredRequest {
@@ -55,7 +58,8 @@ export class DomainErrorFilter implements ExceptionFilter<unknown> {
 			status(code: number): { json(body: unknown): void };
 		}>();
 
-		const traceId = crypto.randomUUID();
+		// The request's own id, so the response matches every line the request logged (6n D26).
+		const traceId = getRequestContext()?.traceId ?? crypto.randomUUID();
 		const timestamp = new Date().toISOString();
 
 		if (exception instanceof DomainError) {
@@ -64,15 +68,23 @@ export class DomainErrorFilter implements ExceptionFilter<unknown> {
 				? (this.i18n?.t(exception.i18nKey, { lang, args: exception.context }) ??
 					exception.message)
 				: exception.message;
+			// context stays server-side as i18n args; only { field } may reach the client.
+			const details = toErrorResponseDetails(exception);
+			if (exception.statusHint >= 500) {
+				// Not injected: the isolated tests register this filter without other providers.
+				getPinoLogger().error({
+					msg: "Unhandled domain error",
+					err: exception,
+					traceId,
+				});
+			}
 			const body: Record<string, unknown> = {
 				success: false,
 				error: {
 					code: exception.code,
 					message,
 					// ADR-003: omit `details` entirely when empty, not null.
-					...(exception.context !== undefined
-						? { details: exception.context }
-						: {}),
+					...(details !== undefined ? { details } : {}),
 					traceId,
 					timestamp,
 				},

@@ -53,6 +53,10 @@ import { getUserRoleFromSession } from "~/utils/session";
 import { UserCountryAccountRepository } from "~/db/queries/userCountryAccountsRepository";
 import { requestContextMiddleware } from "~/middleware/requestContext.server";
 import { i18nextMiddleware } from "~/middleware/i18next.server";
+import {
+	isHtmlErrorDocument,
+	SandboxedHtmlError,
+} from "./components/SandboxedHtmlError";
 
 // Runs before any loader/action in the matched route tree, for every request
 // See openspec/changes/archive/2026-07-02-ca-request-context-middleware/design.md Decision 3.
@@ -186,9 +190,15 @@ export default function Screen() {
 	const onAdminRoute = location.pathname.startsWith(ctx.url("/admin/"));
 	const hideMainNavigation = matches.some((match) => {
 		const routeHandle = match.handle as
-			| { hideMainNavigation?: boolean }
+			| { hideMainNavigation?: boolean; useDesignSystemCanvas?: boolean }
 			| undefined;
 		return routeHandle?.hideMainNavigation === true;
+	});
+	const useDesignSystemCanvas = matches.some((match) => {
+		const routeHandle = match.handle as
+			| { useDesignSystemCanvas?: boolean }
+			| undefined;
+		return routeHandle?.useDesignSystemCanvas === true;
 	});
 
 	const {
@@ -344,8 +354,14 @@ export default function Screen() {
 						) : null}
 
 						{/* Main Content */}
-						<main className="flex-1 w-full">
-							<div className="w-full py-8">
+						<main
+							className={
+								useDesignSystemCanvas
+									? "flex-1 w-full bg-bg text-body text-fg ds-scope"
+									: "flex-1 w-full"
+							}
+						>
+							<div className={useDesignSystemCanvas ? "w-full" : "w-full py-8"}>
 								<Outlet />
 							</div>
 						</main>
@@ -380,10 +396,13 @@ export function ErrorBoundary() {
 
 	let title = "Unexpected Error";
 	let message = "Something went wrong. Please try again later.";
+	let htmlErrorDoc: string | null = null;
 
 	if (isRouteErrorResponse(error)) {
-		title = `${error.status} ${error.statusText}`;
-		if (isDev) {
+		title = `${error.status} ${error.statusText}`.trim();
+		if (isHtmlErrorDocument(error.data)) {
+			htmlErrorDoc = error.data;
+		} else if (isDev) {
 			message = String(error.data);
 		}
 	} else if (error instanceof Error) {
@@ -407,21 +426,37 @@ export function ErrorBoundary() {
 						<div className="flex items-start gap-4 mb-6">
 							<i className="pi pi-exclamation-triangle text-3xl text-red-500"></i>
 
-							<div>
+							<div className="min-w-0 flex-1">
 								<h1 className="text-2xl font-semibold text-gray-900">
 									{title}
 								</h1>
 
-								<p className="text-gray-600 mt-2">{message}</p>
+								{htmlErrorDoc ? (
+									<SandboxedHtmlError title={title} html={htmlErrorDoc} />
+								) : (
+									<p className="text-gray-600 mt-2">{message}</p>
+								)}
 							</div>
 						</div>
 
-						<a
-							href="/"
-							className="inline-block bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition"
-						>
-							Return to Home
-						</a>
+						<div className="flex flex-wrap items-center gap-3">
+							{htmlErrorDoc ? (
+								<button
+									type="button"
+									onClick={() => window.location.reload()}
+									className="inline-block bg-gray-700 text-white px-5 py-2 rounded-lg hover:bg-gray-800 transition cursor-pointer"
+								>
+									Try again
+								</button>
+							) : null}
+
+							<a
+								href="/"
+								className="inline-block bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition"
+							>
+								Return to Home
+							</a>
+						</div>
 
 						{/* Support Contact */}
 						{(supportUrl || supportEmail) && (

@@ -7,10 +7,17 @@ import { ValidationError } from "~/shared/errors";
 import type { ILogger } from "~/shared/logging/ILogger";
 import { WorkflowInstance } from "~/domains/validation-workflow/domain/WorkflowInstance";
 import type { IWorkflowRepository } from "~/domains/validation-workflow/application/ports/IWorkflowRepository";
+import { ListWorkflowInstancesByEntityIdsUseCase } from "~/domains/validation-workflow/application/use-cases/ListWorkflowInstancesByEntityIds";
 import type {
+	HazardousEventRepositoryFilters,
 	IHazardousEventRepository,
 	SpatialObservationRecord,
 } from "../ports/IHazardousEventRepository";
+import type {
+	HazardTaxonomyOptions,
+	ISpecificHazardTaxonomyRepository,
+	SpecificHazardTaxonomyNames,
+} from "../ports/ISpecificHazardTaxonomyRepository";
 import {
 	ListHazardousEventsUseCase,
 	type ListHazardousEventsQuery,
@@ -27,27 +34,50 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 	readonly findAllCalls: {
 		tenantId: string;
 		pagination: { page: number; pageSize: number };
+		filters: unknown;
 	}[] = [];
+
+	readonly countAllCalls: { tenantId: string; filters: unknown }[] = [];
 
 	constructor(
 		private readonly impl: (
 			tenantId: string,
 		) => Promise<HazardousEvent[]> = () => Promise.resolve([]),
+		/** Defaults to the findAll impl's own result length -- a sensible stand-in when a test
+		 * doesn't care about total count distinctly from the page it seeds. */
+		private readonly countImpl: (
+			tenantId: string,
+			filters: HazardousEventRepositoryFilters,
+		) => Promise<number> = async (tenantId) =>
+			(await this.impl(tenantId)).length,
 	) {}
 
 	async findAll(
 		tenantId: string,
 		pagination: { page: number; pageSize: number },
+		filters: HazardousEventRepositoryFilters,
 	): Promise<HazardousEvent[]> {
-		this.findAllCalls.push({ tenantId, pagination });
+		this.findAllCalls.push({ tenantId, pagination, filters });
 		return this.impl(tenantId);
+	}
+
+	async countAll(
+		tenantId: string,
+		filters: HazardousEventRepositoryFilters,
+	): Promise<number> {
+		this.countAllCalls.push({ tenantId, filters });
+		return this.countImpl(tenantId, filters);
 	}
 
 	async findById(): Promise<HazardousEvent> {
 		throw new Error("not used by ListHazardousEventsUseCase's own tests");
 	}
 
-	async save(): Promise<HazardousEvent> {
+	async insert(): Promise<HazardousEvent> {
+		throw new Error("not used by ListHazardousEventsUseCase's own tests");
+	}
+
+	async update(): Promise<HazardousEvent> {
 		throw new Error("not used by ListHazardousEventsUseCase's own tests");
 	}
 
@@ -59,7 +89,15 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		throw new Error("not used by ListHazardousEventsUseCase's own tests");
 	}
 
+	async findByIdForUpdate(): Promise<HazardousEvent> {
+		throw new Error("not used by ListHazardousEventsUseCase's own tests");
+	}
+
 	async findCurrentSpatialObservation(): Promise<SpatialObservationRecord | null> {
+		throw new Error("not used by ListHazardousEventsUseCase's own tests");
+	}
+
+	async findSpatialObservations(): Promise<SpatialObservationRecord[]> {
 		throw new Error("not used by ListHazardousEventsUseCase's own tests");
 	}
 
@@ -67,7 +105,19 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		throw new Error("not used by ListHazardousEventsUseCase's own tests");
 	}
 
+	async findIdByApiImportId(): Promise<never> {
+		throw new Error("findIdByApiImportId is not used by this test");
+	}
+
+	async findExportRows(): Promise<never> {
+		throw new Error("findExportRows is not used by this test");
+	}
+
 	async saveSpatialObservation(): Promise<SpatialObservationRecord> {
+		throw new Error("not used by ListHazardousEventsUseCase's own tests");
+	}
+
+	async touchUpdatedAt(): Promise<never> {
 		throw new Error("not used by ListHazardousEventsUseCase's own tests");
 	}
 }
@@ -110,6 +160,33 @@ class FakeWorkflowRepository implements IWorkflowRepository {
 	}
 
 	async deleteByEntity(): Promise<void> {
+		throw new Error("not used by ListHazardousEventsUseCase's own tests");
+	}
+}
+
+class FakeSpecificHazardTaxonomyRepository implements ISpecificHazardTaxonomyRepository {
+	constructor(
+		private readonly impl: () => ReadonlyMap<
+			string,
+			SpecificHazardTaxonomyNames
+		> = () => new Map(),
+	) {}
+
+	async findNamesByIds(): Promise<
+		ReadonlyMap<string, SpecificHazardTaxonomyNames>
+	> {
+		return this.impl();
+	}
+
+	async findBySourceRefIds(): Promise<never> {
+		throw new Error("findBySourceRefIds is not used by this test");
+	}
+
+	async findAnySpecificHazardId(): Promise<never> {
+		throw new Error("findAnySpecificHazardId is not used by this test");
+	}
+
+	async listAll(): Promise<HazardTaxonomyOptions> {
 		throw new Error("not used by ListHazardousEventsUseCase's own tests");
 	}
 }
@@ -164,7 +241,14 @@ function makeWorkflow(entityId: string): WorkflowInstance {
 function makeQuery(
 	overrides: Partial<ListHazardousEventsQuery> = {},
 ): ListHazardousEventsQuery {
-	return { tenantId: "tenant-1", page: 1, pageSize: 10, ...overrides };
+	return {
+		tenantId: "tenant-1",
+		userId: "user-1",
+		role: null,
+		page: 1,
+		pageSize: 10,
+		...overrides,
+	};
 }
 
 describe("ListHazardousEventsUseCase", () => {
@@ -187,18 +271,81 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			new FakeLogger(),
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		const result = await useCase.execute(makeQuery());
 
-		expect(result).toHaveLength(3);
-		expect(result[0].id).toBe("he-A");
-		expect(result[0].workflowStatus).toBe("SUBMITTED");
-		expect(result[1].id).toBe("he-B");
-		expect(result[1].workflowStatus).toBe("DRAFT");
-		expect(result[2].id).toBe("he-C");
-		expect(result[2].workflowStatus).toBe("APPROVED");
+		expect(result.items).toHaveLength(3);
+		expect(result.items[0].id).toBe("he-A");
+		expect(result.items[0].workflowStatus).toBe("SUBMITTED");
+		expect(result.items[1].id).toBe("he-B");
+		expect(result.items[1].workflowStatus).toBe("DRAFT");
+		expect(result.items[2].id).toBe("he-C");
+		expect(result.items[2].workflowStatus).toBe("APPROVED");
+	});
+
+	it("resolves specificHazardName per event from the taxonomy repository, keyed by specificHazardId", async () => {
+		const eventA = makeEvent({ id: "he-A", specificHazardId: "hazard-A" });
+		const eventB = makeEvent({ id: "he-B", specificHazardId: "hazard-B" });
+		const hazardousEventRepository = new FakeHazardousEventRepository(() =>
+			Promise.resolve([eventA, eventB]),
+		);
+		const taxonomyRepository = new FakeSpecificHazardTaxonomyRepository(
+			() =>
+				new Map([
+					[
+						"hazard-A",
+						{
+							specificHazardName: "Drought",
+							hazardClusterName: "Climatological",
+							hazardTypeName: "Natural",
+							specificHazardCode: "code-1",
+						},
+					],
+				]),
+		);
+		const useCase = new ListHazardousEventsUseCase(
+			new FakeLogger(),
+			hazardousEventRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(new FakeWorkflowRepository()),
+			taxonomyRepository,
+		);
+
+		const result = await useCase.execute(makeQuery());
+
+		expect(
+			result.items.find((dto) => dto.id === "he-A")?.specificHazardName,
+		).toBe("Drought");
+		expect(
+			result.items.find((dto) => dto.id === "he-B")?.specificHazardName,
+		).toBeNull();
+	});
+
+	it("returns totalCount from the repository's own countAll, independent of the page size", async () => {
+		const events = [makeEvent({ id: "he-A" }), makeEvent({ id: "he-B" })];
+		const hazardousEventRepository = new FakeHazardousEventRepository(
+			() => Promise.resolve(events),
+			() => Promise.resolve(42),
+		);
+		const useCase = new ListHazardousEventsUseCase(
+			new FakeLogger(),
+			hazardousEventRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(new FakeWorkflowRepository()),
+			new FakeSpecificHazardTaxonomyRepository(),
+		);
+
+		const result = await useCase.execute(makeQuery({ page: 2, pageSize: 2 }));
+
+		expect(result.totalCount).toBe(42);
+		expect(result.items).toHaveLength(2);
+		// Two countAll calls (Decision 13): the filtered one (same filters as findAll), then the
+		// role-safe unfiltered one (no user-chosen fields) for the summary line's denominator.
+		expect(hazardousEventRepository.countAllCalls).toEqual([
+			{ tenantId: "tenant-1", filters: { userId: "user-1" } },
+			{ tenantId: "tenant-1", filters: {} },
+		]);
 	});
 
 	it("passes tenantId and pagination to findAll exactly once, unchanged", async () => {
@@ -207,13 +354,18 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			new FakeLogger(),
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await useCase.execute(makeQuery({ page: 2, pageSize: 10 }));
 
 		expect(hazardousEventRepository.findAllCalls).toEqual([
-			{ tenantId: "tenant-1", pagination: { page: 2, pageSize: 10 } },
+			{
+				tenantId: "tenant-1",
+				pagination: { page: 2, pageSize: 10 },
+				filters: { userId: "user-1" },
+			},
 		]);
 	});
 
@@ -224,7 +376,8 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			logger,
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await expect(useCase.execute(makeQuery({ tenantId: "" }))).rejects.toThrow(
@@ -246,10 +399,13 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			logger,
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 		const query = {
 			tenantId: 42 as unknown as string,
+			userId: "user-1",
+			role: null,
 			page: 1,
 			pageSize: 10,
 		} satisfies ListHazardousEventsQuery;
@@ -279,7 +435,8 @@ describe("ListHazardousEventsUseCase", () => {
 			const useCase = new ListHazardousEventsUseCase(
 				logger,
 				hazardousEventRepository,
-				workflowRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
 			);
 
 			await expect(useCase.execute(makeQuery(overrides))).rejects.toThrow(
@@ -301,15 +458,20 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			new FakeLogger(),
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await expect(
 			useCase.execute(makeQuery({ page: 1, pageSize: 100 })),
-		).resolves.toEqual([]);
+		).resolves.toEqual({ items: [], totalCount: 0, unfilteredTotalCount: 0 });
 
 		expect(hazardousEventRepository.findAllCalls).toEqual([
-			{ tenantId: "tenant-1", pagination: { page: 1, pageSize: 100 } },
+			{
+				tenantId: "tenant-1",
+				pagination: { page: 1, pageSize: 100 },
+				filters: { userId: "user-1" },
+			},
 		]);
 	});
 
@@ -319,15 +481,20 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			new FakeLogger(),
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await expect(
 			useCase.execute(makeQuery({ page: 1, pageSize: 1 })),
-		).resolves.toEqual([]);
+		).resolves.toEqual({ items: [], totalCount: 0, unfilteredTotalCount: 0 });
 
 		expect(hazardousEventRepository.findAllCalls).toEqual([
-			{ tenantId: "tenant-1", pagination: { page: 1, pageSize: 1 } },
+			{
+				tenantId: "tenant-1",
+				pagination: { page: 1, pageSize: 1 },
+				filters: { userId: "user-1" },
+			},
 		]);
 	});
 
@@ -340,12 +507,13 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			logger,
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		const result = await useCase.execute(makeQuery());
 
-		expect(result).toEqual([]);
+		expect(result.items).toEqual([]);
 		expect(workflowRepository.findByEntityIdsCalls).toHaveLength(0);
 		expect(logger.info).toHaveBeenCalledOnce();
 		expect(logger.info).toHaveBeenCalledWith(
@@ -372,7 +540,8 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			new FakeLogger(),
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await useCase.execute(makeQuery());
@@ -395,7 +564,8 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			logger,
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await expect(useCase.execute(makeQuery())).rejects.toBe(dbError);
@@ -417,7 +587,8 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			logger,
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await expect(useCase.execute(makeQuery())).rejects.toBe(dbError);
@@ -443,15 +614,16 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			new FakeLogger(),
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		const result = await useCase.execute(makeQuery());
 
-		expect(result.map((d) => d.id)).toEqual(["he-A", "he-B", "he-C"]);
-		expect(result[0].workflowStatus).toBe("SUBMITTED");
-		expect(result[1].workflowStatus).toBeNull();
-		expect(result[2].workflowStatus).toBe("APPROVED");
+		expect(result.items.map((d) => d.id)).toEqual(["he-A", "he-B", "he-C"]);
+		expect(result.items[0].workflowStatus).toBe("SUBMITTED");
+		expect(result.items[1].workflowStatus).toBeNull();
+		expect(result.items[2].workflowStatus).toBe("APPROVED");
 	});
 
 	it("returns every row, including one with no WorkflowInstance, with workflowStatus null, and does not throw", async () => {
@@ -468,15 +640,16 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			logger,
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		const result = await useCase.execute(makeQuery());
 
-		expect(result).toHaveLength(2);
-		expect(result[1].id).toBe("he-B");
-		expect(result[1].workflowStatus).toBeNull();
-		expect(result[1].tenantId).toBe(eventB.tenantId);
+		expect(result.items).toHaveLength(2);
+		expect(result.items[1].id).toBe("he-B");
+		expect(result.items[1].workflowStatus).toBeNull();
+		expect(result.items[1].tenantId).toBe(eventB.tenantId);
 	});
 
 	it("logs count and missingWorkflowStatusCount once on success", async () => {
@@ -495,7 +668,8 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			logger,
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		await useCase.execute(makeQuery());
@@ -534,21 +708,34 @@ describe("ListHazardousEventsUseCase", () => {
 		const useCase = new ListHazardousEventsUseCase(
 			new FakeLogger(),
 			hazardousEventRepository,
-			workflowRepository,
+			new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+			new FakeSpecificHazardTaxonomyRepository(),
 		);
 
 		const [resultT1, resultT2] = await Promise.all([
-			useCase.execute({ tenantId: "T1", page: 1, pageSize: 10 }),
-			useCase.execute({ tenantId: "T2", page: 1, pageSize: 10 }),
+			useCase.execute({
+				tenantId: "T1",
+				userId: "user-1",
+				role: null,
+				page: 1,
+				pageSize: 10,
+			}),
+			useCase.execute({
+				tenantId: "T2",
+				userId: "user-1",
+				role: null,
+				page: 1,
+				pageSize: 10,
+			}),
 		]);
 
-		expect(resultT1).toHaveLength(2);
-		expect(resultT1.map((d) => d.id)).toEqual(["t1-a", "t1-b"]);
-		expect(resultT1[0].workflowStatus).toBe("SUBMITTED");
-		expect(resultT1[1].workflowStatus).toBe("DRAFT");
-		expect(resultT2).toHaveLength(1);
-		expect(resultT2[0].id).toBe("t2-a");
-		expect(resultT2[0].workflowStatus).toBe("APPROVED");
+		expect(resultT1.items).toHaveLength(2);
+		expect(resultT1.items.map((d) => d.id)).toEqual(["t1-a", "t1-b"]);
+		expect(resultT1.items[0].workflowStatus).toBe("SUBMITTED");
+		expect(resultT1.items[1].workflowStatus).toBe("DRAFT");
+		expect(resultT2.items).toHaveLength(1);
+		expect(resultT2.items[0].id).toBe("t2-a");
+		expect(resultT2.items[0].workflowStatus).toBe("APPROVED");
 		expect(workflowRepository.findByEntityIdsCalls).toHaveLength(2);
 		for (const call of workflowRepository.findByEntityIdsCalls) {
 			if (call.entityIds.includes("t1-a")) {
@@ -557,5 +744,265 @@ describe("ListHazardousEventsUseCase", () => {
 				expect(call.entityIds).toEqual(["t2-a"]);
 			}
 		}
+	});
+
+	describe("filters forwarding", () => {
+		it("forwards a supplied filter value to findAll and countAll unreinterpreted", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(makeQuery({ filters: { hazardTypeId: "t1" } }));
+
+			expect(
+				(
+					hazardousEventRepository.findAllCalls[0].filters as {
+						hazardTypeId: string;
+					}
+				).hazardTypeId,
+			).toBe("t1");
+			expect(
+				(
+					hazardousEventRepository.countAllCalls[0].filters as {
+						hazardTypeId: string;
+					}
+				).hazardTypeId,
+			).toBe("t1");
+		});
+
+		it("forwards an empty-equivalent filters object when none is supplied", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(makeQuery());
+
+			const forwardedFilters = hazardousEventRepository.findAllCalls[0]
+				.filters as { userId?: string; hazardTypeId?: string };
+			expect(forwardedFilters.userId).toBe("user-1");
+			expect(forwardedFilters.hazardTypeId).toBeUndefined();
+		});
+	});
+
+	describe("data-viewer allowedStatuses restriction", () => {
+		it("sets allowedStatuses to APPROVED/PUBLISHED for a data-viewer role, even with no explicit recordStatus", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(makeQuery({ role: "data-viewer" }));
+
+			expect(
+				(
+					hazardousEventRepository.findAllCalls[0].filters as {
+						allowedStatuses?: string[];
+					}
+				).allowedStatuses,
+			).toEqual(["APPROVED", "PUBLISHED"]);
+		});
+
+		it("sets both recordStatus and allowedStatuses when a data-viewer role supplies an explicit recordStatus", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(
+				makeQuery({
+					role: "data-viewer",
+					filters: { recordStatus: "DRAFT" },
+				}),
+			);
+
+			const forwardedFilters = hazardousEventRepository.findAllCalls[0]
+				.filters as { recordStatus?: string; allowedStatuses?: string[] };
+			expect(forwardedFilters.recordStatus).toBe("DRAFT");
+			expect(forwardedFilters.allowedStatuses).toEqual([
+				"APPROVED",
+				"PUBLISHED",
+			]);
+		});
+
+		it("sets no allowedStatuses for a non-data-viewer role", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(makeQuery({ role: "data-admin" }));
+
+			expect(
+				(
+					hazardousEventRepository.findAllCalls[0].filters as {
+						allowedStatuses?: string[];
+					}
+				).allowedStatuses,
+			).toBeUndefined();
+		});
+
+		it("sets no allowedStatuses when role is null", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(makeQuery());
+
+			expect(
+				(
+					hazardousEventRepository.findAllCalls[0].filters as {
+						allowedStatuses?: string[];
+					}
+				).allowedStatuses,
+			).toBeUndefined();
+		});
+	});
+
+	describe("unfilteredTotalCount (Decision 13)", () => {
+		it("calls countAll a second time with every user-chosen field omitted", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(
+				makeQuery({
+					userId: "u1",
+					filters: {
+						hazardTypeId: "t1",
+						recordingOrganization: "Ministry",
+						viewMyRecords: true,
+					},
+				}),
+			);
+
+			expect(hazardousEventRepository.countAllCalls).toHaveLength(2);
+			// Call 0 is the filtered count (same filters as findAll); call 1 is the unfiltered one.
+			expect(hazardousEventRepository.countAllCalls[1].filters).toEqual({});
+		});
+
+		it("the unfiltered count still applies the data-viewer allowedStatuses restriction, not a truly empty filter", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(
+				makeQuery({
+					role: "data-viewer",
+					filters: { hazardTypeId: "t1" },
+				}),
+			);
+
+			expect(hazardousEventRepository.countAllCalls[1].filters).toEqual({
+				allowedStatuses: ["APPROVED", "PUBLISHED"],
+			});
+		});
+
+		it("resolves unfilteredTotalCount from the second countAll call, independent of totalCount", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository(
+				() => Promise.resolve([]),
+				(_tenantId, filters) =>
+					Promise.resolve(
+						(filters as { hazardTypeId?: string }).hazardTypeId ? 4 : 25,
+					),
+			);
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			const result = await useCase.execute(
+				makeQuery({ filters: { hazardTypeId: "t1" } }),
+			);
+
+			expect(result.totalCount).toBe(4);
+			expect(result.unfilteredTotalCount).toBe(25);
+		});
+	});
+
+	describe("userId requirement and scoping", () => {
+		it("scopes viewMyRecords to the calling user's own id", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const useCase = new ListHazardousEventsUseCase(
+				new FakeLogger(),
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+
+			await useCase.execute(
+				makeQuery({ userId: "u1", filters: { viewMyRecords: true } }),
+			);
+
+			const forwardedFilters = hazardousEventRepository.findAllCalls[0]
+				.filters as { userId?: string; viewMyRecords?: boolean };
+			expect(forwardedFilters.userId).toBe("u1");
+			expect(forwardedFilters.viewMyRecords).toBe(true);
+		});
+
+		it("throws ValidationError and performs no repository lookup when userId is missing", async () => {
+			const hazardousEventRepository = new FakeHazardousEventRepository();
+			const workflowRepository = new FakeWorkflowRepository();
+			const logger = new FakeLogger();
+			const useCase = new ListHazardousEventsUseCase(
+				logger,
+				hazardousEventRepository,
+				new ListWorkflowInstancesByEntityIdsUseCase(workflowRepository),
+				new FakeSpecificHazardTaxonomyRepository(),
+			);
+			const query = {
+				tenantId: "tenant-1",
+				page: 1,
+				pageSize: 10,
+			} as unknown as ListHazardousEventsQuery;
+
+			await expect(useCase.execute(query)).rejects.toThrow(ValidationError);
+			await expect(useCase.execute(query)).rejects.toThrow(/userId/);
+
+			expect(hazardousEventRepository.findAllCalls).toHaveLength(0);
+			expect(hazardousEventRepository.countAllCalls).toHaveLength(0);
+			expect(workflowRepository.findByEntityIdsCalls).toHaveLength(0);
+			expect(logger.info).not.toHaveBeenCalled();
+		});
 	});
 });

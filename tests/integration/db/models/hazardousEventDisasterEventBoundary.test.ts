@@ -1,5 +1,5 @@
 // Phase 0f characterization tests — cross-boundary behavior between Hazardous Events and
-// Disaster Events. See _docs/refactoring-plan/hazardous-events-phase0-audit-findings.md.
+// Disaster Events. See _docs/refactoring-plan/hazardous-events/hazardous-events-phase0-audit-findings.md.
 import "../setup";
 import { describe, it, expect } from "vitest";
 import { dr } from "~/db.server";

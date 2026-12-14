@@ -26,8 +26,9 @@ export abstract class DomainError extends Error {
 		message: string,
 		context?: Record<string, unknown>,
 		i18nKey?: string,
+		options?: ErrorOptions,
 	) {
-		super(message);
+		super(message, options);
 		this.name = this.constructor.name;
 		this.context = context;
 		this.i18nKey = i18nKey;

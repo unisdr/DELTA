@@ -51,7 +51,9 @@ export default defineConfig({
 					);
 					res.setHeader(
 						"Content-Security-Policy",
-						"default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://cdnjs.cloudflare.com https://*.preventionweb.net https://ajax.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://*.preventionweb.net; img-src 'self' data: blob: https://*.preventionweb.net https://*.basemaps.cartocdn.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://maps.google.com https://rawgit.com; font-src 'self' https:; connect-src 'self' https: wss: ws: https://data.undrr.org https://nominatim.openstreetmap.org https://unb2c.b2clogin.com https://*.b2clogin.com; worker-src 'self' blob:; frame-src 'self' https://unb2c.b2clogin.com https://*.b2clogin.com; form-action 'self' https://*.b2clogin.com; object-src 'self' data: blob:; base-uri 'self'; frame-ancestors 'self';",
+						// leaflet-draw's own CSS loads a toolbar icon spritesheet from this same
+						// cdnjs host -- img-src was missing it, blocking the icons.
+						"default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://unpkg.com https://cdnjs.cloudflare.com https://*.preventionweb.net https://ajax.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com https://*.preventionweb.net; img-src 'self' data: blob: https://*.preventionweb.net https://*.basemaps.cartocdn.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://maps.google.com https://rawgit.com https://cdnjs.cloudflare.com; font-src 'self' https:; connect-src 'self' https: wss: ws: https://data.undrr.org https://nominatim.openstreetmap.org https://unb2c.b2clogin.com https://*.b2clogin.com; worker-src 'self' blob:; frame-src 'self' https://unb2c.b2clogin.com https://*.b2clogin.com; form-action 'self' https://*.b2clogin.com; object-src 'self' data: blob:; base-uri 'self'; frame-ancestors 'self';",
 					);
 					next();
 				});
@@ -87,6 +89,60 @@ export default defineConfig({
 			"otpauth",
 			"pino",
 			"reflect-metadata",
+			// Pre-bundle browser-side UI, icon, chart, date, and geospatial deps at startup
+			// to prevent mid-session re-optimization reloads that can split React instances
+			// ("Cannot read properties of null (reading 'useContext')").
+			"primereact/accordion",
+			"primereact/api",
+			"primereact/avatar",
+			"primereact/breadcrumb",
+			"primereact/button",
+			"primereact/calendar",
+			"primereact/card",
+			"primereact/checkbox",
+			"primereact/column",
+			"primereact/confirmdialog",
+			"primereact/datatable",
+			"primereact/dataview",
+			"primereact/dialog",
+			"primereact/divider",
+			"primereact/dropdown",
+			"primereact/fileupload",
+			"primereact/inputmask",
+			"primereact/inputtext",
+			"primereact/inputtextarea",
+			"primereact/listbox",
+			"primereact/menu",
+			"primereact/menubar",
+			"primereact/message",
+			"primereact/multiselect",
+			"primereact/paginator",
+			"primereact/password",
+			"primereact/progressspinner",
+			"primereact/radiobutton",
+			"primereact/selectbutton",
+			"primereact/stepper",
+			"primereact/stepperpanel",
+			"primereact/tabview",
+			"primereact/tag",
+			"primereact/toast",
+			"primereact/tooltip",
+			"primereact/tree",
+			"primereact/treeselect",
+			"primereact/virtualscroller",
+			"react-transition-group",
+			"lucide-react",
+			"react-aria-components",
+			"react-icons/ai",
+			"react-icons/fa",
+			"react-json-view-lite",
+			"recharts",
+			"date-fns",
+			"@turf/helpers",
+			"@turf/combine",
+			"@turf/boolean-clockwise",
+			"@turf/boolean-point-in-polygon",
+			"@turf/boolean-within",
 		],
 		// nestjs-i18n's optional-peer require()s (graphql/hbs) break the scanner even though
 		// it's server-only — see vite.config.ts git history for details.

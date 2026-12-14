@@ -175,7 +175,7 @@ exception predating this distinction; new adapter tests follow the corrected con
 - [Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/) —
   originating source for organizing by feature/context over technical layer.
 - `app/domains/notices/` — the existing, shipped reference implementation this ADR formalizes.
-- `_docs/refactoring-plan/hazardous-events-refactoring-roadmap.md` — Phase 1 scaffold already
+- `_docs/refactoring-plan/hazardous-events/hazardous-events-refactoring-roadmap.md` — Phase 1 scaffold already
   follows this shape for Hazardous Events and `validation-workflow`.
 - [Shared Kernel in DDD](https://deviq.com/domain-driven-design/shared-kernel/) — the pattern this
   `app/domains/shared/` convention formalizes, distinct from `app/shared/`'s technical-infrastructure

@@ -4,20 +4,55 @@ import {
 	type HazardousEventProps,
 } from "../../domain/HazardousEvent";
 import type { CausalEdge } from "../../domain/CausalChain";
-import { ConflictError, NotFoundError, ValidationError } from "~/shared/errors";
+import type { Tx } from "~/db.server";
+import {
+	AuthorizationError,
+	ConflictError,
+	NotFoundError,
+	ValidationError,
+} from "~/shared/errors";
 import type { ILogger } from "~/shared/logging/ILogger";
+import type { ITransactionRunner } from "~/shared/persistence/ITransactionRunner";
 import type { IHazardousEventRepository } from "../ports/IHazardousEventRepository";
 import type { ICausalChainRepository } from "../ports/ICausalChainRepository";
 import type {
 	EventCausalityReferenceCounts,
 	IEventCausalityRepository,
 } from "~/domains/event-causality/application/ports/IEventCausalityRepository";
-import type { EntityType } from "~/domains/validation-workflow/domain/WorkflowInstance";
+import {
+	WorkflowInstance,
+	type EntityType,
+	type Status,
+} from "~/domains/validation-workflow/domain/WorkflowInstance";
+import { WorkflowInstanceCorruptedError } from "~/domains/validation-workflow/application/errors/WorkflowInstanceErrors";
+import type { GetWorkflowInstanceByEntityUseCase } from "~/domains/validation-workflow/application/use-cases/GetWorkflowInstanceByEntity";
 import type { IWorkflowRepository } from "~/domains/validation-workflow/application/ports/IWorkflowRepository";
+import { DeleteWorkflowInstanceUseCase } from "~/domains/validation-workflow/application/use-cases/DeleteWorkflowInstance";
+import type {
+	AttachmentDescriptor,
+	IAttachmentStoragePort,
+	StagedFileReference,
+} from "~/domains/shared/attachments/application/ports/IAttachmentStoragePort";
+import type {
+	AuditLogEntry,
+	IAuditLogPort,
+} from "~/domains/shared/audit-log/application/ports/IAuditLogPort";
 import {
 	DeleteHazardousEventUseCase,
 	type DeleteHazardousEventCommand,
 } from "./DeleteHazardousEvent";
+
+/** No real transaction semantics -- placeholder tx, matching this codebase's own inline-fake convention. */
+const fakeTx = {} as Tx;
+
+class FakeTransactionRunner implements ITransactionRunner {
+	runCalls = 0;
+
+	async run<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+		this.runCalls += 1;
+		return fn(fakeTx);
+	}
+}
 
 async function captureThrown(fn: () => Promise<unknown>): Promise<unknown> {
 	try {
@@ -40,14 +75,23 @@ type CountsResult = EventCausalityReferenceCounts | Error;
 
 class FakeHazardousEventRepository implements IHazardousEventRepository {
 	readonly findByIdCalls: { id: string; tenantId: string }[] = [];
-	readonly deleteCalls: { id: string; tenantId: string }[] = [];
+	readonly findByIdForUpdateCalls: {
+		id: string;
+		tenantId: string;
+		tx?: Tx;
+	}[] = [];
+	readonly deleteCalls: { id: string; tenantId: string; tx?: Tx }[] = [];
 	readonly countReferencingDisasterEventsCalls: {
 		id: string;
 		tenantId: string;
+		tx?: Tx;
 	}[] = [];
 	private readonly disasterEventCounts = new Map<string, NumberResult>();
 	private readonly store = new Map<string, HazardousEvent>();
 	findByIdBehavior: Error | undefined;
+	/** Default: the same lookup findById uses. Override to simulate the post-findById race a
+	 * concurrent delete creates (design.md Decision 8, Task 8.2). */
+	findByIdForUpdateBehavior: Error | undefined;
 
 	constructor(
 		seed: readonly HazardousEvent[] = [],
@@ -81,10 +125,12 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 	async countReferencingDisasterEvents(
 		hazardousEventId: string,
 		tenantId: string,
+		tx?: Tx,
 	): Promise<number> {
 		this.countReferencingDisasterEventsCalls.push({
 			id: hazardousEventId,
 			tenantId,
+			tx,
 		});
 		const result = this.disasterEventCounts.get(hazardousEventId) ?? 0;
 		if (result instanceof Error) {
@@ -93,8 +139,24 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		return result;
 	}
 
-	async delete(id: string, tenantId: string): Promise<void> {
-		this.deleteCalls.push({ id, tenantId });
+	async findByIdForUpdate(
+		id: string,
+		tenantId: string,
+		tx: Tx,
+	): Promise<HazardousEvent> {
+		this.findByIdForUpdateCalls.push({ id, tenantId, tx });
+		if (this.findByIdForUpdateBehavior) {
+			throw this.findByIdForUpdateBehavior;
+		}
+		const found = this.store.get(this.key(id, tenantId));
+		if (!found) {
+			throw new NotFoundError("HazardousEvent", id);
+		}
+		return found;
+	}
+
+	async delete(id: string, tenantId: string, tx?: Tx): Promise<void> {
+		this.deleteCalls.push({ id, tenantId, tx });
 		this.callLog.push("hazardousEvent.delete");
 		this.store.delete(this.key(id, tenantId));
 	}
@@ -103,7 +165,19 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
 	}
 
-	async save(): Promise<HazardousEvent> {
+	async countAll(): Promise<number> {
+		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+
+	async insert(): Promise<HazardousEvent> {
+		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+
+	async update(): Promise<HazardousEvent> {
+		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+
+	async touchUpdatedAt(): Promise<never> {
 		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
 	}
 
@@ -111,8 +185,20 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
 	}
 
+	async findSpatialObservations(): Promise<never> {
+		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+
 	async findSpatialObservationByTime(): Promise<never> {
 		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+
+	async findIdByApiImportId(): Promise<never> {
+		throw new Error("findIdByApiImportId is not used by this test");
+	}
+
+	async findExportRows(): Promise<never> {
+		throw new Error("findExportRows is not used by this test");
 	}
 
 	async saveSpatialObservation(): Promise<never> {
@@ -121,7 +207,11 @@ class FakeHazardousEventRepository implements IHazardousEventRepository {
 }
 
 class FakeEventCausalityRepository implements IEventCausalityRepository {
-	readonly countReferencesCalls: { id: string; tenantId: string }[] = [];
+	readonly countReferencesCalls: {
+		id: string;
+		tenantId: string;
+		tx?: Tx;
+	}[] = [];
 	private readonly results = new Map<string, CountsResult>();
 
 	setResult(hazardousEventId: string, result: CountsResult): void {
@@ -131,8 +221,9 @@ class FakeEventCausalityRepository implements IEventCausalityRepository {
 	async countReferences(
 		hazardousEventId: string,
 		tenantId: string,
+		tx?: Tx,
 	): Promise<EventCausalityReferenceCounts> {
-		this.countReferencesCalls.push({ id: hazardousEventId, tenantId });
+		this.countReferencesCalls.push({ id: hazardousEventId, tenantId, tx });
 		const result = this.results.get(hazardousEventId) ?? {
 			sameTenantCount: 0,
 			crossTenantCount: 0,
@@ -146,14 +237,16 @@ class FakeEventCausalityRepository implements IEventCausalityRepository {
 
 class FakeCausalChainRepository implements ICausalChainRepository {
 	readonly countEdgesTouchingCalls: string[] = [];
+	readonly countEdgesTouchingTxCalls: (Tx | undefined)[] = [];
 	private readonly results = new Map<string, NumberResult>();
 
 	setCount(nodeId: string, result: NumberResult): void {
 		this.results.set(nodeId, result);
 	}
 
-	async countEdgesTouching(nodeId: string): Promise<number> {
+	async countEdgesTouching(nodeId: string, tx?: Tx): Promise<number> {
 		this.countEdgesTouchingCalls.push(nodeId);
+		this.countEdgesTouchingTxCalls.push(tx);
 		const result = this.results.get(nodeId) ?? 0;
 		if (result instanceof Error) {
 			throw result;
@@ -162,6 +255,14 @@ class FakeCausalChainRepository implements ICausalChainRepository {
 	}
 
 	async findReachableEdgesFrom(): Promise<readonly CausalEdge[]> {
+		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+
+	async findCauseEdge(): Promise<never> {
+		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+
+	async findEffectEdges(): Promise<never> {
 		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
 	}
 
@@ -174,11 +275,13 @@ class FakeCausalChainRepository implements ICausalChainRepository {
 	}
 }
 
-/** `concurrentBarrierSize` gates deleteByEntity, the use case's first write — both calls'
- * own findById/dependent-checks must already be done by the time either reaches it. */
+/** `concurrentBarrierSize` gates deleteByEntity, the use case's first write -- both calls' own findById/dependent-checks must already be done by the time either reaches it. */
 class FakeWorkflowRepository implements IWorkflowRepository {
-	readonly deleteByEntityCalls: { entityId: string; entityType: EntityType }[] =
-		[];
+	readonly deleteByEntityCalls: {
+		entityId: string;
+		entityType: EntityType;
+		tx?: Tx;
+	}[] = [];
 	deleteByEntityBehavior: "succeed" | Error = "succeed";
 	concurrentBarrierSize = 0;
 	private readonly barrierResolvers: (() => void)[] = [];
@@ -188,8 +291,9 @@ class FakeWorkflowRepository implements IWorkflowRepository {
 	async deleteByEntity(
 		entityId: string,
 		entityType: EntityType,
+		tx?: Tx,
 	): Promise<void> {
-		this.deleteByEntityCalls.push({ entityId, entityType });
+		this.deleteByEntityCalls.push({ entityId, entityType, tx });
 		if (this.concurrentBarrierSize > 0) {
 			await this.awaitBarrier();
 		}
@@ -223,6 +327,60 @@ class FakeWorkflowRepository implements IWorkflowRepository {
 
 	async update(): Promise<never> {
 		throw new Error("not used by DeleteHazardousEventUseCase's own tests");
+	}
+}
+
+class FakeAttachmentStoragePort implements IAttachmentStoragePort {
+	readonly deleteCalls: {
+		descriptor: AttachmentDescriptor;
+		fileKey: string;
+	}[] = [];
+	/** fileKey -> Error, for the partial-delete-failure test (Gate 8 finding). */
+	deleteFailuresByFileKey = new Map<string, Error>();
+
+	constructor(private readonly callLog: string[] = []) {}
+
+	async stage(): Promise<StagedFileReference> {
+		throw new Error("not used by this test file");
+	}
+
+	async promote(): Promise<{
+		fileKey: string;
+		fileSize: number;
+		fileName: string;
+	}> {
+		throw new Error("not used by this test file");
+	}
+
+	async delete(
+		descriptor: AttachmentDescriptor,
+		fileKey: string,
+	): Promise<void> {
+		this.deleteCalls.push({ descriptor, fileKey });
+		this.callLog.push("attachmentStoragePort.delete");
+		const failure = this.deleteFailuresByFileKey.get(fileKey);
+		if (failure !== undefined) {
+			throw failure;
+		}
+	}
+
+	async retrieve(): Promise<Buffer> {
+		throw new Error("not used by this test file");
+	}
+}
+
+class FakeAuditLogPort implements Pick<IAuditLogPort, "record"> {
+	readonly recordCalls: { entry: AuditLogEntry; tx: Tx | undefined }[] = [];
+	recordBehavior: "succeed" | Error = "succeed";
+
+	constructor(private readonly callLog: string[] = []) {}
+
+	async record(entry: AuditLogEntry, tx?: Tx): Promise<void> {
+		this.recordCalls.push({ entry, tx });
+		this.callLog.push("auditLogPort.record");
+		if (this.recordBehavior instanceof Error) {
+			throw this.recordBehavior;
+		}
 	}
 }
 
@@ -270,10 +428,14 @@ function makeCommand(
 		tenantId: string;
 	},
 ): DeleteHazardousEventCommand {
-	return { actingUserId: "user-1", ...overrides };
+	return { actingUserId: "user-1", actingUserRole: "admin", ...overrides };
 }
 
-function createHarness() {
+function createHarness(
+	workflowLookup: Pick<GetWorkflowInstanceByEntityUseCase, "execute"> = {
+		execute: vi.fn(async () => null),
+	},
+) {
 	const callLog: string[] = [];
 	const logger = new FakeLogger();
 	const hazardousEventRepository = new FakeHazardousEventRepository(
@@ -283,20 +445,30 @@ function createHarness() {
 	const eventCausalityRepository = new FakeEventCausalityRepository();
 	const causalChainRepository = new FakeCausalChainRepository();
 	const workflowRepository = new FakeWorkflowRepository(callLog);
+	const transactionRunner = new FakeTransactionRunner();
+	const attachmentStoragePort = new FakeAttachmentStoragePort(callLog);
+	const auditLogPort = new FakeAuditLogPort(callLog);
 	const useCase = new DeleteHazardousEventUseCase(
 		logger,
 		hazardousEventRepository,
 		eventCausalityRepository,
 		causalChainRepository,
-		workflowRepository,
+		new DeleteWorkflowInstanceUseCase(workflowRepository),
+		transactionRunner,
+		attachmentStoragePort,
+		auditLogPort,
+		workflowLookup,
 	);
 	return {
+		attachmentStoragePort,
+		auditLogPort,
 		callLog,
 		logger,
 		hazardousEventRepository,
 		eventCausalityRepository,
 		causalChainRepository,
 		workflowRepository,
+		transactionRunner,
 		useCase,
 	};
 }
@@ -312,10 +484,10 @@ describe("DeleteHazardousEventUseCase", () => {
 		).resolves.toBeUndefined();
 
 		expect(harness.workflowRepository.deleteByEntityCalls).toEqual([
-			{ entityId: "event-A", entityType: "HE" },
+			{ entityId: "event-A", entityType: "HE", tx: fakeTx },
 		]);
 		expect(harness.hazardousEventRepository.deleteCalls).toEqual([
-			{ id: "event-A", tenantId: "tenant-1" },
+			{ id: "event-A", tenantId: "tenant-1", tx: fakeTx },
 		]);
 	});
 
@@ -339,6 +511,10 @@ describe("DeleteHazardousEventUseCase", () => {
 		);
 		expect(harness.workflowRepository.deleteByEntityCalls).toHaveLength(0);
 		expect(harness.hazardousEventRepository.deleteCalls).toHaveLength(0);
+		expect(
+			harness.hazardousEventRepository.findByIdForUpdateCalls,
+		).toHaveLength(0);
+		expect(harness.transactionRunner.runCalls).toBe(0);
 	});
 
 	it("propagates NotFoundError for an existing event looked up under a different tenantId, calling no dependent check", async () => {
@@ -352,6 +528,9 @@ describe("DeleteHazardousEventUseCase", () => {
 
 		expect(
 			harness.hazardousEventRepository.countReferencingDisasterEventsCalls,
+		).toHaveLength(0);
+		expect(
+			harness.hazardousEventRepository.findByIdForUpdateCalls,
 		).toHaveLength(0);
 		expect(harness.workflowRepository.deleteByEntityCalls).toHaveLength(0);
 		expect(harness.hazardousEventRepository.deleteCalls).toHaveLength(0);
@@ -697,6 +876,7 @@ describe("DeleteHazardousEventUseCase", () => {
 		expect(harness.callLog).toEqual([
 			"workflow.deleteByEntity",
 			"hazardousEvent.delete",
+			"auditLogPort.record",
 		]);
 	});
 
@@ -775,30 +955,336 @@ describe("DeleteHazardousEventUseCase", () => {
 		});
 	});
 
-	describe("concurrent callers", () => {
-		it("two concurrent deletes of the same zero-dependent event, both reads before either write, both succeed", async () => {
+	describe("transaction wrapping (design.md Decision 1 — ITransactionRunner)", () => {
+		it("calls transactionRunner.run exactly once, passing the same tx to findByIdForUpdate, all three counts, deleteByEntity, and delete", async () => {
 			const harness = createHarness();
-			harness.workflowRepository.concurrentBarrierSize = 2;
 
-			const results = await Promise.allSettled([
-				harness.useCase.execute(
-					makeCommand({ id: "event-A", tenantId: "tenant-1" }),
-				),
-				harness.useCase.execute(
-					makeCommand({ id: "event-A", tenantId: "tenant-1" }),
-				),
-			]);
+			await harness.useCase.execute(
+				makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+			);
 
-			expect(results[0].status).toBe("fulfilled");
-			expect(results[1].status).toBe("fulfilled");
-			expect(harness.workflowRepository.deleteByEntityCalls).toHaveLength(2);
-			expect(harness.hazardousEventRepository.deleteCalls).toHaveLength(2);
-			expect(harness.logger.info).toHaveBeenCalledTimes(2);
-			// Forced read-before-write ordering proves no shared state, not DB-level exclusion.
-			await expect(
-				harness.hazardousEventRepository.findById("event-A", "tenant-1"),
-			).rejects.toThrow(NotFoundError);
+			expect(harness.transactionRunner.runCalls).toBe(1);
+			expect(
+				harness.hazardousEventRepository.findByIdForUpdateCalls[0].tx,
+			).toBe(fakeTx);
+			expect(
+				harness.hazardousEventRepository.countReferencingDisasterEventsCalls[0]
+					.tx,
+			).toBe(fakeTx);
+			expect(harness.eventCausalityRepository.countReferencesCalls[0].tx).toBe(
+				fakeTx,
+			);
+			expect(harness.causalChainRepository.countEdgesTouchingTxCalls[0]).toBe(
+				fakeTx,
+			);
+			expect(harness.workflowRepository.deleteByEntityCalls[0].tx).toBe(fakeTx);
+			expect(harness.hazardousEventRepository.deleteCalls[0].tx).toBe(fakeTx);
+			expect(harness.auditLogPort.recordCalls[0].tx).toBe(fakeTx);
 		});
+
+		it("a deleteByEntity rejection propagates unmodified, with no log event", async () => {
+			const harness = createHarness();
+			harness.workflowRepository.deleteByEntityBehavior = new Error(
+				"boom-delete-by-entity",
+			);
+
+			await expect(
+				harness.useCase.execute(
+					makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+				),
+			).rejects.toThrow("boom-delete-by-entity");
+			expect(harness.hazardousEventRepository.deleteCalls).toHaveLength(0);
+			expect(harness.logger.info).not.toHaveBeenCalled();
+		});
+	});
+
+	// design.md Decision 6: record() runs inside the transaction, immediately after the row delete, with the pre-delete row as oldValues.
+	describe("IAuditLogPort composition (design.md Decision 6)", () => {
+		it('calls record() with the pre-delete row as oldValues, null newValues, and the lowercase "delete" action', async () => {
+			const harness = createHarness();
+
+			await harness.useCase.execute(
+				makeCommand({
+					id: "event-A",
+					tenantId: "tenant-1",
+					actingUserId: "user-9",
+				}),
+			);
+
+			expect(harness.auditLogPort.recordCalls).toHaveLength(1);
+			const [{ entry }] = harness.auditLogPort.recordCalls;
+			expect(entry).toMatchObject({
+				tableName: "hazardous_event",
+				recordId: "event-A",
+				userId: "user-9",
+				action: "delete",
+				newValues: null,
+				countryAccountsId: "tenant-1",
+			});
+			expect((entry.oldValues as { id: string }).id).toBe("event-A");
+		});
+
+		it("propagates a rejection from record(), with no log event", async () => {
+			const harness = createHarness();
+			harness.auditLogPort.recordBehavior = new Error("boom-audit-record");
+
+			await expect(
+				harness.useCase.execute(
+					makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+				),
+			).rejects.toThrow("boom-audit-record");
+			expect(harness.logger.info).not.toHaveBeenCalled();
+		});
+
+		it("writes no audit row when the delete is blocked by a dependent", async () => {
+			const harness = createHarness();
+			harness.causalChainRepository.setCount("event-A", 1);
+
+			await expect(
+				harness.useCase.execute(
+					makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+				),
+			).rejects.toThrow(ConflictError);
+			expect(harness.auditLogPort.recordCalls).toHaveLength(0);
+		});
+
+		it("writes no audit row for the no-op (already-deleted) path", async () => {
+			const harness = createHarness();
+			harness.hazardousEventRepository.findByIdForUpdateBehavior =
+				new NotFoundError("HazardousEvent", "event-A");
+
+			await harness.useCase.execute(
+				makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+			);
+
+			expect(harness.auditLogPort.recordCalls).toHaveLength(0);
+		});
+	});
+
+	describe("attachment file deletion (ca-shared-attachments-module)", () => {
+		it("deletes the on-disk file for each File-type attachment, but makes no storage-port call for a Link-type attachment", async () => {
+			const callLog: string[] = [];
+			const logger = new FakeLogger();
+			const event = makeEvent({
+				attachments: [
+					{
+						id: "att-file",
+						title: "Report",
+						type: "File",
+						url: null,
+						tag: null,
+						fileKey: "key-1",
+						fileName: "report.pdf",
+						fileType: "application/pdf",
+						fileSize: 100,
+					},
+					{
+						id: "att-link",
+						title: "Reference",
+						type: "Link",
+						url: "https://example.com",
+						tag: null,
+						fileKey: null,
+						fileName: null,
+						fileType: null,
+						fileSize: null,
+					},
+				],
+			});
+			const hazardousEventRepository = new FakeHazardousEventRepository(
+				[event],
+				callLog,
+			);
+			const eventCausalityRepository = new FakeEventCausalityRepository();
+			const causalChainRepository = new FakeCausalChainRepository();
+			const workflowRepository = new FakeWorkflowRepository(callLog);
+			const attachmentStoragePort = new FakeAttachmentStoragePort(callLog);
+			const useCase = new DeleteHazardousEventUseCase(
+				logger,
+				hazardousEventRepository,
+				eventCausalityRepository,
+				causalChainRepository,
+				new DeleteWorkflowInstanceUseCase(workflowRepository),
+				new FakeTransactionRunner(),
+				attachmentStoragePort,
+				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
+			);
+
+			await useCase.execute(
+				makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+			);
+
+			expect(attachmentStoragePort.deleteCalls).toEqual([
+				{
+					descriptor: {
+						tenantId: "tenant-1",
+						ownerType: "hazardous-event",
+						ownerId: "event-A",
+					},
+					fileKey: "key-1",
+				},
+			]);
+		});
+
+		it("a blocked delete (dependents exist) makes no storage-port call at all", async () => {
+			const callLog: string[] = [];
+			const logger = new FakeLogger();
+			const event = makeEvent({
+				attachments: [
+					{
+						id: "att-file",
+						title: "Report",
+						type: "File",
+						url: null,
+						tag: null,
+						fileKey: "key-1",
+						fileName: "report.pdf",
+						fileType: "application/pdf",
+						fileSize: 100,
+					},
+				],
+			});
+			const hazardousEventRepository = new FakeHazardousEventRepository(
+				[event],
+				callLog,
+			);
+			hazardousEventRepository.setDisasterEventCount("event-A", 1);
+			const eventCausalityRepository = new FakeEventCausalityRepository();
+			const causalChainRepository = new FakeCausalChainRepository();
+			const workflowRepository = new FakeWorkflowRepository(callLog);
+			const attachmentStoragePort = new FakeAttachmentStoragePort(callLog);
+			const useCase = new DeleteHazardousEventUseCase(
+				logger,
+				hazardousEventRepository,
+				eventCausalityRepository,
+				causalChainRepository,
+				new DeleteWorkflowInstanceUseCase(workflowRepository),
+				new FakeTransactionRunner(),
+				attachmentStoragePort,
+				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
+			);
+
+			await expect(
+				useCase.execute(makeCommand({ id: "event-A", tenantId: "tenant-1" })),
+			).rejects.toThrow(ConflictError);
+			expect(attachmentStoragePort.deleteCalls).toEqual([]);
+		});
+
+		// Gate 8 finding / Decision 7 addendum: a delete() failure on one attachment must not roll
+		// back the event deletion that already committed -- it's logged, not thrown, and every other fileKey is still attempted.
+		it("still commits the event deletion when one of several File-type attachments fails to delete, logging the failure instead of propagating it", async () => {
+			const callLog: string[] = [];
+			const logger = new FakeLogger();
+			const event = makeEvent({
+				attachments: [
+					{
+						id: "att-file-1",
+						title: "First",
+						type: "File",
+						url: null,
+						tag: null,
+						fileKey: "key-1",
+						fileName: "file-1.pdf",
+						fileType: "application/pdf",
+						fileSize: 100,
+					},
+					{
+						id: "att-file-2",
+						title: "Second",
+						type: "File",
+						url: null,
+						tag: null,
+						fileKey: "key-2",
+						fileName: "file-2.pdf",
+						fileType: "application/pdf",
+						fileSize: 200,
+					},
+				],
+			});
+			const hazardousEventRepository = new FakeHazardousEventRepository(
+				[event],
+				callLog,
+			);
+			const eventCausalityRepository = new FakeEventCausalityRepository();
+			const causalChainRepository = new FakeCausalChainRepository();
+			const workflowRepository = new FakeWorkflowRepository(callLog);
+			const attachmentStoragePort = new FakeAttachmentStoragePort(callLog);
+			attachmentStoragePort.deleteFailuresByFileKey.set(
+				"key-1",
+				Object.assign(new Error("EPERM: locked"), { code: "EPERM" }),
+			);
+			const useCase = new DeleteHazardousEventUseCase(
+				logger,
+				hazardousEventRepository,
+				eventCausalityRepository,
+				causalChainRepository,
+				new DeleteWorkflowInstanceUseCase(workflowRepository),
+				new FakeTransactionRunner(),
+				attachmentStoragePort,
+				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
+			);
+
+			await expect(
+				useCase.execute(makeCommand({ id: "event-A", tenantId: "tenant-1" })),
+			).resolves.toBeUndefined();
+
+			expect(
+				attachmentStoragePort.deleteCalls.map((c) => c.fileKey).sort(),
+			).toEqual(["key-1", "key-2"]);
+			expect(logger.error).toHaveBeenCalledWith(
+				expect.objectContaining({
+					msg: "hazardous_event_attachment.delete_failed",
+					fileKey: "key-1",
+				}),
+			);
+		});
+	});
+
+	describe("execute() treats a post-findById NotFoundError from findByIdForUpdate as a successful no-op", () => {
+		it("resolves without throwing, running none of the dependent counts and neither delete call, with no log event", async () => {
+			const harness = createHarness();
+			harness.hazardousEventRepository.findByIdForUpdateBehavior =
+				new NotFoundError("HazardousEvent", "event-A");
+
+			await expect(
+				harness.useCase.execute(
+					makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+				),
+			).resolves.toBeUndefined();
+
+			expect(
+				harness.hazardousEventRepository.countReferencingDisasterEventsCalls,
+			).toHaveLength(0);
+			expect(
+				harness.eventCausalityRepository.countReferencesCalls,
+			).toHaveLength(0);
+			expect(
+				harness.causalChainRepository.countEdgesTouchingCalls,
+			).toHaveLength(0);
+			expect(harness.workflowRepository.deleteByEntityCalls).toHaveLength(0);
+			expect(harness.hazardousEventRepository.deleteCalls).toHaveLength(0);
+			expect(harness.logger.info).not.toHaveBeenCalled();
+		});
+
+		it("a ValidationError from the same findByIdForUpdate call still propagates unmodified, not caught", async () => {
+			const harness = createHarness();
+			const thrown = new ValidationError("malformed row");
+			harness.hazardousEventRepository.findByIdForUpdateBehavior = thrown;
+
+			await expect(
+				harness.useCase.execute(
+					makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+				),
+			).rejects.toBe(thrown);
+		});
+	});
+
+	describe("concurrent callers", () => {
+		// The no-op-catch path is unit-tested below; the real lock guarantee (design.md Decision 8)
+		// needs a real lock, proven in Task 8.4's PGlite test, not a fake.
 
 		it("concurrent callers for different tenants resolve independently, with no cross-contamination", async () => {
 			const callLog: string[] = [];
@@ -821,7 +1307,11 @@ describe("DeleteHazardousEventUseCase", () => {
 				hazardousEventRepository,
 				eventCausalityRepository,
 				causalChainRepository,
-				workflowRepository,
+				new DeleteWorkflowInstanceUseCase(workflowRepository),
+				new FakeTransactionRunner(),
+				new FakeAttachmentStoragePort(callLog),
+				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
 			);
 
 			const results = await Promise.allSettled([
@@ -841,18 +1331,283 @@ describe("DeleteHazardousEventUseCase", () => {
 				hazardousEventId: "event-T2",
 			});
 			expect(hazardousEventRepository.deleteCalls).toEqual([
-				{ id: "event-T1", tenantId: "T1" },
+				{ id: "event-T1", tenantId: "T1", tx: fakeTx },
 			]);
 			expect(workflowRepository.deleteByEntityCalls).toEqual([
-				{ entityId: "event-T1", entityType: "HE" },
+				{ entityId: "event-T1", entityType: "HE", tx: fakeTx },
 			]);
 			expect(eventCausalityRepository.countReferencesCalls).toHaveLength(2);
 			expect(eventCausalityRepository.countReferencesCalls).toEqual(
 				expect.arrayContaining([
-					{ id: "event-T1", tenantId: "T1" },
-					{ id: "event-T2", tenantId: "T2" },
+					{ id: "event-T1", tenantId: "T1", tx: fakeTx },
+					{ id: "event-T2", tenantId: "T2", tx: fakeTx },
 				]),
 			);
 		});
+	});
+});
+
+describe("DeleteHazardousEventUseCase: role-aware delete (6n D22)", () => {
+	const corrupted = new WorkflowInstanceCorruptedError("event-A", "HE", {
+		cause: new ValidationError("SUBMITTED requires submittedAt"),
+	});
+
+	function makeWorkflowIn(status: Status): WorkflowInstance {
+		const at = new Date("2026-01-02T00:00:00.000Z");
+		const submitted = status === "DRAFT" ? null : "user-1";
+		const published = status === "PUBLISHED" ? "user-1" : null;
+		return WorkflowInstance.create({
+			id: "workflow-A",
+			entityId: "event-A",
+			entityType: "HE",
+			status,
+			submittedByUserId: submitted,
+			submittedAt: submitted && at,
+			validatedByUserId: published,
+			validatedAt: published && at,
+			approvedByUserId: null,
+			approvedAt: null,
+			publishedByUserId: published,
+			publishedAt: published && at,
+			createdAt: at,
+			updatedAt: at,
+		});
+	}
+
+	function setUp(workflow: WorkflowInstance | Error | null) {
+		const execute = vi.fn(async () => {
+			if (workflow instanceof Error) {
+				throw workflow;
+			}
+			return workflow;
+		});
+		return { ...createHarness({ execute }), lookup: execute };
+	}
+
+	type Harness = ReturnType<typeof setUp>;
+
+	function commandAs(actingUserRole: string, tenantId = "tenant-1") {
+		return makeCommand({ id: "event-A", tenantId, actingUserRole });
+	}
+
+	function expectDeletedOnce(harness: Harness) {
+		expect(harness.hazardousEventRepository.deleteCalls).toHaveLength(1);
+		expect(harness.workflowRepository.deleteByEntityCalls).toHaveLength(1);
+		expect(harness.auditLogPort.recordCalls).toHaveLength(1);
+	}
+
+	function expectNothingDeleted(harness: Harness) {
+		expect(harness.hazardousEventRepository.deleteCalls).toEqual([]);
+		expect(harness.workflowRepository.deleteByEntityCalls).toEqual([]);
+		expect(harness.auditLogPort.recordCalls).toEqual([]);
+		expect(harness.logger.info).not.toHaveBeenCalled();
+	}
+
+	function expectCorruptWarns(harness: Harness, count = 1) {
+		expect(harness.logger.warn.mock.calls).toEqual(
+			Array.from({ length: count }, () => [
+				{
+					msg: "hazardous_event.workflow_corrupted",
+					hazardousEventId: "event-A",
+					tenantId: "tenant-1",
+					err: corrupted,
+				},
+			]),
+		);
+		expect(harness.logger.error).not.toHaveBeenCalled();
+	}
+
+	function expectNothingLogged(harness: Harness) {
+		for (const level of ["debug", "info", "warn", "error"] as const) {
+			expect(harness.logger[level]).not.toHaveBeenCalled();
+		}
+	}
+
+	it.each(["admin", "data-validator"])(
+		"lets a %s delete a corrupt event, with one warn and one outcome line",
+		async (role) => {
+			const harness = setUp(corrupted);
+
+			await harness.useCase.execute(commandAs(role));
+
+			expectDeletedOnce(harness);
+			expectCorruptWarns(harness);
+			expect(harness.logger.info.mock.calls).toEqual([
+				[expect.objectContaining({ msg: "hazardous_event.deleted" })],
+			]);
+		},
+	);
+
+	it("refuses a data-collector on a corrupt event, with no transaction and one warn", async () => {
+		const harness = setUp(corrupted);
+
+		const error = await captureThrown(() =>
+			harness.useCase.execute(commandAs("data-collector")),
+		);
+
+		expect(error).toBeInstanceOf(AuthorizationError);
+		expect(harness.transactionRunner.runCalls).toBe(0);
+		expectNothingDeleted(harness);
+		expectCorruptWarns(harness);
+	});
+
+	it("keeps a corrupt event that has a dependent, and keeps the warn", async () => {
+		const harness = setUp(corrupted);
+		harness.hazardousEventRepository.setDisasterEventCount("event-A", 1);
+
+		const error = await captureThrown(() =>
+			harness.useCase.execute(commandAs("admin")),
+		);
+
+		expect(error).toBeInstanceOf(ConflictError);
+		expectNothingDeleted(harness);
+		expectCorruptWarns(harness);
+	});
+
+	it("propagates a later repository failure after the one warn", async () => {
+		const harness = setUp(corrupted);
+		const failure = new Error("boom");
+		harness.workflowRepository.deleteByEntityBehavior = failure;
+
+		const error = await captureThrown(() =>
+			harness.useCase.execute(commandAs("admin")),
+		);
+
+		expect(error).toBe(failure);
+		expect(harness.hazardousEventRepository.deleteCalls).toEqual([]);
+		expect(harness.logger.info).not.toHaveBeenCalled();
+		expectCorruptWarns(harness);
+	});
+
+	it("propagates any other lookup error, logging nothing", async () => {
+		const failure = new Error("connection lost");
+		const harness = setUp(failure);
+
+		const error = await captureThrown(() =>
+			harness.useCase.execute(commandAs("admin")),
+		);
+
+		expect(error).toBe(failure);
+		expectNothingDeleted(harness);
+		expectNothingLogged(harness);
+	});
+
+	it("fails closed when actingUserRole is omitted at runtime (no bypass, Decision #887)", async () => {
+		const harness = setUp(makeWorkflowIn("DRAFT"));
+
+		const error = await captureThrown(() =>
+			harness.useCase.execute(
+				makeCommand({
+					id: "event-A",
+					tenantId: "tenant-1",
+					actingUserRole: undefined as unknown as null,
+				}),
+			),
+		);
+
+		expect(error).toBeInstanceOf(AuthorizationError);
+		expect(harness.lookup).toHaveBeenCalledTimes(1);
+		expect(harness.transactionRunner.runCalls).toBe(0);
+		expectNothingDeleted(harness);
+		expectNothingLogged(harness);
+	});
+
+	it.each([null, "data-viewer", "super_admin", "unknown-role"] as const)(
+		"refuses role %s even on a DRAFT event, with no transaction and nothing deleted",
+		async (role) => {
+			const harness = setUp(makeWorkflowIn("DRAFT"));
+
+			const error = await captureThrown(() =>
+				harness.useCase.execute(
+					makeCommand({
+						id: "event-A",
+						tenantId: "tenant-1",
+						actingUserRole: role,
+					}),
+				),
+			);
+
+			expect(error).toBeInstanceOf(AuthorizationError);
+			expect(harness.transactionRunner.runCalls).toBe(0);
+			expectNothingDeleted(harness);
+			expectNothingLogged(harness);
+		},
+	);
+
+	it("reports NotFoundError for another tenant's corrupt event, with no read and no log", async () => {
+		const harness = setUp(corrupted);
+
+		const error = await captureThrown(() =>
+			harness.useCase.execute(commandAs("admin", "tenant-2")),
+		);
+
+		expect(error).toBeInstanceOf(NotFoundError);
+		expect(harness.lookup).not.toHaveBeenCalled();
+		expectNothingDeleted(harness);
+		expectNothingLogged(harness);
+	});
+
+	it.each([
+		["data-collector", "DRAFT", true],
+		["data-collector", "REVISION_REQUESTED", true],
+		["data-collector", "REJECTED", true],
+		["data-collector", "SUBMITTED", false],
+		["data-collector", "APPROVED", false],
+		["data-collector", "PUBLISHED", false],
+		["data-collector", null, false],
+		["admin", "DRAFT", true],
+		["admin", "SUBMITTED", true],
+		["admin", "REVISION_REQUESTED", true],
+		["admin", "APPROVED", true],
+		["admin", "REJECTED", true],
+		["admin", "PUBLISHED", true],
+		["admin", null, true],
+		["data-validator", "DRAFT", true],
+		["data-validator", "SUBMITTED", true],
+		["data-validator", "REVISION_REQUESTED", true],
+		["data-validator", "APPROVED", true],
+		["data-validator", "REJECTED", true],
+		["data-validator", "PUBLISHED", true],
+		["data-validator", null, true],
+	] as const)("%s on a %s event: allowed %s", async (role, status, allowed) => {
+		const harness = setUp(status && makeWorkflowIn(status));
+
+		const [outcome] = await Promise.allSettled([
+			harness.useCase.execute(commandAs(role)),
+		]);
+
+		expect(outcome.status).toBe(allowed ? "fulfilled" : "rejected");
+		if (outcome.status === "rejected") {
+			expect(outcome.reason).toBeInstanceOf(AuthorizationError);
+			expectNothingDeleted(harness);
+			expectNothingLogged(harness);
+		} else {
+			expectDeletedOnce(harness);
+		}
+	});
+
+	it("deletes and audits once when two calls are both past the workflow read, one warn each", async () => {
+		const harness = setUp(corrupted);
+		// Serialized like the real row lock; both reads come before either transaction.
+		let queue: Promise<unknown> = Promise.resolve();
+		const readsBeforeEachTransaction: number[] = [];
+		vi.spyOn(harness.transactionRunner, "run").mockImplementation((fn) => {
+			const result = queue.then(() => {
+				readsBeforeEachTransaction.push(harness.lookup.mock.calls.length);
+				return fn(fakeTx);
+			});
+			queue = result.catch(() => {});
+			return result;
+		});
+
+		await Promise.all([
+			harness.useCase.execute(commandAs("admin")),
+			harness.useCase.execute(commandAs("admin")),
+		]);
+
+		expect(readsBeforeEachTransaction).toEqual([2, 2]);
+		expectDeletedOnce(harness);
+		expect(harness.logger.info).toHaveBeenCalledTimes(1);
+		expectCorruptWarns(harness, 2);
 	});
 });

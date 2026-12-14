@@ -13,11 +13,11 @@ import {
 import { Dialog } from "~/design-system/components/Dialog";
 import { LegacyButton as Button } from "~/design-system/components/LegacyButton";
 import {
+	applyDivisionSelectionDelta,
 	collectParentIds,
 	deriveDivisionSelection,
 	filterDivisionTree,
 	removeDivisionSelection,
-	toggleDivisionNode,
 	type DivisionCheckState,
 	type DivisionTreeNode,
 } from "./divisionTree";
@@ -80,6 +80,7 @@ function DivisionTreeNodeRow({
 									aria-hidden="true"
 									className={[
 										"flex size-4 items-center justify-center rounded-sm border transition-colors",
+										"group-data-focus-visible:ring-2 group-data-focus-visible:ring-blue-200",
 										isSelected || isIndeterminate
 											? "border-accent bg-accent text-fg-inverse"
 											: "border-gray-400 bg-white text-transparent",
@@ -212,17 +213,26 @@ export function HazardousEventDivisionListDialog({
 		);
 	}
 
+	function collectVisibleIds(nodes: readonly DivisionTreeNode[]): string[] {
+		return nodes.flatMap((n) => [n.id, ...collectVisibleIds(n.children)]);
+	}
+
 	function handleSelectionChange(keys: Selection) {
 		if (keys === "all") {
+			const allVisibleIds = collectVisibleIds(visibleTree).filter(
+				(id) => !checkedKeys.has(id),
+			);
+			setStaged((prev) =>
+				applyDivisionSelectionDelta(fullTree, prev, allVisibleIds, []),
+			);
 			return;
 		}
 		const nextSet = new Set([...keys].map(String));
-		const toggledId =
-			[...nextSet].find((id) => !checkedKeys.has(id)) ??
-			[...checkedKeys].find((id) => !nextSet.has(id));
-		if (toggledId) {
-			setStaged((prev) => toggleDivisionNode(fullTree, prev, toggledId));
-		}
+		const addedIds = [...nextSet].filter((id) => !checkedKeys.has(id));
+		const removedIds = [...checkedKeys].filter((id) => !nextSet.has(id));
+		setStaged((prev) =>
+			applyDivisionSelectionDelta(fullTree, prev, addedIds, removedIds),
+		);
 	}
 
 	return (
@@ -313,6 +323,7 @@ export function HazardousEventDivisionListDialog({
 						aria-label={t("form.spatial_footprint.division_dialog.title")}
 						selectionMode="multiple"
 						selectionBehavior="toggle"
+						escapeKeyBehavior="none"
 						selectedKeys={checkedKeys}
 						onSelectionChange={handleSelectionChange}
 						expandedKeys={expanded}

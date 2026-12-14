@@ -310,6 +310,51 @@ export function toggleDivisionNode(
 	return orderCanonicalIds(nodes, selectedIds, nextStates, unknownIds);
 }
 
+/** Applies a single- or multi-key selection delta (e.g. Shift+Click range or Select All) in one
+ * pass so batching a parent and its child never cancels out. */
+export function applyDivisionSelectionDelta(
+	nodes: readonly DivisionTreeNode[],
+	selectedIds: readonly string[],
+	addedIds: readonly string[],
+	removedIds: readonly string[],
+): string[] {
+	if (addedIds.length === 1 && removedIds.length === 0) {
+		return toggleDivisionNode(nodes, selectedIds, addedIds[0]);
+	}
+	if (removedIds.length === 1 && addedIds.length === 0) {
+		return toggleDivisionNode(nodes, selectedIds, removedIds[0]);
+	}
+	if (addedIds.length === 0 && removedIds.length === 0) {
+		return [...selectedIds];
+	}
+
+	const nodeById = buildNodeIndex(nodes);
+	const { checkedLeaves, unknownIds } = splitSelectionByTree(
+		nodes,
+		selectedIds,
+	);
+
+	for (const id of removedIds) {
+		const target = nodeById.get(id);
+		if (target) {
+			for (const leafId of collectLeafIds(target)) {
+				checkedLeaves.delete(leafId);
+			}
+		}
+	}
+	for (const id of addedIds) {
+		const target = nodeById.get(id);
+		if (target) {
+			for (const leafId of collectLeafIds(target)) {
+				checkedLeaves.add(leafId);
+			}
+		}
+	}
+
+	const nextStates = computeStatesFromLeaves(nodes, checkedLeaves);
+	return orderCanonicalIds(nodes, selectedIds, nextStates, unknownIds);
+}
+
 /** Removes a chip from the canonical selection; stale IDs absent from `nodes` are dropped
  * directly so deleted divisions stay removable. */
 export function removeDivisionSelection(

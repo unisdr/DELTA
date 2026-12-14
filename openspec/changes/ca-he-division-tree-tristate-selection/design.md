@@ -45,6 +45,8 @@ Under `_docs/design/DESIGN.md` (v0.7.5, Tree and tree select):
 - `export function canonicalizeDivisionSelection(nodes: readonly DivisionTreeNode[], selectedIds: readonly string[]): string[]`
 - `export function toggleDivisionNode(nodes: readonly DivisionTreeNode[], selectedIds: readonly string[], nodeId: string): string[]`
   - Unchecks `nodeId` and all its descendants if its current state is `"checked"`; otherwise checks `nodeId` and all its descendants, then returns canonicalised IDs.
+- `export function applyDivisionSelectionDelta(nodes: readonly DivisionTreeNode[], selectedIds: readonly string[], addedIds: readonly string[], removedIds: readonly string[]): string[]`
+  - Handles single-node toggles as well as multi-key batch changes (`Shift+Click`, `Shift+Arrow`, `Mod+A`) in one pass without parent/child self-cancellation.
 - `export function removeDivisionSelection(nodes: readonly DivisionTreeNode[], selectedIds: readonly string[], idToRemove: string): string[]`
   - Removes all leaf descendants of `idToRemove` if found in `nodes`, or filters out `idToRemove` if stale/unknown, returning canonicalised IDs.
 
@@ -72,7 +74,7 @@ Under `_docs/design/DESIGN.md` (v0.7.5, Tree and tree select):
 
 ### Content & Interaction Ground-Truth Checklist
 
-- `Tree` keeps `selectionMode="multiple"` and `selectionBehavior="toggle"` with `selectedKeys={checkedKeys}` (all node IDs whose `checkState === "checked"`) and `onSelectionChange` symmetric-diffing the toggled key into `toggleDivisionNode`, paired with `<Checkbox slot="selection" isIndeterminate={checkState === "indeterminate"}>`. This preserves full-row clicking, `Space` toggling on a focused row, `aria-selected`, and E2E row-click selectors while rendering tri-state visuals and cascading selection.
+- `Tree` keeps `selectionMode="multiple"`, `selectionBehavior="toggle"`, and `escapeKeyBehavior="none"` with `selectedKeys={checkedKeys}` (all node IDs whose `checkState === "checked"`) and `onSelectionChange` routing single- and multi-key deltas through `applyDivisionSelectionDelta`, paired with `<Checkbox slot="selection" isIndeterminate={checkState === "indeterminate"}>`. This preserves full-row clicking, `Space` toggling on a focused row, `Mod+A` / `Shift+Click` batch selection, `Escape` dialog discard even when rows are selected, `aria-selected`, and E2E row-click selectors while rendering tri-state visuals and cascading selection.
 - `checkStates` and `canonicalSelected` are always derived from `fullTree`, never `visibleTree`, so filtered searches never misclassify partially selected parents as fully checked.
 - Existing dialog sections (`Expand All`, `Collapse All`, search input, fixed-height scrollable tree, `Selected` chip list, `Apply` / `Discard` footer, loading/error/empty/no-results states) remain unchanged.
 - Field/action order: toolbar (`Expand All`, `Collapse All`, search), tree caption + tree rows, `Selected` heading + chips, footer (`Apply`, `Discard`).
@@ -80,8 +82,8 @@ Under `_docs/design/DESIGN.md` (v0.7.5, Tree and tree select):
 ### Responsive, Keyboard, Target Size & Accessibility Expectations
 
 - **Responsive**: fixed-width dialog (`max-w-5xl`, `w-11/12` / `max-xl:w-9/10` / `max-md:w-19/20`), tree region scrolls independently (`h-96 min-h-24 overflow-auto`), chips wrap inside `max-h-24 overflow-y-auto`.
-- **Keyboard & focus order**: `Tab` moves across toolbar buttons, search input, tree items, chips, and footer actions; arrow keys navigate tree items and expand/collapse branches; `Space` toggles the focused checkbox; `Escape` clears a non-empty search box first or discards the dialog when empty. Focus ring (`group-data-focus-visible:ring-2 group-data-focus-visible:ring-blue-200`) remains visible on checkboxes.
-- **Target size**: each `<Checkbox>` wraps both the `16x16` visual box and `{node.name}` label inside the row (`py-1`), providing a clickable height exceeding `24` CSS px; toolbar/footer buttons and chip remove targets remain unchanged.
-- **Accessible names & label-in-name**: each checkbox's accessible name is `{node.name}` via its wrapped label text; native `input.indeterminate` exposes mixed state to assistive tech; chip remove buttons use `Remove {{name}}` with unescaped `/`.
+- **Keyboard & focus order**: `Tab` moves across toolbar buttons, search input, tree items, chips, and footer actions; arrow keys navigate tree items and expand/collapse branches; `Space` toggles the focused row or checkbox; `Escape` clears a non-empty search box first or discards the dialog when empty (including when tree rows are selected). Focus rings (`data-focus-visible:ring-2 data-focus-visible:ring-blue-200` on `TreeItem`, `group-data-focus-visible:ring-2 group-data-focus-visible:ring-blue-200` on `<Checkbox>`) remain visible both on row focus and inner checkbox focus.
+- **Target size**: `<Checkbox slot="selection">` renders a `16x16` indicator while the enclosing `TreeItem` row (`min-h > 24px`, `py-1`) is clickable across its full width via `selectionBehavior="toggle"`; toolbar/footer buttons and chip remove targets remain unchanged.
+- **Accessible names & label-in-name**: `<Checkbox slot="selection">` pairs with sibling `{node.name}` via React Aria's `useTreeItem` selection-checkbox labelling (`aria-labelledby` / `"Select <node.name>"`); native `input.indeterminate` exposes mixed state to assistive tech; chip remove buttons use `Remove {{name}}` with unescaped `/`.
 - **Copy & localisation**: reuses existing `hazardous-events` translation keys (`form.spatial_footprint.division_dialog.*`) with no new strings and no em-dashes in UI copy.
 - **Documented deviation**: `HazardousEventDivisionListDialog` keeps its legacy-parity `Dialog` / `LegacyButton` chrome (`ui-classification: legacy-exempt`) until the coordinated HE UI upgrade in `DEF-068`.

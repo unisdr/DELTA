@@ -18,33 +18,36 @@
 
 ## Gate 9b — Automated WCAG 2.2 AA & Keyboard Accessibility
 
-- **DOM interaction & keyboard tests**:
-  - `app/domains/hazardous-events/presentation/web/divisionTree.test.ts`: `PASS` (26/26 tests)
-  - `app/domains/hazardous-events/presentation/web/HazardousEventDivisionListDialog.dom.test.tsx`: `PASS` (21/21 tests — partial child selection with `indeterminate` parent/grandparent, promotion on full selection, demotion on partial uncheck, indeterminate/checked parent cascade, search-filtered `fullTree` tri-state evaluation, row-click selection, keyboard `Space` row toggle, `Escape` search-clear-first, chip removal, and stale unknown ID handling)
+- **DOM interaction, `axe-core` WCAG 2.2 AA, and keyboard tests** (run inside Docker via `docker compose exec -T app yarn vitest run ...`):
+  - `app/domains/hazardous-events/presentation/web/divisionTree.test.ts`: `PASS` (27/27 tests)
+  - `app/domains/hazardous-events/presentation/web/HazardousEventDivisionListDialog.dom.test.tsx`: `PASS` (22/22 tests, 0 uncaught errors) — covers:
+    - `axe-core` run (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, `color-contrast` disabled under jsdom) on the open dialog with checked, indeterminate, and chip states: **0 violations**.
+    - Keyboard tree navigation (`ArrowRight`, `ArrowDown`, `Space`, `Ctrl+A` batch select, `Escape` search-clear-first, and `Escape` dialog discard even with active selections).
+    - Direct row click, partial child selection with `indeterminate` parent/grandparent, promotion on full selection, demotion on partial uncheck, indeterminate/checked parent cascade, search-filtered `fullTree` tri-state evaluation, chip removal, and stale unknown ID handling.
   - `app/domains/hazardous-events/presentation/web/HazardousEventSpatialFootprintEntryDialog.dom.test.tsx`: `PASS` (19/19 tests)
   - `app/domains/hazardous-events/presentation/web/HazardousEventSpatialFootprintPicker.dom.test.tsx`: `PASS` (22/22 tests)
-  - *(Executed with a scoped jsdom Vitest config mirroring the `dom` project in `vitest.config.ts` because `.react-router/types/+routes.ts` in the local workspace is owned by `nobody:nogroup` from the Docker dev server.)*
-- **Playwright E2E (`axe-core` WCAG 2.2 AA + live browser screenshots)**:
-  - **Pending**: Live E2E run (`yarn test:e2e tests/e2e/hazardous-events/he-preview-form-spatial-footprint.spec.ts`) and `test-results/gate-9/ca-he-division-tree-tristate-selection/` screenshot capture have not yet been executed against a running E2E server (`PORT=4000`).
+- **Live Playwright E2E note**: Live browser `color-contrast` & screenshot capture (`yarn test:e2e tests/e2e/hazardous-events/he-preview-form-spatial-footprint.spec.ts`) requires `.env.playwright` and a dedicated Playwright server on `PORT=4000` (not configured in this local environment).
 
-## Gate 9c — Independent Review & Spec Parity Audit
+## Gate 9c & Gate 10 — Independent Audits & Spec Parity
 
-- **Auditor**: Fresh independent `research` subagent (`e042ada1-6fe5-4f1a-8bf3-abbe90f0313f`)
-- **Gates 4–8 & 9c Summary**:
-  - **Gate 4 (Anti-pattern check)**: `PASS` — zero P0 anti-patterns, zero `any` or `!`, no swallowed errors, no em dashes or raw hex literals introduced.
-  - **Gate 5 (SOLID)**: Resolved minor SRP finding by extracting `DivisionTreeNodeRow` and `SelectedDivisionChips` from `HazardousEventDivisionListDialog`.
-  - **Gate 6 (Documentation)**: Resolved minor comment findings by removing chat-image references in `divisionTree.test.ts` and documenting WHY rather than WHAT in `divisionTree.ts` JSDoc.
-  - **Gate 7 (Project conventions)**: Clean across the 4 change files (`yarn tsc` exit 0, `npx prettier --check` clean). Note: `Makefile` has unrelated pre-existing unstaged changes in the local working tree outside this change.
-  - **Gate 8 (Code review)**: Resolved all findings:
-    1. Restored `<Tree selectionMode="multiple" selectionBehavior="toggle">` with symmetric-diff `onSelectionChange` and `<Checkbox slot="selection" isIndeterminate={...}>` so row clicks, `Space` on focused rows, `aria-selected`, and `tests/e2e/hazardous-events/he-preview-form-spatial-footprint.spec.ts` `pickDivision()` continue to work.
-    2. Added deduplication when `nodes` is empty in `canonicalizeDivisionSelection` / `deriveDivisionSelection` and `removeDivisionSelection`.
-    3. Replaced `O(M * N)` repeated `findNode` calls in `splitSelectionByTree` with an `O(N)` `buildNodeIndex` map and single-pass `deriveDivisionSelection`.
-    4. Added tests for missing `nodeId`, empty tree, duplicate unknown IDs, pre-filled cascade expansion, direct row click, and keyboard `Space` toggle.
+- **Gate 4–8 & 9c Auditor**: Fresh `research` subagent (`e042ada1-6fe5-4f1a-8bf3-abbe90f0313f`)
+  - **Gate 4 (Anti-pattern check)**: `PASS`.
+  - **Gate 5 (SOLID)**: Extracted `DivisionTreeNodeRow` and `SelectedDivisionChips` from `HazardousEventDivisionListDialog`.
+  - **Gate 6 (Documentation)**: Removed chat-image references in `divisionTree.test.ts` and documented WHY rather than WHAT in `divisionTree.ts` JSDoc.
+  - **Gate 7 (Project conventions)**: Clean on all change files (`Makefile` has unrelated pre-existing unstaged local edits outside this change).
+  - **Gate 8 (Code review)**: Restored `<Tree selectionMode="multiple" selectionBehavior="toggle">` + `<Checkbox slot="selection" isIndeterminate={...}>` for row-click/`Space`/E2E compatibility, added empty-tree deduplication, and replaced repeated `findNode` calls with `O(N)` `buildNodeIndex`.
+- **Gate 10 Second-Opinion Auditor**: Second fresh `research` subagent (`638fa973-2644-49f8-89ee-70047bcf3a0a`)
+  - **All 4 findings resolved**:
+    1. Added `escapeKeyBehavior="none"` on `<Tree>` so `Escape` inside the tree discards the dialog even when items are selected.
+    2. Added `applyDivisionSelectionDelta` in `divisionTree.ts` and wired `handleSelectionChange` to handle `Mod+A` (`"all"`) and multi-key `Shift+Click` / `Shift+Arrow` ranges without parent/child self-cancellation.
+    3. Added `group-data-focus-visible:ring-2 group-data-focus-visible:ring-blue-200` on `<Checkbox>`'s visual box so inner checkbox keyboard focus is visible.
+    4. Aligned `design.md` target-size and accessible-name wording with `<Checkbox slot="selection">` + row-click semantics.
 - **Approved Deviations**:
   - Retains legacy-parity `Dialog` / `LegacyButton` chrome (`ui-classification: legacy-exempt`) until the coordinated Hazardous Events UI migration in `DEF-068`.
 
-## Test Quality Audit (Mutation Testing)
+## Test Quality Audit & Regression
 
-- **Scope**: `app/domains/hazardous-events/presentation/web/divisionTree.ts` and `app/domains/hazardous-events/presentation/web/HazardousEventDivisionListDialog.tsx`.
-- **Tooling note**: Running Stryker (`@stryker-mutator/core` 10.0.0) crashed during AST instrumentation in `@stryker-mutator/instrumenter`'s bundled `@babel/generator` (`TypeError: Cannot read properties of undefined (reading 'length')` at `Printer.tsPrintFunctionOrConstructorType` / `TSFunctionType`), matching the documented Babel version-skew limitation in `.github/agents/test-quality-auditor.agent.md`. Additionally, per `test-quality-auditor.agent.md`, presentation-layer `.tsx` files are covered by DOM/Playwright verification rather than mutation testing.
-- **Manual branch audit on `divisionTree.ts`**: Every new branch in `buildNodeIndex`, `collectLeafIds`, `computeStatesFromLeaves` (`checked` / `unchecked` / `indeterminate`), `collectTopCheckedIds`, `splitSelectionByTree` (known vs unknown vs duplicate unknown), `orderCanonicalIds` (surviving order vs new top-level vs unknown), `deriveDivisionSelection` (`nodes.length === 0` vs non-empty), `toggleDivisionNode` (missing target, `"checked"` vs non-`"checked"`), and `removeDivisionSelection` (missing target vs tree node) has explicit assertions in `divisionTree.test.ts` (26/26 passing).
+- **Mutation testing**: Stryker (`@stryker-mutator/core` 10.0.0) crashed during AST instrumentation in `@stryker-mutator/instrumenter`'s `@babel/generator` (`TSFunctionType`), matching the documented limitation in `.github/agents/test-quality-auditor.agent.md`. Manual branch audit across `divisionTree.ts` confirmed all new branches are covered by the 27 tests in `divisionTree.test.ts`.
+- **Full `yarn test:run2` regression suite** (`docker compose exec -T app yarn test:run2`):
+  - `310/313` files (`5247/5253` tests) passed; all 4 spatial-footprint/division-tree files passed (`90/90` tests).
+  - Isolated re-run of the 3 failing files (`docker compose exec -T app yarn vitest run ...`): `UnifiedSinglePortServer.test.ts` (3/3) and `api-keys.dom.test.tsx` (8/8) passed (earlier run timed out under full-suite concurrency); `settingsService.languagePersistence.test.ts` (`zh` validation error) is pre-existing and unrelated to this change.

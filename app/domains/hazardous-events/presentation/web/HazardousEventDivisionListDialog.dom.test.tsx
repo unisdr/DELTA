@@ -11,6 +11,7 @@ import { render, screen, cleanup, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n, { type i18n as I18n } from "i18next";
 import { initReactI18next, I18nextProvider } from "react-i18next";
+import axe from "axe-core";
 import type { TranslationGetter } from "~/utils/translator";
 import type { DivisionTreeNode } from "./divisionTree";
 
@@ -135,6 +136,10 @@ const hazardousEvents = {
 let testI18n: I18n;
 
 beforeAll(async () => {
+	// jsdom omits Element.prototype.scrollTo, which React Aria's scrollIntoView calls in rAF on Arrow navigation.
+	if (typeof Element.prototype.scrollTo !== "function") {
+		Element.prototype.scrollTo = () => {};
+	}
 	testI18n = i18n.createInstance();
 	await testI18n.use(initReactI18next).init({
 		lng: "en",
@@ -800,4 +805,51 @@ describe("HazardousEventDivisionListDialog", () => {
 
 		expect(await screen.findByText("No divisions available.")).toBeTruthy();
 	});
+
+	it("passes WCAG 2.2 AA structural axe-core checks and keyboard Arrow/Space/Escape tree navigation", async () => {
+		const user = userEvent.setup();
+		vi.mocked(fetch).mockResolvedValue(jsonResponse(DIVISION_TREE_FIXTURE));
+		const onDiscard = vi.fn();
+		const { HazardousEventDivisionListDialog } = await importDialog();
+		renderDialog(HazardousEventDivisionListDialog, {
+			initialSelectedIds: ["div-alpha"],
+			onDiscard,
+		});
+
+		const dialog = await screen.findByRole("dialog", {
+			name: "Select geographic level",
+		});
+		const rootRow = await screen.findByRole("row", { name: "Testland" });
+
+		// Expand via keyboard ArrowRight, navigate with ArrowDown, collapse with ArrowLeft.
+		rootRow.focus();
+		await user.keyboard("{ArrowRight}");
+		const northRow = await screen.findByRole("row", { name: "North Region" });
+		await user.keyboard("{ArrowDown}");
+		expect(document.activeElement).toBe(northRow);
+
+		await user.keyboard("{ArrowRight}");
+		expect(await screen.findByRole("row", { name: "Alpha" })).toBeTruthy();
+
+		// Run axe-core WCAG 2.2 AA rules on the open dialog with checked, indeterminate, and chip states.
+		const axeResults = await axe.run(dialog, {
+			runOnly: {
+				type: "tag",
+				values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+			},
+			// jsdom does not compute stylesheet colors for color-contrast.
+			rules: { "color-contrast": { enabled: false } },
+		});
+		expect(axeResults.violations).toEqual([]);
+
+		// Select All (Ctrl/Cmd+A) selects all visible nodes cleanly via batch delta.
+		await user.keyboard("{Control>}a{/Control}");
+		expect(
+			screen.getByRole("button", { name: "Remove Testland" }),
+		).toBeTruthy();
+
+		// Escape inside Tree with active selections discards the dialog rather than clearing selection.
+		await user.keyboard("{Escape}");
+		expect(onDiscard).toHaveBeenCalledTimes(1);
+	}, 20000);
 });

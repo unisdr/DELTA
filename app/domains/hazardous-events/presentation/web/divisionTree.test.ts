@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+	applyDivisionSelectionDelta,
 	canonicalizeDivisionSelection,
 	collectParentIds,
 	computeDivisionCheckStates,
@@ -441,5 +442,30 @@ describe("tri-state cascading selection helpers", () => {
 		]);
 		expect(computeDivisionCheckStates([], ["a"]).size).toBe(0);
 		expect(removeDivisionSelection([], ["a", "b", "a"], "b")).toEqual(["a"]);
+	});
+
+	it("applyDivisionSelectionDelta handles multi-key additions and removals without parent/child self-cancellation", () => {
+		// Adding parent + child together (e.g. Shift+Click range or Select All) checks the whole subtree.
+		const afterAdd = applyDivisionSelectionDelta(
+			taxonomyTree,
+			["stale-1"],
+			["education", "edu-pre", "health"],
+			[],
+		);
+		expect(afterAdd).toEqual(["stale-1", "education", "health"]);
+
+		// Removing multiple keys clears both without undoing each other.
+		const afterRemove = applyDivisionSelectionDelta(
+			taxonomyTree,
+			afterAdd,
+			[],
+			["education", "health"],
+		);
+		expect(afterRemove).toEqual(["stale-1"]);
+
+		// Empty delta leaves selection unchanged.
+		expect(
+			applyDivisionSelectionDelta(taxonomyTree, ["culture"], [], []),
+		).toEqual(["culture"]);
 	});
 });

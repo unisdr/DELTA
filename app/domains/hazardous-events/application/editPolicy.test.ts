@@ -4,6 +4,7 @@ import { isEditLocked } from "~/domains/validation-workflow/domain/EditLock";
 import { roleHasPermission, roles } from "~/frontend/user/roles";
 import {
 	canImportNonDraftStatus,
+	isStatusAwareDeleteBlocked,
 	isStatusAwareEditBlocked,
 } from "./editPolicy";
 
@@ -99,6 +100,40 @@ describe("isStatusAwareEditBlocked: edge/domain split (6n)", () => {
 			expect(isStatusAwareEditBlocked(role, status)).toBe(isEditLocked(status));
 		},
 	);
+});
+
+describe("isStatusAwareDeleteBlocked (Decision #887)", () => {
+	const COLLECTOR_DELETABLE: readonly unknown[] = [
+		"DRAFT",
+		"REVISION_REQUESTED",
+		"REJECTED",
+	];
+	const ROLES = Object.keys(roles);
+	const STATUSES = [...STATUS_VALUES, null];
+	const allPairs = [...ROLES, null, undefined].flatMap((role) =>
+		STATUSES.map((status) => ({ role, status })),
+	);
+
+	it.each(allPairs)(
+		"returns expected result for role $role and status $status",
+		({ role, status }) => {
+			const expectedBlocked =
+				role === "admin" || role === "data-validator"
+					? false
+					: role === "data-collector"
+						? !COLLECTOR_DELETABLE.includes(status)
+						: true;
+
+			expect(isStatusAwareDeleteBlocked(role, status)).toBe(expectedBlocked);
+		},
+	);
+
+	it("fails closed for unrecognized roles in every status", () => {
+		for (const status of STATUSES) {
+			expect(isStatusAwareDeleteBlocked("unknown-role", status)).toBe(true);
+			expect(isStatusAwareDeleteBlocked("", status)).toBe(true);
+		}
+	});
 });
 
 describe("canImportNonDraftStatus", () => {

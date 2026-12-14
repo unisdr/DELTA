@@ -355,7 +355,58 @@ describe("HazardousEventsController: edit lock and corrupt workflow (6n)", () =>
 			expect(await snapshot(target.id)).toEqual(before);
 			expect(failures(lines)).toEqual([]);
 		});
+
+		it.each(["admin", "data-validator"] as const)(
+			"lets a %s delete it with 204 (Decision #887)",
+			async (role) => {
+				const key = role === "admin" ? adminA : validatorA;
+				const target = await seedLocked(status);
+
+				const res = await remove(key, target.id);
+
+				expect(res.status).toBe(204);
+				const { event, workflow, attachments, files } = await snapshot(
+					target.id,
+				);
+				expect([event, workflow, attachments, files]).toEqual([[], [], [], []]);
+			},
+		);
+
+		it("answers 403 to a data-collector delete, changing nothing (Decision #887)", async () => {
+			const target = await seedLocked(status);
+			const before = await snapshot(target.id);
+
+			const res = await remove(collectorA, target.id);
+
+			expect(res.status).toBe(403);
+			expect(res.body.error?.code).toBe("FORBIDDEN");
+			expect(await snapshot(target.id)).toEqual(before);
+		});
 	});
+
+	it.each(["DRAFT", "REVISION_REQUESTED"] as const)(
+		"lets a data-collector delete a %s event with 204 (Decision #887)",
+		async (status) => {
+			const target = await seedDraft();
+			if (status === "REVISION_REQUESTED") {
+				const userId = await insertUser();
+				await dr
+					.update(workflowInstanceTable)
+					.set({
+						status: "REVISION_REQUESTED",
+						submittedByUserId: userId,
+						submittedAt: new Date(),
+					})
+					.where(eq(workflowInstanceTable.entityId, target.id));
+			}
+
+			const res = await remove(collectorA, target.id);
+
+			expect(res.status).toBe(204);
+			const { event, workflow, attachments, files } = await snapshot(target.id);
+			expect([event, workflow, attachments, files]).toEqual([[], [], [], []]);
+		},
+	);
 
 	describe("a corrupt event", () => {
 		it.each(["admin", "data-collector"])(

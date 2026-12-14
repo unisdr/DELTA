@@ -618,7 +618,12 @@ describe("HazardousEventsModule", () => {
 				fetchedAfterUpdate.currentSpatialObservation?.observationTime,
 			).toBe(observationTime.toISOString());
 
-			await deleteUseCase.execute({ id: created.id, tenantId, actingUserId });
+			await deleteUseCase.execute({
+				id: created.id,
+				tenantId,
+				actingUserId,
+				actingUserRole: "admin",
+			});
 
 			await expect(
 				getByIdUseCase.execute({ id: created.id, tenantId }),

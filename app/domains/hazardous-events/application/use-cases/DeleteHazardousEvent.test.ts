@@ -428,11 +428,13 @@ function makeCommand(
 		tenantId: string;
 	},
 ): DeleteHazardousEventCommand {
-	return { actingUserId: "user-1", ...overrides };
+	return { actingUserId: "user-1", actingUserRole: "admin", ...overrides };
 }
 
 function createHarness(
-	workflowLookup?: Pick<GetWorkflowInstanceByEntityUseCase, "execute">,
+	workflowLookup: Pick<GetWorkflowInstanceByEntityUseCase, "execute"> = {
+		execute: vi.fn(async () => null),
+	},
 ) {
 	const callLog: string[] = [];
 	const logger = new FakeLogger();
@@ -1106,6 +1108,7 @@ describe("DeleteHazardousEventUseCase", () => {
 				new FakeTransactionRunner(),
 				attachmentStoragePort,
 				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
 			);
 
 			await useCase.execute(
@@ -1160,6 +1163,7 @@ describe("DeleteHazardousEventUseCase", () => {
 				new FakeTransactionRunner(),
 				attachmentStoragePort,
 				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
 			);
 
 			await expect(
@@ -1220,6 +1224,7 @@ describe("DeleteHazardousEventUseCase", () => {
 				new FakeTransactionRunner(),
 				attachmentStoragePort,
 				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
 			);
 
 			await expect(
@@ -1306,6 +1311,7 @@ describe("DeleteHazardousEventUseCase", () => {
 				new FakeTransactionRunner(),
 				new FakeAttachmentStoragePort(callLog),
 				new FakeAuditLogPort(callLog),
+				{ execute: vi.fn(async () => null) },
 			);
 
 			const results = await Promise.allSettled([
@@ -1486,17 +1492,47 @@ describe("DeleteHazardousEventUseCase: role-aware delete (6n D22)", () => {
 		expectNothingLogged(harness);
 	});
 
-	it("makes no workflow read without a role", async () => {
-		const harness = setUp(corrupted);
+	it("fails closed when actingUserRole is omitted at runtime (no bypass, Decision #887)", async () => {
+		const harness = setUp(makeWorkflowIn("DRAFT"));
 
-		await harness.useCase.execute(
-			makeCommand({ id: "event-A", tenantId: "tenant-1" }),
+		const error = await captureThrown(() =>
+			harness.useCase.execute(
+				makeCommand({
+					id: "event-A",
+					tenantId: "tenant-1",
+					actingUserRole: undefined as unknown as null,
+				}),
+			),
 		);
 
-		expect(harness.lookup).not.toHaveBeenCalled();
-		expectDeletedOnce(harness);
-		expect(harness.logger.warn).not.toHaveBeenCalled();
+		expect(error).toBeInstanceOf(AuthorizationError);
+		expect(harness.lookup).toHaveBeenCalledTimes(1);
+		expect(harness.transactionRunner.runCalls).toBe(0);
+		expectNothingDeleted(harness);
+		expectNothingLogged(harness);
 	});
+
+	it.each([null, "data-viewer", "super_admin", "unknown-role"] as const)(
+		"refuses role %s even on a DRAFT event, with no transaction and nothing deleted",
+		async (role) => {
+			const harness = setUp(makeWorkflowIn("DRAFT"));
+
+			const error = await captureThrown(() =>
+				harness.useCase.execute(
+					makeCommand({
+						id: "event-A",
+						tenantId: "tenant-1",
+						actingUserRole: role,
+					}),
+				),
+			);
+
+			expect(error).toBeInstanceOf(AuthorizationError);
+			expect(harness.transactionRunner.runCalls).toBe(0);
+			expectNothingDeleted(harness);
+			expectNothingLogged(harness);
+		},
+	);
 
 	it("reports NotFoundError for another tenant's corrupt event, with no read and no log", async () => {
 		const harness = setUp(corrupted);
@@ -1519,7 +1555,20 @@ describe("DeleteHazardousEventUseCase: role-aware delete (6n D22)", () => {
 		["data-collector", "APPROVED", false],
 		["data-collector", "PUBLISHED", false],
 		["data-collector", null, false],
+		["admin", "DRAFT", true],
+		["admin", "SUBMITTED", true],
+		["admin", "REVISION_REQUESTED", true],
+		["admin", "APPROVED", true],
+		["admin", "REJECTED", true],
 		["admin", "PUBLISHED", true],
+		["admin", null, true],
+		["data-validator", "DRAFT", true],
+		["data-validator", "SUBMITTED", true],
+		["data-validator", "REVISION_REQUESTED", true],
+		["data-validator", "APPROVED", true],
+		["data-validator", "REJECTED", true],
+		["data-validator", "PUBLISHED", true],
+		["data-validator", null, true],
 	] as const)("%s on a %s event: allowed %s", async (role, status, allowed) => {
 		const harness = setUp(status && makeWorkflowIn(status));
 

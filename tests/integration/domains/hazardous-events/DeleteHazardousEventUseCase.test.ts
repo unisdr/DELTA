@@ -213,8 +213,18 @@ describe("DeleteHazardousEventUseCase against real adapters (DEF-033 lock proof)
 		const { id, tenantId, harness } = await seedEventWithWorkflow();
 
 		const outcomes = await Promise.allSettled([
-			harness.useCase.execute({ id, tenantId, actingUserId: await seedUser() }),
-			harness.useCase.execute({ id, tenantId, actingUserId: await seedUser() }),
+			harness.useCase.execute({
+				id,
+				tenantId,
+				actingUserId: await seedUser(),
+				actingUserRole: "admin",
+			}),
+			harness.useCase.execute({
+				id,
+				tenantId,
+				actingUserId: await seedUser(),
+				actingUserRole: "admin",
+			}),
 		]);
 
 		expect(outcomes[0].status).toBe("fulfilled");
@@ -238,7 +248,12 @@ describe("DeleteHazardousEventUseCase against real adapters (DEF-033 lock proof)
 		});
 
 		await expect(
-			harness.useCase.execute({ id, tenantId, actingUserId: await seedUser() }),
+			harness.useCase.execute({
+				id,
+				tenantId,
+				actingUserId: await seedUser(),
+				actingUserRole: "admin",
+			}),
 		).rejects.toThrow(ConflictError);
 	});
 
@@ -254,10 +269,16 @@ describe("DeleteHazardousEventUseCase against real adapters (DEF-033 lock proof)
 			id,
 			tenantId,
 			actingUserId: await seedUser(),
+			actingUserRole: "admin",
 		});
 
 		await expect(
-			harness.useCase.execute({ id, tenantId, actingUserId: await seedUser() }),
+			harness.useCase.execute({
+				id,
+				tenantId,
+				actingUserId: await seedUser(),
+				actingUserRole: "admin",
+			}),
 		).rejects.toThrow(NotFoundError);
 	});
 
@@ -270,7 +291,12 @@ describe("DeleteHazardousEventUseCase against real adapters (DEF-033 lock proof)
 		).mockRejectedValueOnce(new Error("boom-delete-by-entity"));
 
 		await expect(
-			harness.useCase.execute({ id, tenantId, actingUserId: await seedUser() }),
+			harness.useCase.execute({
+				id,
+				tenantId,
+				actingUserId: await seedUser(),
+				actingUserRole: "admin",
+			}),
 		).rejects.toThrow("boom-delete-by-entity");
 
 		await expect(
@@ -291,7 +317,12 @@ describe("DeleteHazardousEventUseCase against real adapters (DEF-033 lock proof)
 		);
 
 		await expect(
-			harness.useCase.execute({ id, tenantId, actingUserId: await seedUser() }),
+			harness.useCase.execute({
+				id,
+				tenantId,
+				actingUserId: await seedUser(),
+				actingUserRole: "admin",
+			}),
 		).rejects.toThrow("boom-hazardous-event-delete");
 
 		await expect(
@@ -312,7 +343,12 @@ describe("DeleteHazardousEventUseCase audit log write (ca-shared-audit-log)", ()
 		const { id, tenantId, harness } = await seedEventWithWorkflow();
 		const actingUserId = await seedUser();
 
-		await harness.useCase.execute({ id, tenantId, actingUserId });
+		await harness.useCase.execute({
+			id,
+			tenantId,
+			actingUserId,
+			actingUserRole: "admin",
+		});
 
 		const rows = await dr
 			.select()
@@ -352,6 +388,7 @@ describe("DeleteHazardousEventUseCase attachment file cleanup (ca-shared-attachm
 			id,
 			tenantId,
 			actingUserId: await seedUser(),
+			actingUserRole: "admin",
 		});
 
 		await expect(
@@ -387,6 +424,7 @@ describe("DeleteHazardousEventUseCase attachment file cleanup (ca-shared-attachm
 			id,
 			tenantId,
 			actingUserId: await seedUser(),
+			actingUserRole: "admin",
 		});
 
 		await expect(
@@ -421,7 +459,12 @@ describe("DeleteHazardousEventUseCase attachment file cleanup (ca-shared-attachm
 		});
 
 		await expect(
-			harness.useCase.execute({ id, tenantId, actingUserId: await seedUser() }),
+			harness.useCase.execute({
+				id,
+				tenantId,
+				actingUserId: await seedUser(),
+				actingUserRole: "admin",
+			}),
 		).rejects.toThrow(ConflictError);
 
 		const attachmentRows = await dr
@@ -514,4 +557,26 @@ describe("DeleteHazardousEventUseCase with a corrupt workflow row and a role (6n
 		expect(harness.logger.warnCalls).toEqual([]);
 		expect(harness.logger.infoCalls).toEqual([]);
 	});
+
+	it.each([null, undefined] as const)(
+		"fails closed with AuthorizationError when actingUserRole is %s on a DRAFT event, mutating nothing (Decision #887)",
+		async (role) => {
+			const { id, tenantId, harness } = await seedEventWithWorkflow();
+
+			await expect(
+				harness.useCase.execute({
+					id,
+					tenantId,
+					actingUserId: await seedUser(),
+					actingUserRole: role as unknown as null,
+				}),
+			).rejects.toThrow(AuthorizationError);
+
+			await expect(
+				harness.hazardousEventRepository.findById(id, tenantId),
+			).resolves.toBeDefined();
+			expect(await workflowRowCount(id)).toBe(1);
+			expect(harness.logger.infoCalls).toEqual([]);
+		},
+	);
 });
